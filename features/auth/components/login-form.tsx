@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -23,6 +24,8 @@ import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 
 import { AUTH_ROUTES } from "../constants"
+import { getLoginErrorMessage } from "../errors"
+import { useAuth } from "../hooks/use-auth"
 import { useLogin } from "../hooks/use-login"
 import { loginSchema } from "../schema"
 import type { LoginValues } from "../types"
@@ -38,11 +41,40 @@ import { PasswordInput } from "./password-input"
 type LoginFormProps = {
   /** True when the user arrives here right after activating their account. */
   justActivated?: boolean
+  /** Safe internal CRM route to return to after signing in. */
+  nextPath?: string
 }
 
-export function LoginForm({ justActivated = false }: LoginFormProps) {
+const AUTH_PUBLIC_PATHS = new Set<string>([
+  AUTH_ROUTES.login,
+  AUTH_ROUTES.registerInstitute,
+  AUTH_ROUTES.activateAccount,
+])
+
+function getSafeRedirectTarget(nextPath?: string): string {
+  if (
+    nextPath &&
+    nextPath.startsWith("/") &&
+    !nextPath.startsWith("//") &&
+    !AUTH_PUBLIC_PATHS.has(nextPath.split("?")[0] ?? "")
+  ) {
+    return nextPath
+  }
+  return AUTH_ROUTES.home
+}
+
+export function LoginForm({ justActivated = false, nextPath }: LoginFormProps) {
   const router = useRouter()
+  const { isAuthenticated, account } = useAuth()
   const loginMutation = useLogin()
+
+  const redirectTarget = getSafeRedirectTarget(nextPath)
+
+  useEffect(() => {
+    if (isAuthenticated && account) {
+      router.replace(redirectTarget)
+    }
+  }, [account, isAuthenticated, redirectTarget, router])
 
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -53,18 +85,26 @@ export function LoginForm({ justActivated = false }: LoginFormProps) {
 
   function onSubmit(values: LoginValues) {
     loginMutation.mutate(values, {
-      onSuccess: (result) => {
-        router.replace(
-          result.requiresInstituteSetup
-            ? AUTH_ROUTES.instituteSetup
-            : AUTH_ROUTES.home
-        )
+      onSuccess: () => {
+        router.replace(redirectTarget)
       },
       onError: () => {
         form.resetField("password")
         form.setFocus("password")
       },
     })
+  }
+
+  if (isAuthenticated && account) {
+    return (
+      <div
+        className="flex min-h-60 items-center justify-center"
+        aria-busy="true"
+        aria-label="Redirecting to dashboard"
+      >
+        <Loader2Icon className="size-5 animate-spin text-muted-foreground" />
+      </div>
+    )
   }
 
   return (
@@ -93,7 +133,9 @@ export function LoginForm({ justActivated = false }: LoginFormProps) {
             >
               <CircleAlertIcon />
               <AlertTitle>Couldn&apos;t sign you in</AlertTitle>
-              <AlertDescription>{loginMutation.error.message}</AlertDescription>
+              <AlertDescription>
+                {getLoginErrorMessage(loginMutation.error)}
+              </AlertDescription>
             </Alert>
           ) : null}
 
@@ -108,7 +150,7 @@ export function LoginForm({ justActivated = false }: LoginFormProps) {
               autoComplete="username"
               autoCapitalize="none"
               spellCheck={false}
-              placeholder="name@institute.com or 98765 43210"
+              placeholder="name@institute.com or +91 98765 43210"
               className={cn(pillFieldClass, "px-5", autofillFixClass)}
               aria-invalid={errors.identifier ? true : undefined}
               disabled={isPending}

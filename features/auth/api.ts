@@ -1,54 +1,100 @@
 import { env } from "@/lib/env"
-import { http } from "@/lib/http"
+import { HttpError, http } from "@/lib/http"
 
 import {
   mockActivateAccount,
   mockGetActivationInfo,
-  mockLogin,
   mockRegisterInstitute,
   mockResendActivation,
 } from "./mock-api"
 import {
   activateAccountResponseSchema,
   activationInfoSchema,
-  loginResponseSchema,
+  apiDataEnvelopeSchema,
+  loginResultSchema,
+  meResultSchema,
   normalizeIdentifier,
+  normalizeLoginIdentifier,
   registerInstituteResponseSchema,
   resendActivationResponseSchema,
+  tokenBundleSchema,
 } from "./schema"
 import type {
   ActivateAccountRequest,
   ActivateAccountResponse,
   ActivationInfo,
+  AuthAccount,
   LoginRequest,
-  LoginResponse,
+  LoginResult,
+  RefreshRequest,
   RegisterInstituteRequest,
   RegisterInstituteResponse,
   ResendActivationResponse,
+  TokenBundle,
 } from "./types"
 
-/**
- * Until the backend is connected (`NEXT_PUBLIC_API_BASE_URL` unset) every
- * call goes to the in-memory mock in `mock-api.ts`.
- *
- * PLACEHOLDER: endpoint paths and payloads below are assumptions. Update
- * them, and the response schemas in `schema.ts`, from the backend contract.
- */
-const useMockApi = !env.NEXT_PUBLIC_API_BASE_URL
+function assertApiConfigured(): void {
+  if (!env.NEXT_PUBLIC_API_BASE_URL) {
+    throw new HttpError(
+      "API base URL is not configured (NEXT_PUBLIC_API_BASE_URL).",
+      { code: "CONFIG_ERROR" }
+    )
+  }
+}
 
-export async function login(request: LoginRequest): Promise<LoginResponse> {
+export async function login(request: LoginRequest): Promise<LoginResult> {
+  assertApiConfigured()
+
   const payload = {
-    identifier: normalizeIdentifier(request.identifier),
+    identifier: normalizeLoginIdentifier(request.identifier),
     password: request.password,
   }
 
-  if (useMockApi) {
-    return mockLogin(payload)
-  }
+  const { data } = await http.post("/auth/institute/login", payload, {
+    skipAuth: true,
+    skipAuthRefresh: true,
+  })
 
-  const { data } = await http.post("/auth/login", payload)
-  return loginResponseSchema.parse(data)
+  return apiDataEnvelopeSchema(loginResultSchema).parse(data).data
 }
+
+export async function refreshToken(
+  instituteId?: string | null
+): Promise<TokenBundle> {
+  assertApiConfigured()
+
+  const body: RefreshRequest = instituteId ? { institute_id: instituteId } : {}
+
+  const { data } = await http.post("/auth/institute/refresh", body, {
+    skipAuth: true,
+    skipAuthRefresh: true,
+  })
+
+  return apiDataEnvelopeSchema(tokenBundleSchema).parse(data).data
+}
+
+export async function getCurrentAccount(): Promise<AuthAccount> {
+  assertApiConfigured()
+
+  const { data } = await http.get("/auth/institute/me")
+
+  return apiDataEnvelopeSchema(meResultSchema).parse(data).data.account
+}
+
+export async function logout(): Promise<void> {
+  assertApiConfigured()
+
+  // Backend returns 204 No Content; do not parse response body as JSON.
+  await http.post("/auth/institute/logout", undefined, {
+    transformResponse: [(raw) => raw],
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Untouched placeholder endpoints (out of scope for FE-02)
+// ---------------------------------------------------------------------------
+
+const useMockApi = !env.NEXT_PUBLIC_API_BASE_URL
 
 export async function getActivationInfo(
   token: string

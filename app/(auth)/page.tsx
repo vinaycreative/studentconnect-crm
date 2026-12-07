@@ -19,5 +19,12 @@ async function LoginFormWithParams({
   searchParams,
 }: Pick<PageProps<"/">, "searchParams">) {
   const params = await searchParams
-  return <LoginForm justActivated={params[ACTIVATED_QUERY_FLAG] === "1"} />
+  const nextParam = typeof params.next === "string" ? params.next : undefined
+
+  return (
+    <LoginForm
+      justActivated={params[ACTIVATED_QUERY_FLAG] === "1"}
+      nextPath={nextParam}
+    />
+  )
 }

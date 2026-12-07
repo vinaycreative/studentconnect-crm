@@ -1,7 +1,6 @@
 /**
  * Routes the auth screens link or redirect to.
- * `forgotPassword`, `registerInstitute` and `instituteSetup` are separate
- * features that do not exist yet; their paths are placeholders.
+ * `forgotPassword` and `instituteSetup` are separate features not yet built.
  */
 export const AUTH_ROUTES = {
   login: "/",
@@ -11,6 +10,28 @@ export const AUTH_ROUTES = {
   instituteSetup: "/institute-setup",
   home: "/dashboard",
 } as const
+
+/** Protected CRM route prefixes guarded by Next.js proxy and AuthGuard. */
+export const PROTECTED_CRM_PREFIXES = [
+  "/dashboard",
+  "/enquiries",
+  "/students",
+  "/courses",
+  "/batches",
+  "/sessions",
+  "/classrooms",
+  "/professors",
+  "/staff",
+  "/fees",
+  "/settings",
+] as const
+
+/**
+ * Non-credential boolean cookie used solely as a routing hint for `proxy.ts`
+ * (the HttpOnly refresh cookie is scoped to `/v1/auth/institute` and is not
+ * sent on page requests). Never stores tokens or PII.
+ */
+export const AUTH_HINT_COOKIE_NAME = "sc_auth_hint"
 
 /** Query flag the activation page adds when it redirects to login. */
 export const ACTIVATED_QUERY_FLAG = "activated"
