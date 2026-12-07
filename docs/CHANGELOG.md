@@ -14,6 +14,28 @@ Never edit old entries.
 - Reference decisions.
 - Note known bugs or gaps explicitly.
 
+## auth-login-activation — 2026-12-07
+
+**Feature**
+
+- `docs/features/auth-login-activation.md`
+
+**Built**
+
+- Login page at `/` (email or mobile + password with show/hide, Forgot password, Register your institute), replacing the Stage 3 root preview.
+- Single-page Account Activation & Set Password at `/activate-account` with valid / expired (resend) / invalid / already-activated / success states.
+- `features/auth/` (schemas, types, API service, TanStack Query hooks, components) and `app/(auth)/` layout; added shadcn `label`, `field`, `input-group`, `alert` (+ `textarea` dependency).
+- Temporary in-memory mock API until the backend contract is available.
+- Register institute page at `/register` with a smooth form/panel side swap between Sign in and Register; logo and theme toggle pinned to the top corners.
+
+**Decisions**
+
+- None (backend auth/session decisions pending).
+
+**Known bugs**
+
+- None. Known gaps: backend integration, session/route protection, and 404 targets for forgot-password, register and institute-setup.
+
 ## Design System — 2026-12-07
 
 **Feature**
