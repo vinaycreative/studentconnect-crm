@@ -4,6 +4,7 @@
  */
 export const AUTH_ROUTES = {
   login: "/",
+  activate: "/activate",
   activateAccount: "/activate-account",
   forgotPassword: "/forgot-password",
   registerInstitute: "/register",
@@ -36,5 +37,8 @@ export const AUTH_HINT_COOKIE_NAME = "sc_auth_hint"
 /** Query flag the activation page adds when it redirects to login. */
 export const ACTIVATED_QUERY_FLAG = "activated"
 
-/** Seconds the success state waits before redirecting to login. */
+/** Seconds the success state waits before redirecting after activation. */
 export const ACTIVATION_REDIRECT_SECONDS = 5
+
+/** Default cooldown in seconds after requesting a resend activation email. */
+export const RESEND_ACTIVATION_COOLDOWN_SECONDS = 60

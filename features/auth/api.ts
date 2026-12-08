@@ -2,34 +2,28 @@ import { env } from "@/lib/env"
 import { HttpError, http } from "@/lib/http"
 
 import {
-  mockActivateAccount,
-  mockGetActivationInfo,
-  mockRegisterInstitute,
-  mockResendActivation,
-} from "./mock-api"
-import {
-  activateAccountResponseSchema,
-  activationInfoSchema,
+  activateInstituteResultSchema,
   apiDataEnvelopeSchema,
   loginResultSchema,
   meResultSchema,
-  normalizeIdentifier,
+  normalizeEmail,
   normalizeLoginIdentifier,
-  registerInstituteResponseSchema,
-  resendActivationResponseSchema,
+  normalizePhoneNumber,
+  registerInstituteResultSchema,
+  resendActivationResultSchema,
   tokenBundleSchema,
 } from "./schema"
 import type {
-  ActivateAccountRequest,
-  ActivateAccountResponse,
-  ActivationInfo,
+  ActivateInstituteRequest,
+  ActivateInstituteResult,
   AuthAccount,
   LoginRequest,
   LoginResult,
   RefreshRequest,
   RegisterInstituteRequest,
-  RegisterInstituteResponse,
-  ResendActivationResponse,
+  RegisterInstituteResult,
+  ResendActivationRequest,
+  ResendActivationResult,
   TokenBundle,
 } from "./types"
 
@@ -90,60 +84,60 @@ export async function logout(): Promise<void> {
   })
 }
 
-// ---------------------------------------------------------------------------
-// Untouched placeholder endpoints (out of scope for FE-02)
-// ---------------------------------------------------------------------------
+export async function registerInstitute(
+  request: RegisterInstituteRequest
+): Promise<RegisterInstituteResult> {
+  assertApiConfigured()
 
-const useMockApi = !env.NEXT_PUBLIC_API_BASE_URL
-
-export async function getActivationInfo(
-  token: string
-): Promise<ActivationInfo> {
-  if (useMockApi) {
-    return mockGetActivationInfo(token)
+  const payload: RegisterInstituteRequest = {
+    first_name: request.first_name.trim(),
+    last_name: request.last_name.trim(),
+    email: normalizeEmail(request.email),
+    phone: normalizePhoneNumber(request.phone),
+    institute_name: request.institute_name.trim(),
+    city: request.city.trim(),
+    state: request.state.trim(),
   }
 
-  const { data } = await http.get(
-    `/auth/activation/${encodeURIComponent(token)}`
-  )
-  return activationInfoSchema.parse(data)
+  const { data } = await http.post("/institutes/register", payload, {
+    skipAuth: true,
+    skipAuthRefresh: true,
+  })
+
+  return apiDataEnvelopeSchema(registerInstituteResultSchema).parse(data).data
 }
 
 export async function activateAccount(
-  request: ActivateAccountRequest
-): Promise<ActivateAccountResponse> {
-  if (useMockApi) {
-    return mockActivateAccount(request)
+  request: ActivateInstituteRequest
+): Promise<ActivateInstituteResult> {
+  assertApiConfigured()
+
+  const payload: ActivateInstituteRequest = {
+    token: request.token.trim(),
+    password: request.password,
   }
 
-  const { data } = await http.post("/auth/activation", request)
-  return activateAccountResponseSchema.parse(data)
+  const { data } = await http.post("/institutes/activate", payload, {
+    skipAuth: true,
+    skipAuthRefresh: true,
+  })
+
+  return apiDataEnvelopeSchema(activateInstituteResultSchema).parse(data).data
 }
 
 export async function resendActivationLink(
-  token: string
-): Promise<ResendActivationResponse> {
-  if (useMockApi) {
-    return mockResendActivation(token)
+  request: ResendActivationRequest
+): Promise<ResendActivationResult> {
+  assertApiConfigured()
+
+  const payload: ResendActivationRequest = {
+    email: normalizeEmail(request.email),
   }
 
-  const { data } = await http.post("/auth/activation/resend", { token })
-  return resendActivationResponseSchema.parse(data)
-}
+  const { data } = await http.post("/institutes/resend-activation", payload, {
+    skipAuth: true,
+    skipAuthRefresh: true,
+  })
 
-export async function registerInstitute(
-  request: RegisterInstituteRequest
-): Promise<RegisterInstituteResponse> {
-  const payload = {
-    ...request,
-    email: request.email.trim().toLowerCase(),
-    mobile: normalizeIdentifier(request.mobile),
-  }
-
-  if (useMockApi) {
-    return mockRegisterInstitute(payload)
-  }
-
-  const { data } = await http.post("/institutes/register", payload)
-  return registerInstituteResponseSchema.parse(data)
+  return apiDataEnvelopeSchema(resendActivationResultSchema).parse(data).data
 }

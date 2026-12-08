@@ -1,14 +1,7 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useQueryClient } from "@tanstack/react-query"
-import {
-  CheckIcon,
-  CircleAlertIcon,
-  Loader2Icon,
-  LockIcon,
-  MailIcon,
-} from "lucide-react"
+import { CheckIcon, CircleAlertIcon, Loader2Icon } from "lucide-react"
 import { useForm, useWatch } from "react-hook-form"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -19,44 +12,30 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/ui/input-group"
 import { HttpError } from "@/lib/http"
 import { cn } from "@/lib/utils"
 
-import { activationInfoQueryKey } from "../hooks/use-activation-info"
+import { getActivateAccountErrorMessage } from "../errors"
 import { useActivateAccount } from "../hooks/use-activate-account"
 import { activateAccountSchema, passwordRules } from "../schema"
-import type { ActivateAccountValues } from "../types"
-import {
-  brandButtonClass,
-  pillFieldClass,
-  pillLabelClass,
-} from "./auth-styles"
+import type {
+  ActivateAccountValues,
+  ActivateInstituteResult,
+} from "../types"
+import { brandButtonClass, pillLabelClass } from "./auth-styles"
 import { PasswordInput } from "./password-input"
-
-/** Errors that mean the link itself is no longer usable. */
-const LINK_STATE_ERROR_CODES = new Set([
-  "ACTIVATION_LINK_EXPIRED",
-  "ACTIVATION_LINK_INVALID",
-  "ACCOUNT_ALREADY_ACTIVATED",
-])
 
 type ActivateAccountFormProps = {
   token: string
-  email: string | null
-  onActivated: () => void
+  onActivated: (result: ActivateInstituteResult) => void
+  onLinkStatusChange: (status: "expired" | "invalid") => void
 }
 
 export function ActivateAccountForm({
   token,
-  email,
   onActivated,
+  onLinkStatusChange,
 }: ActivateAccountFormProps) {
-  const queryClient = useQueryClient()
   const activateMutation = useActivateAccount()
 
   const form = useForm<ActivateAccountValues>({
@@ -69,16 +48,18 @@ export function ActivateAccountForm({
 
   function onSubmit(values: ActivateAccountValues) {
     activateMutation.mutate(
-      { token, ...values },
+      { token, password: values.password },
       {
         onSuccess: onActivated,
         onError: (error) => {
-          // The link changed state (expired, used) — re-check it so the page
-          // shows the matching state instead of a generic error.
-          if (error instanceof HttpError && LINK_STATE_ERROR_CODES.has(error.code ?? "")) {
-            void queryClient.invalidateQueries({
-              queryKey: activationInfoQueryKey(token),
-            })
+          if (error instanceof HttpError) {
+            if (error.code === "ACTIVATION_TOKEN_EXPIRED") {
+              onLinkStatusChange("expired")
+              return
+            }
+            if (error.code === "INVALID_ACTIVATION_TOKEN") {
+              onLinkStatusChange("invalid")
+            }
           }
         },
       }
@@ -95,37 +76,19 @@ export function ActivateAccountForm({
           >
             <CircleAlertIcon />
             <AlertTitle>Couldn&apos;t activate your account</AlertTitle>
-            <AlertDescription>{activateMutation.error.message}</AlertDescription>
+            <AlertDescription>
+              {getActivateAccountErrorMessage(activateMutation.error)}
+            </AlertDescription>
           </Alert>
         ) : null}
 
-        {email ? (
-          <Field>
-            <FieldLabel htmlFor="email" className={pillLabelClass}>Email address</FieldLabel>
-            <InputGroup className={cn(pillFieldClass, "bg-muted/70 px-2 dark:bg-muted/40")}>
-              <InputGroupAddon>
-                <MailIcon />
-              </InputGroupAddon>
-              <InputGroupInput
-                id="email"
-                type="email"
-                value={email}
-                readOnly
-                autoComplete="username"
-                className="h-full px-2 text-muted-foreground"
-              />
-              <InputGroupAddon align="inline-end">
-                <LockIcon aria-label="Read-only" />
-              </InputGroupAddon>
-            </InputGroup>
-          </Field>
-        ) : null}
-
         <Field data-invalid={errors.password ? true : undefined}>
-          <FieldLabel htmlFor="new-password" className={pillLabelClass}>New password</FieldLabel>
+          <FieldLabel htmlFor="new-password" className={pillLabelClass}>
+            New password
+          </FieldLabel>
           <PasswordInput
             id="new-password"
-            placeholder="Create a strong password"
+            placeholder="Create a password"
             autoComplete="new-password"
             aria-invalid={errors.password ? true : undefined}
             aria-describedby="password-rules"
@@ -169,10 +132,13 @@ export function ActivateAccountForm({
               )
             })}
           </ul>
+          <FieldError errors={[errors.password]} className="px-4" />
         </Field>
 
         <Field data-invalid={errors.confirmPassword ? true : undefined}>
-          <FieldLabel htmlFor="confirm-password" className={pillLabelClass}>Confirm password</FieldLabel>
+          <FieldLabel htmlFor="confirm-password" className={pillLabelClass}>
+            Confirm password
+          </FieldLabel>
           <PasswordInput
             id="confirm-password"
             placeholder="Re-enter your password"
@@ -184,7 +150,11 @@ export function ActivateAccountForm({
           <FieldError errors={[errors.confirmPassword]} className="px-4" />
         </Field>
 
-        <Button type="submit" className={cn(brandButtonClass, "mt-2")} disabled={isPending}>
+        <Button
+          type="submit"
+          className={cn(brandButtonClass, "mt-2")}
+          disabled={isPending}
+        >
           {isPending ? (
             <Loader2Icon data-icon="inline-start" className="animate-spin" />
           ) : null}

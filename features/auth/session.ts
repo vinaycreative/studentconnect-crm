@@ -2,6 +2,7 @@ import { HttpError, configureHttpAuth } from "@/lib/http"
 import { getQueryClient } from "@/lib/query-client"
 
 import {
+  activateAccount as apiActivateAccount,
   getCurrentAccount,
   login as apiLogin,
   logout as apiLogout,
@@ -11,7 +12,13 @@ import { AUTH_HINT_COOKIE_NAME } from "./constants"
 import { isTerminalSessionError } from "./errors"
 import { authQueryKeys } from "./query-keys"
 import { useAuthStore } from "./store"
-import type { AuthSession, LoginRequest, LoginResult } from "./types"
+import type {
+  ActivateInstituteRequest,
+  ActivateInstituteResult,
+  AuthSession,
+  LoginRequest,
+  LoginResult,
+} from "./types"
 
 const AUTH_CHANNEL_NAME = "sc_institute_auth"
 const REFRESH_LOCK_NAME = "sc_institute_auth_refresh"
@@ -387,11 +394,11 @@ export async function bootstrapSession(): Promise<boolean> {
   return promise
 }
 
-export async function performLogin(
-  request: LoginRequest
-): Promise<LoginResult> {
-  ensureAuthChannel()
-  const result = await apiLogin(request)
+function establishAuthenticatedSession(result: LoginResult): void {
+  const wasAuthenticated = useAuthStore.getState().status === "authenticated"
+  if (wasAuthenticated) {
+    getQueryClient().clear()
+  }
 
   isLoggingOut = false
   recentBroadcastToken = null
@@ -412,7 +419,23 @@ export async function performLogin(
     tabId,
     issuedAt: Date.now(),
   })
+}
 
+export async function performLogin(
+  request: LoginRequest
+): Promise<LoginResult> {
+  ensureAuthChannel()
+  const result = await apiLogin(request)
+  establishAuthenticatedSession(result)
+  return result
+}
+
+export async function performActivateAccount(
+  request: ActivateInstituteRequest
+): Promise<ActivateInstituteResult> {
+  ensureAuthChannel()
+  const result = await apiActivateAccount(request)
+  establishAuthenticatedSession(result)
   return result
 }
 

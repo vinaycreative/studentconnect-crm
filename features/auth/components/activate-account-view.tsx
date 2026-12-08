@@ -5,169 +5,108 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
   CircleCheckIcon,
-  CircleAlertIcon,
   ClockAlertIcon,
-  Loader2Icon,
   LinkIcon,
-  MailCheckIcon,
-  RotateCwIcon,
-  UserCheckIcon,
 } from "lucide-react"
-import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 
-import {
-  ACTIVATED_QUERY_FLAG,
-  ACTIVATION_REDIRECT_SECONDS,
-  AUTH_ROUTES,
-} from "../constants"
-import { useActivationInfo } from "../hooks/use-activation-info"
-import { useResendActivation } from "../hooks/use-resend-activation"
+import { ACTIVATION_REDIRECT_SECONDS, AUTH_ROUTES } from "../constants"
+import type { ActivateInstituteResult } from "../types"
 import { ActivateAccountForm } from "./activate-account-form"
 import { AuthHeading } from "./auth-heading"
 import { brandButtonClass, outlinePillButtonClass } from "./auth-styles"
-
-const loginAfterActivationHref = `${AUTH_ROUTES.login}?${ACTIVATED_QUERY_FLAG}=1`
+import { ResendActivationForm } from "./resend-activation-form"
 
 type ActivateAccountViewProps = {
   token: string | null
 }
 
-/** Activation & set-password page: picks the state from the link's status. */
-export function ActivateAccountView({ token }: ActivateAccountViewProps) {
-  const [activated, setActivated] = useState(false)
-  const activationInfo = useActivationInfo(token)
+type ViewState = "form" | "expired" | "invalid" | "activated"
 
-  if (activated) {
+/** Activation & set-password page: handles token state, password setup, and resend. */
+export function ActivateAccountView({ token }: ActivateAccountViewProps) {
+  const [viewState, setViewState] = useState<ViewState>(
+    token === null ? "invalid" : "form"
+  )
+  const [activationResult, setActivationResult] =
+    useState<ActivateInstituteResult | null>(null)
+
+  function handleActivated(result: ActivateInstituteResult) {
+    if (typeof window !== "undefined" && window.location.search) {
+      window.history.replaceState(null, "", window.location.pathname)
+    }
+    setActivationResult(result)
+    setViewState("activated")
+  }
+
+  if (viewState === "activated" && activationResult) {
     return <ActivationSuccess />
   }
 
-  if (token === null) {
+  if (viewState === "expired") {
+    return <ExpiredLink />
+  }
+
+  if (viewState === "invalid" || token === null) {
     return <InvalidLink />
   }
 
-  if (activationInfo.isPending) {
-    return <ActivateAccountSkeleton />
-  }
-
-  if (activationInfo.isError) {
-    return (
-      <StatusCard
-        tone="danger"
-        icon={<CircleAlertIcon />}
-        title="Couldn't check your activation link"
-        description={activationInfo.error.message}
-      >
-        <Button
-          className={brandButtonClass}
-          disabled={activationInfo.isFetching}
-          onClick={() => void activationInfo.refetch()}
-        >
-          {activationInfo.isFetching ? (
-            <Loader2Icon data-icon="inline-start" className="animate-spin" />
-          ) : (
-            <RotateCwIcon data-icon="inline-start" />
-          )}
-          Try again
-        </Button>
-      </StatusCard>
-    )
-  }
-
-  switch (activationInfo.data.status) {
-    case "valid":
-      return (
-        <div className="space-y-8">
-          <AuthHeading
-            title="Activate your account"
-            description="Create a password to finish setting up your StudentConnect account."
-          />
-          <ActivateAccountForm
-            token={token}
-            email={activationInfo.data.email}
-            onActivated={() => setActivated(true)}
-          />
-        </div>
-      )
-    case "expired":
-      return <ExpiredLink token={token} />
-    case "activated":
-      return (
-        <StatusCard
-          tone="neutral"
-          icon={<UserCheckIcon />}
-          title="Account already activated"
-          description="This account is already active. Sign in with your email or mobile number and password."
-        >
-          <GoToLoginButton />
-        </StatusCard>
-      )
-    case "invalid":
-      return <InvalidLink />
-  }
+  return (
+    <div className="space-y-8">
+      <AuthHeading
+        title="Activate your account"
+        description="Create a password to finish activating your StudentConnect account."
+      />
+      <ActivateAccountForm
+        token={token}
+        onActivated={handleActivated}
+        onLinkStatusChange={(nextState) => setViewState(nextState)}
+      />
+    </div>
+  )
 }
 
-function ExpiredLink({ token }: { token: string }) {
-  const resendMutation = useResendActivation()
-
-  function resend() {
-    resendMutation.mutate(token, {
-      onSuccess: () => toast.success("A new activation link is on its way."),
-      onError: (error) => toast.error(error.message),
-    })
-  }
-
-  if (resendMutation.isSuccess) {
-    return (
-      <StatusCard
-        tone="success"
-        icon={<MailCheckIcon />}
-        title="Check your email"
-        description={
-          resendMutation.data.email
-            ? `We've sent a new activation link to ${resendMutation.data.email}. It may take a minute to arrive.`
-            : "We've sent a new activation link to your email. It may take a minute to arrive."
-        }
-      >
-        <GoToLoginButton variant="outline" />
-      </StatusCard>
-    )
-  }
-
+function ExpiredLink() {
   return (
     <StatusCard
       tone="warning"
       icon={<ClockAlertIcon />}
       title="This activation link has expired"
-      description="Activation links are valid for a limited time. Request a new one and we'll email it to you."
+      description="Activation links are valid for a limited time. Enter your email address to request a new one."
     >
-      <Button
-        className={brandButtonClass}
-        disabled={resendMutation.isPending}
-        onClick={resend}
-      >
-        {resendMutation.isPending ? (
-          <Loader2Icon data-icon="inline-start" className="animate-spin" />
-        ) : (
-          <RotateCwIcon data-icon="inline-start" />
-        )}
-        {resendMutation.isPending ? "Sending…" : "Resend activation link"}
-      </Button>
+      <ResendActivationForm />
+      <GoToLoginButton variant="outline" />
     </StatusCard>
   )
 }
 
 function InvalidLink() {
+  const [showResend, setShowResend] = useState(false)
+
   return (
     <StatusCard
       tone="danger"
       icon={<LinkIcon />}
       title="This activation link isn't valid"
-      description="The link may be incomplete or already replaced by a newer one. Open the latest activation email, or contact StudentConnect support."
+      description="The link may be incomplete, already used, or replaced by a newer one. Sign in if your account is already active, or request a new activation link."
     >
-      <GoToLoginButton variant="outline" />
+      <GoToLoginButton />
+      {showResend ? (
+        <div className="pt-2">
+          <ResendActivationForm buttonVariant="outline" />
+        </div>
+      ) : (
+        <Button
+          type="button"
+          variant="outline"
+          className={outlinePillButtonClass}
+          onClick={() => setShowResend(true)}
+        >
+          Request a new activation link
+        </Button>
+      )}
     </StatusCard>
   )
 }
@@ -178,7 +117,7 @@ function ActivationSuccess() {
 
   useEffect(() => {
     if (secondsLeft <= 0) {
-      router.replace(loginAfterActivationHref)
+      router.replace(AUTH_ROUTES.home)
       return
     }
     const timer = setTimeout(() => setSecondsLeft((s) => s - 1), 1000)
@@ -190,14 +129,14 @@ function ActivationSuccess() {
       tone="success"
       icon={<CircleCheckIcon />}
       title="Account activated"
-      description="Your password is set. Sign in to finish setting up your institute."
+      description="Your password is set and you're signed in. Taking you to your workspace."
     >
       <Button
         className={brandButtonClass}
         nativeButton={false}
-        render={<Link href={loginAfterActivationHref} replace />}
+        render={<Link href={AUTH_ROUTES.home} replace />}
       >
-        Continue to sign in
+        Continue to dashboard
       </Button>
       <p className="text-center text-xs text-muted-foreground" aria-live="polite">
         Redirecting in {Math.max(secondsLeft, 0)}s…
@@ -263,14 +202,14 @@ export function ActivateAccountSkeleton() {
     <div
       className="space-y-8"
       aria-busy="true"
-      aria-label="Checking your activation link"
+      aria-label="Loading activation page"
     >
       <div className="space-y-3 text-center">
         <Skeleton className="mx-auto h-9 w-64 rounded-full" />
         <Skeleton className="mx-auto h-4 w-56 rounded-full" />
       </div>
       <div className="flex flex-col gap-5">
-        {[0, 1, 2].map((item) => (
+        {[0, 1].map((item) => (
           <div key={item} className="flex flex-col gap-2">
             <Skeleton className="ml-4 h-4 w-28 rounded-full" />
             <Skeleton className="h-12 w-full rounded-full" />

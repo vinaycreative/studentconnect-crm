@@ -46,6 +46,87 @@ export function getLoginErrorMessage(error: unknown): string {
   }
 }
 
+export function getRegisterInstituteErrorMessage(error: unknown): string {
+  if (!(error instanceof HttpError)) {
+    return "Couldn't register your institute. Please try again."
+  }
+
+  if (error.status === null) {
+    return "Unable to reach the server. Check your connection and try again."
+  }
+
+  if (error.status === 429) {
+    return "Too many registration attempts. Please wait a moment and try again."
+  }
+
+  if (error.status === 409) {
+    return (
+      error.message ||
+      "An account or institute with these details already exists. Try signing in or using a different email."
+    )
+  }
+
+  if (error.code === "VALIDATION_ERROR") {
+    return (
+      error.message ||
+      "Please check your institute and owner details and try again."
+    )
+  }
+
+  return error.message || "Couldn't register your institute. Please try again."
+}
+
+export function getActivateAccountErrorMessage(error: unknown): string {
+  if (!(error instanceof HttpError)) {
+    return "Couldn't activate your account. Please try again."
+  }
+
+  if (error.status === null) {
+    return "Unable to reach the server. Check your connection and try again."
+  }
+
+  if (error.status === 429) {
+    return "Too many activation attempts. Please wait a moment and try again."
+  }
+
+  switch (error.code) {
+    case "ACTIVATION_TOKEN_EXPIRED":
+      return "This activation link has expired. Request a new activation link below."
+    case "INVALID_ACTIVATION_TOKEN":
+      return "This activation link is invalid or has already been used."
+    case "VALIDATION_ERROR":
+      return (
+        error.message ||
+        "Please enter a password that meets all requirements."
+      )
+    default:
+      return error.message || "Couldn't activate your account. Please try again."
+  }
+}
+
+export function getResendActivationErrorMessage(error: unknown): string {
+  if (!(error instanceof HttpError)) {
+    return "Couldn't send a new activation link. Please try again."
+  }
+
+  if (error.status === null) {
+    return "Unable to reach the server. Check your connection and try again."
+  }
+
+  if (error.code === "ACTIVATION_RESEND_COOLDOWN" || error.status === 429) {
+    return "Please wait a moment before requesting another activation link."
+  }
+
+  if (error.code === "VALIDATION_ERROR") {
+    return "Please enter a valid email address."
+  }
+
+  return (
+    error.message ||
+    "Couldn't send a new activation link. Please try again."
+  )
+}
+
 export function getSessionExpiredMessage(code?: string): string {
   switch (code) {
     case "REFRESH_TOKEN_REUSED":

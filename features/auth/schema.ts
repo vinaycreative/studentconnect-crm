@@ -1,54 +1,50 @@
 import { z } from "zod"
 
 // ---------------------------------------------------------------------------
-// Password rules
-// PLACEHOLDER: mirror the backend's password validation rules here once the
-// account activation feature is integrated.
+// Password rules (docs/api/authentication.md §7)
 // ---------------------------------------------------------------------------
 
 export const PASSWORD_MIN_LENGTH = 8
+export const PASSWORD_MAX_LENGTH = 128
 
 export const passwordRules = [
   {
     id: "length",
-    label: `At least ${PASSWORD_MIN_LENGTH} characters`,
-    test: (value: string) => value.length >= PASSWORD_MIN_LENGTH,
+    label: `${PASSWORD_MIN_LENGTH}–${PASSWORD_MAX_LENGTH} characters`,
+    test: (value: string) =>
+      value.length >= PASSWORD_MIN_LENGTH && value.length <= PASSWORD_MAX_LENGTH,
   },
   {
-    id: "uppercase",
-    label: "One uppercase letter",
-    test: (value: string) => /[A-Z]/.test(value),
-  },
-  {
-    id: "lowercase",
-    label: "One lowercase letter",
-    test: (value: string) => /[a-z]/.test(value),
+    id: "letter",
+    label: "One ASCII letter (A–Z, a–z)",
+    test: (value: string) => /[A-Za-z]/.test(value),
   },
   {
     id: "number",
-    label: "One number",
+    label: "One number (0–9)",
     test: (value: string) => /\d/.test(value),
-  },
-  {
-    id: "symbol",
-    label: "One special character",
-    test: (value: string) => /[^A-Za-z0-9]/.test(value),
   },
 ] as const
 
 const passwordSchema = z
   .string()
   .min(1, "Enter a new password")
+  .max(
+    PASSWORD_MAX_LENGTH,
+    `Password must be ${PASSWORD_MAX_LENGTH} characters or fewer`
+  )
+  .refine((value) => !value.includes("\0"), {
+    message: "Password cannot contain a null character",
+  })
   .refine((value) => passwordRules.every((rule) => rule.test(value)), {
     message: "Password does not meet all the requirements",
   })
 
 // ---------------------------------------------------------------------------
-// Login identifier (email or E.164 phone number) — docs/api/authentication.md
+// Identifiers & normalizers (docs/api/authentication.md & institutes.md)
 // ---------------------------------------------------------------------------
 
 const E164_PHONE_PATTERN = /^\+[1-9]\d{6,14}$/
-const MOBILE_PATTERN = /^(?:\+?91|0)?[6-9]\d{9}$/
 
 /** Removes spaces, dashes and brackets people type inside phone numbers. */
 function stripPhoneFormatting(value: string): string {
@@ -59,12 +55,16 @@ export function isE164PhoneNumber(value: string): boolean {
   return E164_PHONE_PATTERN.test(stripPhoneFormatting(value.trim()))
 }
 
-export function isMobileNumber(value: string): boolean {
-  return MOBILE_PATTERN.test(stripPhoneFormatting(value.trim()))
-}
-
 export function isEmailAddress(value: string): boolean {
   return z.email().safeParse(value.trim()).success
+}
+
+export function normalizeEmail(value: string): string {
+  return value.trim().toLowerCase()
+}
+
+export function normalizePhoneNumber(value: string): string {
+  return stripPhoneFormatting(value.trim())
 }
 
 /**
@@ -76,15 +76,6 @@ export function normalizeLoginIdentifier(value: string): string {
   const trimmed = value.trim()
   if (isE164PhoneNumber(trimmed)) {
     return stripPhoneFormatting(trimmed)
-  }
-  return trimmed.toLowerCase()
-}
-
-/** Normalises a mobile number to its last 10 digits; emails are lowercased (placeholder registration). */
-export function normalizeIdentifier(value: string): string {
-  const trimmed = value.trim()
-  if (isMobileNumber(trimmed)) {
-    return stripPhoneFormatting(trimmed).slice(-10)
   }
   return trimmed.toLowerCase()
 }
@@ -119,46 +110,59 @@ export const activateAccountSchema = z
     path: ["confirmPassword"],
   })
 
-// PLACEHOLDER: registration fields until the registration feature is integrated.
-export const instituteTypes = [
-  { value: "coaching", label: "Coaching" },
-  { value: "tuition", label: "Tuition" },
-  { value: "training", label: "Training" },
-] as const
-
 export const registerInstituteSchema = z.object({
-  instituteName: z
+  first_name: z
     .string()
     .trim()
-    .min(2, "Enter your institute's name")
-    .max(120, "Keep the name under 120 characters"),
-  instituteType: z.enum(["coaching", "tuition", "training"], {
-    error: "Choose the type of institute",
-  }),
-  ownerName: z
+    .min(1, "Enter the owner's first name")
+    .max(100, "Keep first name under 100 characters"),
+  last_name: z
     .string()
     .trim()
-    .min(2, "Enter the owner's full name")
-    .max(80, "Keep the name under 80 characters"),
+    .min(1, "Enter the owner's last name")
+    .max(100, "Keep last name under 100 characters"),
   email: z
     .string()
     .trim()
     .min(1, "Enter an email address")
+    .max(320, "Keep email under 320 characters")
     .refine(isEmailAddress, { message: "Enter a valid email address" }),
-  mobile: z
+  phone: z
     .string()
     .trim()
     .min(1, "Enter a mobile number")
-    .refine(isMobileNumber, { message: "Enter a valid 10-digit mobile number" }),
+    .refine(isE164PhoneNumber, {
+      message:
+        "Enter a valid mobile number with country code (e.g. +919876543210)",
+    }),
+  institute_name: z
+    .string()
+    .trim()
+    .min(1, "Enter your institute's name")
+    .max(160, "Keep institute name under 160 characters"),
   city: z
     .string()
     .trim()
-    .min(2, "Enter your city")
-    .max(60, "Keep the city under 60 characters"),
+    .min(1, "Enter your city")
+    .max(120, "Keep city under 120 characters"),
+  state: z
+    .string()
+    .trim()
+    .min(1, "Enter your state")
+    .max(120, "Keep state under 120 characters"),
+})
+
+export const resendActivationSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .min(1, "Enter your email address")
+    .max(320, "Keep email under 320 characters")
+    .refine(isEmailAddress, { message: "Enter a valid email address" }),
 })
 
 // ---------------------------------------------------------------------------
-// API response schemas (docs/api/authentication.md)
+// API response schemas (docs/api/authentication.md & docs/api/institutes.md)
 // ---------------------------------------------------------------------------
 
 export function apiDataEnvelopeSchema<T extends z.ZodTypeAny>(schema: T) {
@@ -204,27 +208,129 @@ export const meResultSchema = z.object({
   account: authAccountSchema,
 })
 
-// PLACEHOLDER shapes for untouched activation & registration features.
-export const activationStatusSchema = z.enum([
-  "valid",
-  "expired",
-  "invalid",
-  "activated",
+export const instituteAccessStateSchema = z.object({
+  subscription_status: z.enum([
+    "unsubscribed",
+    "active",
+    "expired",
+    "cancelled",
+  ]),
+  crm_dashboard_access: z.boolean(),
+  business_operations_enabled: z.boolean(),
+})
+
+export const instituteStatusSchema = z.enum([
+  "pending",
+  "active",
+  "suspended",
+  "deactivated",
 ])
 
-export const activationInfoSchema = z.object({
-  status: activationStatusSchema,
+export const memberStatusSchema = z.enum(["active", "inactive", "archived"])
+
+export const branchAccessTypeSchema = z.enum(["all", "selected"])
+
+export const instituteSchema = z.object({
+  id: z.string().uuid(),
+  owner_member_id: z.string().uuid(),
+  code: z.string(),
+  slug: z.string(),
+  name: z.string(),
+  legal_name: z.string().nullable(),
+  description: z.string().nullable(),
   email: z.string().nullable(),
+  phone: z.string().nullable(),
+  gstin: z.string().nullable(),
+  address: z.string().nullable(),
+  city: z.string().nullable(),
+  state: z.string().nullable(),
+  postal_code: z.string().nullable(),
+  country_code: z.string(),
+  timezone: z.string(),
+  currency: z.string(),
+  branding: z.unknown(),
+  settings: z.unknown(),
+  status: instituteStatusSchema,
+  created_at: z.string(),
+  updated_at: z.string(),
 })
 
-export const activateAccountResponseSchema = z.object({
-  email: z.string().nullable(),
+export const membershipSummarySchema = z.object({
+  id: z.string().uuid(),
+  first_name: z.string(),
+  last_name: z.string().nullable(),
+  branch_access_type: branchAccessTypeSchema,
+  status: memberStatusSchema,
+  is_owner: z.boolean(),
 })
 
-export const resendActivationResponseSchema = z.object({
-  email: z.string().nullable(),
+export const instituteWithMembershipSchema = instituteSchema.extend({
+  membership: membershipSummarySchema.nullable(),
+  workspace_state: instituteAccessStateSchema,
 })
 
-export const registerInstituteResponseSchema = z.object({
-  email: z.string(),
+export const instituteMemberSchema = z.object({
+  id: z.string().uuid(),
+  institute_id: z.string().uuid(),
+  auth_id: z.string().uuid().nullable(),
+  first_name: z.string(),
+  last_name: z.string().nullable(),
+  email: z.string().nullable(),
+  phone: z.string().nullable(),
+  avatar_url: z.string().nullable(),
+  date_of_birth: z.string().nullable(),
+  gender: z.string().nullable(),
+  address: z.string().nullable(),
+  branch_access_type: branchAccessTypeSchema,
+  notification_preferences: z.unknown(),
+  status: memberStatusSchema,
+  created_at: z.string(),
+  updated_at: z.string(),
+})
+
+export const instituteBranchSchema = z.object({
+  id: z.string().uuid(),
+  institute_id: z.string().uuid(),
+  code: z.string(),
+  name: z.string(),
+  email: z.string().nullable(),
+  phone: z.string().nullable(),
+  address: z.string().nullable(),
+  city: z.string().nullable(),
+  state: z.string().nullable(),
+  postal_code: z.string().nullable(),
+  is_default: z.boolean(),
+  status: z.enum(["active", "inactive", "archived"]),
+  created_at: z.string(),
+  updated_at: z.string(),
+})
+
+export const instituteRoleSchema = z.object({
+  id: z.string().uuid(),
+  institute_id: z.string().uuid(),
+  name: z.string(),
+  description: z.string().nullable(),
+  system_key: z.string().nullable(),
+  status: z.enum(["active", "inactive", "archived"]),
+  created_at: z.string(),
+  updated_at: z.string(),
+})
+
+export const registerInstituteResultSchema = z.object({
+  account: authAccountSchema,
+  institute: instituteSchema,
+  owner_membership: instituteMemberSchema,
+  default_branch: instituteBranchSchema,
+  roles: z.array(instituteRoleSchema),
+  workspace_state: instituteAccessStateSchema,
+  activation_required: z.literal(true),
+})
+
+export const activateInstituteResultSchema = loginResultSchema.extend({
+  setup_required: z.boolean(),
+  institutes: z.array(instituteWithMembershipSchema),
+})
+
+export const resendActivationResultSchema = z.object({
+  sent: z.boolean(),
 })

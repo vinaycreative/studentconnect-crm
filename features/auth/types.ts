@@ -1,29 +1,38 @@
 import type { z } from "zod"
 
 import type {
-  activateAccountResponseSchema,
   activateAccountSchema,
-  activationInfoSchema,
-  activationStatusSchema,
+  activateInstituteResultSchema,
   authAccountSchema,
   authSessionSchema,
+  instituteAccessStateSchema,
+  instituteBranchSchema,
+  instituteMemberSchema,
+  instituteRoleSchema,
+  instituteSchema,
+  instituteWithMembershipSchema,
   loginResultSchema,
   loginSchema,
   meResultSchema,
-  registerInstituteResponseSchema,
+  membershipSummarySchema,
+  registerInstituteResultSchema,
   registerInstituteSchema,
-  resendActivationResponseSchema,
+  resendActivationResultSchema,
+  resendActivationSchema,
   tokenBundleSchema,
 } from "./schema"
 
 export type LoginValues = z.infer<typeof loginSchema>
 export type ActivateAccountValues = z.infer<typeof activateAccountSchema>
 export type RegisterInstituteValues = z.infer<typeof registerInstituteSchema>
-export type RegisterInstituteResponse = z.infer<
-  typeof registerInstituteResponseSchema
->
-/** Request body is the form values (identifiers normalised by `api.ts`). */
+export type ResendActivationValues = z.infer<typeof resendActivationSchema>
+
 export type RegisterInstituteRequest = RegisterInstituteValues
+export type ResendActivationRequest = ResendActivationValues
+export type ActivateInstituteRequest = {
+  token: string
+  password: string
+}
 
 export type AuthAccount = z.infer<typeof authAccountSchema>
 export type AuthSession = z.infer<typeof authSessionSchema>
@@ -31,13 +40,24 @@ export type TokenBundle = z.infer<typeof tokenBundleSchema>
 export type LoginResult = z.infer<typeof loginResultSchema>
 export type MeResult = z.infer<typeof meResultSchema>
 
-export type ActivationStatus = z.infer<typeof activationStatusSchema>
-export type ActivationInfo = z.infer<typeof activationInfoSchema>
-export type ActivateAccountResponse = z.infer<
-  typeof activateAccountResponseSchema
+export type InstituteAccessState = z.infer<typeof instituteAccessStateSchema>
+export type Institute = z.infer<typeof instituteSchema>
+export type MembershipSummary = z.infer<typeof membershipSummarySchema>
+export type InstituteWithMembership = z.infer<
+  typeof instituteWithMembershipSchema
 >
-export type ResendActivationResponse = z.infer<
-  typeof resendActivationResponseSchema
+export type InstituteMember = z.infer<typeof instituteMemberSchema>
+export type InstituteBranch = z.infer<typeof instituteBranchSchema>
+export type InstituteRole = z.infer<typeof instituteRoleSchema>
+
+export type RegisterInstituteResult = z.infer<
+  typeof registerInstituteResultSchema
+>
+export type ActivateInstituteResult = z.infer<
+  typeof activateInstituteResultSchema
+>
+export type ResendActivationResult = z.infer<
+  typeof resendActivationResultSchema
 >
 
 export type LoginRequest = {
@@ -47,12 +67,6 @@ export type LoginRequest = {
 
 export type RefreshRequest = {
   institute_id?: string
-}
-
-export type ActivateAccountRequest = {
-  token: string
-  password: string
-  confirmPassword: string
 }
 
 export type AuthErrorCode =
@@ -66,11 +80,6 @@ export type AuthErrorCode =
   | "SESSION_EXPIRED"
   | "INSTITUTE_ACCESS_DENIED"
   | "UNAUTHENTICATED"
-  // Placeholder error codes for untouched activation/registration features
-  | "MOBILE_NOT_VERIFIED"
-  | "ACCOUNT_NOT_ACTIVATED"
-  | "ACTIVATION_LINK_EXPIRED"
-  | "ACTIVATION_LINK_INVALID"
-  | "ACCOUNT_ALREADY_ACTIVATED"
-  | "EMAIL_ALREADY_REGISTERED"
-  | "MOBILE_ALREADY_REGISTERED"
+  | "INVALID_ACTIVATION_TOKEN"
+  | "ACTIVATION_TOKEN_EXPIRED"
+  | "ACTIVATION_RESEND_COOLDOWN"

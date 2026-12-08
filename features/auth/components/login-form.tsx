@@ -48,6 +48,7 @@ type LoginFormProps = {
 const AUTH_PUBLIC_PATHS = new Set<string>([
   AUTH_ROUTES.login,
   AUTH_ROUTES.registerInstitute,
+  AUTH_ROUTES.activate,
   AUTH_ROUTES.activateAccount,
 ])
 

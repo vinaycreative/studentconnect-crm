@@ -1,7 +1,9 @@
+"use client"
+
 import { useMutation } from "@tanstack/react-query"
 
-import { activateAccount } from "../api"
+import { performActivateAccount } from "../session"
 
 export function useActivateAccount() {
-  return useMutation({ mutationFn: activateAccount })
+  return useMutation({ mutationFn: performActivateAccount })
 }
