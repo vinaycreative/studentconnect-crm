@@ -9,8 +9,8 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; centralized backend API/auth/tenancy contracts `[PENDING CLARIFICATION]` before API-backed features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** Login & Account Activation (`feature/auth-login-activation`) — UI built on a temporary mock API; awaiting backend auth contract
-- **Current Phase:** Feature development — first feature UI in review
+- **Current Task:** Subscription Feature Layer & Sidebar Trial Banner (`feature/auth-login-activation`) — implemented and verified against `docs/api/subscriptions.md`
+- **Current Phase:** Feature development — subscription read layer & sidebar trial status complete
 - **Human Approval Required:** NO (Backend API/auth/tenancy details still needed before API-backed feature work)
 - **Blocked:** NO (for local UI/design verification); YES (for API-backed features until backend contract is specified)
 
@@ -27,12 +27,13 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 | Project Understanding (Stage 1) | Completed (Scope) | `feature/crm-dashboard-ui` | `PROJECT.md`, `ARCHITECTURE.md` | `PROJECT.md` populated; backend API/auth specs deferred until feature work |
 | Project / Code Setup (Stage 2) | Completed | `feature/crm-dashboard-ui` | `ARCHITECTURE.md`, `CHANGELOG.md` | Missing foundation libs + HTTP/Query/Toast plumbing configured and verified |
 | Design System (Stage 3) | Completed (UI/Build Verified) | `feature/crm-dashboard-ui` | `DESIGN.md`, `CHANGELOG.md` | `DESIGN.md` aligned (`sidebar-08`), `/` & `/design-system` built; Chrome DevTools unavailable for live click check |
-| Login & Account Activation | In Progress (UI on mock API) | `feature/auth-login-activation` | `features/auth-login-activation.md` | `/` is now login; backend endpoints/password rules/session pending |
+| Login & Account Activation | In Progress (API-backed auth/password flows) | `feature/auth-login-activation` | `features/auth-login-activation.md` | Auth flows integrated with `docs/api/authentication.md` & `institutes.md` |
+| Sidebar Trial Status Banner | Completed (Verified) | `feature/auth-login-activation` | `features/sidebar-trial-banner.md` | `features/subscriptions/` layer + `SidebarTrialBanner` + shared query with `TrialWelcomeModal` |
 | CRM UI Shell & Mock Pages | Preliminary Prototype | `feature/crm-dashboard-ui` | None (`features/*`) | Outside setup stages; worked on individually during feature development |
 
 ## Current Focus
 
-Login (`/`), Register institute (`/register`) and Account Activation (`/activate-account`) UI is built and verified against `features/auth/mock-api.ts`.
+Subscription data layer (`features/subscriptions/`) and `SidebarTrialBanner` are implemented and verified alongside `TrialWelcomeModal` using a shared account-scoped TanStack Query cache.
 
 ## Next
 

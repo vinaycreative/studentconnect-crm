@@ -293,6 +293,13 @@ Confirm password is frontend-only; do not send it. The backend does not require 
 
 ```typescript
 interface ActivateInstituteResult extends LoginResult {
+  trial: {
+    activated: boolean
+    claim_id: string
+    subscription_id: string
+    claimed_at: string
+    trial_ends_at: string
+  } | null
   setup_required: boolean
   institutes: InstituteWithMembership[]
 }
@@ -301,7 +308,7 @@ interface ActivateInstituteResult extends LoginResult {
 
 `InstituteWithMembership` is defined in [institutes.md](institutes.md).
 
-Activation sets password, verifies email, activates account and issues an authenticated session. A separate login is not necessary. Route to setup or CRM based on returned state. Remove the activation token from the URL after success; do not log or persist it.
+Activation sets the password, verifies email, activates the account, claims the one-time 14-day trial, and issues an authenticated session. A separate login is not necessary. Use the returned `trial` summary to show the trial confirmation, then route to setup or CRM based on the returned state. Remove the activation token from the URL after success; do not log or persist it.
 
 | Error code               | HTTP |
 | ------------------------ | ---- |

@@ -10,6 +10,7 @@ The API is responsible for authentication, authorization, validation, business r
 | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | [authentication.md](authentication.md) | Login, token refresh, cookies, current account, logout, account activation and resend activation; request/response types and errors | Detailed                                                                                   |
 | [institutes.md](institutes.md)         | Registration, onboarding status, initial setup, institute discovery, switching, institute DTOs and tenant context                   | Detailed for listed operations; authorization, entitlements and branches are overview only |
+| [subscriptions.md](subscriptions.md)   | Owner subscription status, history, effective entitlements, usage, trial lifecycle and frontend integration rules                  | Detailed for owner read APIs; platform administration is backend-only                     |
 
 ### Documented endpoints
 
@@ -28,6 +29,10 @@ Paths are relative to the API base URL (`/v1`).
 | POST   | `/institutes/:instituteId/setup` | Bearer, institute context, primary owner | 200     |
 | GET    | `/institutes`                    | Bearer                                   | 200     |
 | POST   | `/auth/institute/switch`         | Bearer                                   | 200     |
+| GET    | `/subscriptions/current`         | Bearer, primary owner                   | 200     |
+| GET    | `/subscriptions/history`         | Bearer, primary owner                   | 200     |
+| GET    | `/subscriptions/entitlements`    | Bearer, primary owner                   | 200     |
+| GET    | `/subscriptions/usage`            | Bearer, primary owner                   | 200     |
 
 ## 2. Module availability
 
@@ -43,7 +48,7 @@ Backend availability and documentation coverage are separate. An available modul
 | Roles and permissions                                | Available  | Overview only                                                          |
 | Members and invitations                              | Available  | Pending                                                                |
 | Employees and professors                             | Available  | Pending                                                                |
-| Subscription plans and entitlements                  | Available  | Overview only                                                          |
+| Subscription plans and entitlements                  | Available  | [subscriptions.md](subscriptions.md) — owner read APIs; plan administration is backend-only |
 | Academic sessions, courses and subjects              | Available  | Pending                                                                |
 | Batches and classrooms                               | Available  | Pending                                                                |
 | Professor teaching assignments                       | Available  | Pending                                                                |

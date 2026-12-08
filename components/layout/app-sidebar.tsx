@@ -7,6 +7,7 @@ import {
   SidebarMenu,
   SidebarRail,
 } from "@/components/ui/sidebar"
+import { SidebarTrialBanner } from "@/features/subscriptions"
 import { settingsNavItem } from "@/config/navigation"
 import { getCurrentUser, getUserInstitutes } from "@/lib/data/institute"
 import { getNavBadges } from "@/lib/data/sidebar"
@@ -50,6 +51,7 @@ export async function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>
+        <SidebarTrialBanner />
         <NavUser user={user} />
       </SidebarFooter>
       {/* The edge strip toggles the open sidebar; collapsed, the bubble's arrow does that. */}

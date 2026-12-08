@@ -14,6 +14,26 @@ Never edit old entries.
 - Reference decisions.
 - Note known bugs or gaps explicitly.
 
+## sidebar-trial-banner — 2026-12-09
+
+**Feature**
+
+- `docs/features/sidebar-trial-banner.md`
+
+**Built**
+
+- Refactored `features/subscriptions/` into a full feature layer aligned with `docs/api/subscriptions.md`: `schema.ts`, `types.ts`, `keys.ts`, `api.ts` (`/subscriptions/current`, `/subscriptions/history`, `/subscriptions/entitlements`, `/subscriptions/usage`), account-scoped TanStack Query hooks (`useCurrentSubscription`, `useSubscriptionEntitlements`, `useSubscriptionUsage`), and pure selectors/view models (`selectors.ts`).
+- Built `SidebarTrialBanner` (`features/subscriptions/components/subscription-status/sidebar-trial-banner.tsx`) and rendered it inside `AppSidebar`'s `SidebarFooter` above `NavUser`, supporting expanded, collapsed desktop icon-rail tooltip, mobile `Sheet`, light/dark mode, loading skeleton, and silent error/non-trial handling.
+- Refactored `TrialWelcomeModal` (`features/dashboard/trial-welcome-modal.tsx`) to consume the shared `useCurrentSubscription` hook and selectors while preserving account-scoped one-time dismissal in `localStorage`.
+
+**Decisions**
+
+- None (followed existing `features/*` architecture and `docs/api/subscriptions.md`).
+
+**Known bugs**
+
+- None. Checkout/billing flows remain intentionally out of scope.
+
 ## auth-login-activation — 2026-12-07
 
 **Feature**

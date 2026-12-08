@@ -66,7 +66,7 @@ export function ActivateAccountView({ token }: ActivateAccountViewProps) {
   }
 
   if (viewState === "activated" && activationResult) {
-    return <ActivationSuccess />
+    return <ActivationSuccess trial={activationResult.trial} />
   }
 
   if (viewState === "loading") {
@@ -190,7 +190,11 @@ function AlreadyActivatedLink({ isAuthenticated }: { isAuthenticated: boolean })
   )
 }
 
-function ActivationSuccess() {
+function ActivationSuccess({
+  trial,
+}: {
+  trial: ActivateInstituteResult["trial"]
+}) {
   const router = useRouter()
   const [secondsLeft, setSecondsLeft] = useState(ACTIVATION_REDIRECT_SECONDS)
 
@@ -208,8 +212,16 @@ function ActivationSuccess() {
       tone="success"
       icon={<CircleCheckIcon />}
       title="Account activated"
-      description="Your password is set and you're signed in. Taking you to your workspace."
+      description="Your password is set and you're signed in. Your workspace is ready."
     >
+      {trial ? (
+        <div className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
+          <p className="font-medium">Your 14-day trial is active</p>
+          <p className="mt-1 text-muted-foreground">
+            Trial access is available until {new Date(trial.trial_ends_at).toLocaleDateString()}.
+          </p>
+        </div>
+      ) : null}
       <Button
         className={brandButtonClass}
         nativeButton={false}

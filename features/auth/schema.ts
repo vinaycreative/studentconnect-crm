@@ -404,7 +404,16 @@ export const registerInstituteResultSchema = z.object({
   message: z.string().min(1),
 })
 
+export const trialActivationSummarySchema = z.object({
+  activated: z.boolean(),
+  claim_id: z.string().uuid(),
+  subscription_id: z.string().uuid(),
+  claimed_at: z.string(),
+  trial_ends_at: z.string(),
+})
+
 export const activateInstituteResultSchema = loginResultSchema.extend({
+  trial: trialActivationSummarySchema.nullable(),
   setup_required: z.boolean(),
   institutes: z.array(instituteWithMembershipSchema),
 })
