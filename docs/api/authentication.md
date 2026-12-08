@@ -106,7 +106,7 @@ Example values are synthetic.
 
 Public authentication requests are rate-limited (429 possible). A pending account without a password can return `INVALID_CREDENTIALS`; do not assume login always identifies an unactivated account.
 
-Frontend login form: email/mobile number, password, show/hide password, sign-in action. After login, retain access token securely, retrieve onboarding status, resolve an accessible institute and route to setup or CRM. See [institutes.md](institutes.md). Forgot-password/reset integration is not specified in this handoff; do not invent a reset endpoint.
+Frontend login form: email/mobile number, password, show/hide password, sign-in action. After login, retain access token securely, retrieve onboarding status, resolve an accessible institute and route to setup or CRM. See [institutes.md](institutes.md). Password recovery is documented in section 7 below.
 
 ## 3. Refresh token
 
@@ -193,7 +193,85 @@ Registration is documented in [institutes.md](institutes.md). Default activation
 http://localhost:3000/activate?token=ACTIVATION_TOKEN
 ```
 
-Backend setting: `INSTITUTE_ACTIVATION_BASE_URL`. The token is provided in the URL; there is no separate activation-token inspection endpoint specified here. The form needs new password and confirm password. Do not require an email field or assume an email can be recovered from the token.
+Backend setting: `INSTITUTE_ACTIVATION_BASE_URL`. The token is provided in the URL; check its status on page load before showing the password creation form. The form needs new password and confirm password. Do not require an email field or assume an email can be recovered from the token.
+
+**POST `/auth/institute/activation/status`** — public, rate-limited.
+
+```json
+{
+  "token": "activation-token-from-url"
+}
+```
+
+**Response: 200**
+
+```json
+{
+  "data": {
+    "status": "pending_activation"
+  }
+}
+```
+
+`status` is `"pending_activation"` (show password creation form), `"expired"` (show expired message and resend option), `"already_activated"` (show that the account is active and link to sign in), or `"invalid"` (unknown or malformed token). Returns no account, institute, email, or sensitive data.
+
+**POST `/auth/institute/forgot-password`** — public and rate limited.
+
+```json
+{ "email": "owner@example.com" }
+```
+
+Always returns `200 { "data": { "sent": true } }`, including when the email is unknown, to prevent account enumeration. For an active, email-verified institute account, StudentConnect sends a single-use reset link.
+
+**POST `/auth/institute/reset-password`** — public and rate limited.
+
+```json
+{ "token": "password-reset-token-from-url", "password": "SecurePassword123" }
+```
+
+On success, returns `200 { "data": { "message": "Password reset successfully. Please sign in again." } }` and revokes all existing sessions. An invalid or expired token returns `400` with code `INVALID_PASSWORD_RESET_TOKEN`.
+
+**POST `/auth/institute/password-reset/status`** — public and rate limited. Call this when the reset page loads, before rendering the password form.
+
+```json
+{ "token": "password-reset-token-from-url" }
+```
+
+```json
+{ "data": { "status": "pending_reset" } }
+```
+
+Possible statuses:
+
+- `pending_reset` — show the new-password form.
+- `expired` — show that the link expired and link to request a new one.
+- `already_used` — show that the link was already consumed; do not show the password form.
+- `invalid` — unknown, malformed, or replaced token; do not show the password form.
+
+The backend keeps only a SHA-256 token hash and lifecycle marker, never the raw token. After a successful reset, the same link returns `already_used` and the reset endpoint rejects reuse.
+
+### Frontend password-recovery implementation
+
+The existing `/forgot-password` page should call `requestPasswordReset` with the normalized email. Always show the same neutral confirmation after a successful request; never display “email not found.”
+
+Add a reset-password page at `/reset-password`. The email link uses the backend setting `INSTITUTE_PASSWORD_RESET_BASE_URL` and has this shape:
+
+```text
+http://localhost:3000/reset-password?token=PASSWORD_RESET_TOKEN
+```
+
+The reset page should:
+
+1. Read `token` from the query string and keep it in memory only.
+2. Call `password-reset/status` before rendering the form.
+3. Collect `password` and a frontend-only `confirmPassword` field only for `pending_reset`.
+4. Submit only `{ token, password }` to `POST /auth/institute/reset-password`.
+5. On success, clear the token from the URL/state, show the success message, and route to sign in.
+6. Map `already_used`, `expired`, and `invalid` to a non-form link-status screen.
+7. Map `INVALID_PASSWORD_RESET_TOKEN` to “This reset link is invalid or expired. Request a new link.”
+8. Map `VALIDATION_ERROR` to the field-level validation message.
+
+Do not include the email, account, token hash, or session data in the response. Do not automatically sign the user in after reset; previous sessions are revoked and the user must sign in again.
 
 **POST `/institutes/activate`** — public.
 

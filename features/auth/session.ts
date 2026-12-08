@@ -7,6 +7,7 @@ import {
   login as apiLogin,
   logout as apiLogout,
   refreshToken as apiRefreshToken,
+  resetPassword as apiResetPassword,
 } from "./api"
 import { AUTH_HINT_COOKIE_NAME } from "./constants"
 import { isTerminalSessionError } from "./errors"
@@ -18,6 +19,8 @@ import type {
   AuthSession,
   LoginRequest,
   LoginResult,
+  ResetPasswordRequest,
+  ResetPasswordResult,
 } from "./types"
 
 const AUTH_CHANNEL_NAME = "sc_institute_auth"
@@ -436,6 +439,24 @@ export async function performActivateAccount(
   ensureAuthChannel()
   const result = await apiActivateAccount(request)
   establishAuthenticatedSession(result)
+  return result
+}
+
+export async function performResetPassword(
+  request: ResetPasswordRequest
+): Promise<ResetPasswordResult> {
+  ensureAuthChannel()
+  const result = await apiResetPassword(request)
+  const wasAuthenticated = useAuthStore.getState().status === "authenticated"
+  finalizeLocalSessionClear("logout", undefined, false)
+  if (wasAuthenticated) {
+    postAuthBroadcast({
+      type: "LOGOUT",
+      tabId,
+      reason: "logout",
+      issuedAt: Date.now(),
+    })
+  }
   return result
 }
 

@@ -7,6 +7,7 @@ export const AUTH_ROUTES = {
   activate: "/activate",
   activateAccount: "/activate-account",
   forgotPassword: "/forgot-password",
+  resetPassword: "/reset-password",
   registerInstitute: "/register",
   instituteSetup: "/institute-setup",
   home: "/dashboard",
@@ -37,7 +38,10 @@ export const AUTH_HINT_COOKIE_NAME = "sc_auth_hint"
 /** Query flag the activation page adds when it redirects to login. */
 export const ACTIVATED_QUERY_FLAG = "activated"
 
-/** Seconds the success state waits before redirecting after activation. */
+/** Query flag the reset-password page adds when routing to login. */
+export const PASSWORD_RESET_QUERY_FLAG = "reset"
+
+/** Seconds the success state waits before redirecting after activation or password reset. */
 export const ACTIVATION_REDIRECT_SECONDS = 5
 
 /** Default cooldown in seconds after requesting a resend activation email. */

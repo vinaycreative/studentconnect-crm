@@ -88,6 +88,26 @@ export function getRegisterInstituteErrorMessage(error: unknown): string {
   return error.message || "Couldn't register your institute. Please try again."
 }
 
+export function getActivationStatusErrorMessage(error: unknown): string {
+  if (!(error instanceof HttpError)) {
+    return "Couldn't check your activation link. Please try again."
+  }
+
+  if (error.status === null) {
+    return "Unable to reach the server. Check your connection and try again."
+  }
+
+  if (error.status === 429) {
+    return "Too many requests. Please wait a moment and try again."
+  }
+
+  if (error.code === "VALIDATION_ERROR") {
+    return "This activation link format isn't valid."
+  }
+
+  return error.message || "Couldn't check your activation link. Please try again."
+}
+
 export function getActivateAccountErrorMessage(error: unknown): string {
   if (!(error instanceof HttpError)) {
     return "Couldn't activate your account. Please try again."
@@ -171,7 +191,7 @@ export function getForgotPasswordErrorMessage(error: unknown): string {
     return CONFIG_ERROR_MESSAGE
   }
 
-  if (error.status === null && error.code !== "PASSWORD_RESET_UNAVAILABLE") {
+  if (error.status === null) {
     return "Unable to reach the server. Check your connection and try again."
   }
 
@@ -179,5 +199,38 @@ export function getForgotPasswordErrorMessage(error: unknown): string {
     return "Too many requests. Please wait a moment and try again."
   }
 
+  if (error.code === "VALIDATION_ERROR") {
+    return "Please enter a valid email address."
+  }
+
   return error.message || "Couldn't send a reset link. Please try again."
+}
+
+export function getResetPasswordErrorMessage(error: unknown): string {
+  if (!(error instanceof HttpError)) {
+    return "Couldn't reset your password. Please try again."
+  }
+
+  if (error.code === "CONFIG_ERROR") {
+    return CONFIG_ERROR_MESSAGE
+  }
+
+  if (error.status === null) {
+    return "Unable to reach the server. Check your connection and try again."
+  }
+
+  if (error.status === 429) {
+    return "Too many password reset attempts. Please wait a moment and try again."
+  }
+
+  switch (error.code) {
+    case "INVALID_PASSWORD_RESET_TOKEN":
+      return "This reset link is invalid or expired. Request a new link."
+    case "VALIDATION_ERROR":
+      return (
+        error.message || "Please enter a password that meets all requirements."
+      )
+    default:
+      return error.message || "Couldn't reset your password. Please try again."
+  }
 }

@@ -32,10 +32,7 @@ export const passwordRules = [
 const passwordSchema = z
   .string()
   .min(1, "Enter a new password")
-  .max(
-    PASSWORD_MAX_LENGTH,
-    `Password must be ${PASSWORD_MAX_LENGTH} characters or fewer`
-  )
+  .max(PASSWORD_MAX_LENGTH, `Password must be ${PASSWORD_MAX_LENGTH} characters or fewer`)
   .refine((value) => !value.includes("\0"), {
     message: "Password cannot contain a null character",
   })
@@ -141,7 +138,7 @@ function nameSchema(
   label: string,
   max: number,
   pattern = PERSON_NAME_PATTERN,
-  patternMessage = "can only contain letters"
+  patternMessage = "can only contain letters",
 ) {
   const subject = label.replace(/^your\s+/i, "")
   const Subject = subject.charAt(0).toUpperCase() + subject.slice(1)
@@ -214,6 +211,8 @@ export const activateAccountSchema = z
     path: ["confirmPassword"],
   })
 
+export const resetPasswordSchema = activateAccountSchema
+
 /** `phone` holds the 10 local digits; `api.ts` sends it as `+91XXXXXXXXXX`. */
 export const registerInstituteSchema = z.object({
   first_name: nameSchema("first name", PERSON_NAME_MAX_LENGTH),
@@ -224,7 +223,7 @@ export const registerInstituteSchema = z.object({
     "your institute's name",
     INSTITUTE_NAME_MAX_LENGTH,
     INSTITUTE_NAME_PATTERN,
-    "can only contain letters, numbers and & . , ' ( ) / -"
+    "can only contain letters, numbers and & . , ' ( ) / -",
   ).refine((value) => /\p{L}/u.test(value), {
     message: "Institute name must include letters",
   }),
@@ -304,22 +303,12 @@ export const meResultSchema = z.object({
 })
 
 export const instituteAccessStateSchema = z.object({
-  subscription_status: z.enum([
-    "unsubscribed",
-    "active",
-    "expired",
-    "cancelled",
-  ]),
+  subscription_status: z.enum(["unsubscribed", "active", "expired", "cancelled"]),
   crm_dashboard_access: z.boolean(),
   business_operations_enabled: z.boolean(),
 })
 
-export const instituteStatusSchema = z.enum([
-  "pending",
-  "active",
-  "suspended",
-  "deactivated",
-])
+export const instituteStatusSchema = z.enum(["pending", "active", "suspended", "deactivated"])
 
 export const memberStatusSchema = z.enum(["active", "inactive", "archived"])
 
@@ -412,13 +401,7 @@ export const instituteRoleSchema = z.object({
 })
 
 export const registerInstituteResultSchema = z.object({
-  account: authAccountSchema,
-  institute: instituteSchema,
-  owner_membership: instituteMemberSchema,
-  default_branch: instituteBranchSchema,
-  roles: z.array(instituteRoleSchema),
-  workspace_state: instituteAccessStateSchema,
-  activation_required: z.literal(true),
+  message: z.string().min(1),
 })
 
 export const activateInstituteResultSchema = loginResultSchema.extend({
@@ -428,4 +411,34 @@ export const activateInstituteResultSchema = loginResultSchema.extend({
 
 export const resendActivationResultSchema = z.object({
   sent: z.boolean(),
+})
+
+export const activationStatusSchema = z.enum([
+  "pending_activation",
+  "expired",
+  "already_activated",
+  "invalid",
+])
+
+export const activationStatusResultSchema = z.object({
+  status: activationStatusSchema,
+})
+
+export const forgotPasswordResultSchema = z.object({
+  sent: z.boolean(),
+})
+
+export const resetPasswordResultSchema = z.object({
+  message: z.string().min(1),
+})
+
+export const passwordResetStatusSchema = z.enum([
+  "pending_reset",
+  "expired",
+  "already_used",
+  "invalid",
+])
+
+export const passwordResetStatusResultSchema = z.object({
+  status: passwordResetStatusSchema,
 })

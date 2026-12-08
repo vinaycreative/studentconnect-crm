@@ -138,18 +138,12 @@ Strict schema: do not send password, branch information, academic settings or ad
 
 ```typescript
 interface RegisterInstituteResult {
-  account: AuthAccount
-  institute: Institute
-  owner_membership: InstituteMember
-  default_branch: InstituteBranch
-  roles: InstituteRole[]
-  workspace_state: InstituteAccessState
-  activation_required: true
+  message: string
 }
 // HTTP body: { data: RegisterInstituteResult }
 ```
 
-`AuthAccount` is defined in [authentication.md](authentication.md). The backend creates a pending account and institute, owner membership, default branch and predefined roles. Registration does not return access or refresh credentials. The owner activates by email and sets a password. Show check-your-email confirmation, with resend option. Do not claim real email delivery in local development.
+The backend creates a pending account and institute, owner membership, default branch and predefined roles, but returns only a confirmation message. Registration does not return account, institute, role, access, or refresh data. The owner activates by email and sets a password. Show check-your-email confirmation, with resend option. Do not claim real email delivery in local development.
 
 Handle `400 VALIDATION_ERROR`, conflicts and rate limiting using the common error envelope. Exact registration-specific conflict codes are not certified in this initial handoff; do not invent them.
 

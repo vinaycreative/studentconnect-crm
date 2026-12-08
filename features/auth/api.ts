@@ -3,7 +3,10 @@ import { HttpError, http } from "@/lib/http"
 
 import {
   activateInstituteResultSchema,
+  activationStatusResultSchema,
   apiDataEnvelopeSchema,
+  forgotPasswordResultSchema,
+  passwordResetStatusResultSchema,
   loginResultSchema,
   meResultSchema,
   normalizeEmail,
@@ -11,11 +14,14 @@ import {
   toE164MobileNumber,
   registerInstituteResultSchema,
   resendActivationResultSchema,
+  resetPasswordResultSchema,
   tokenBundleSchema,
 } from "./schema"
 import type {
   ActivateInstituteRequest,
   ActivateInstituteResult,
+  ActivationStatusResult,
+  ForgotPasswordResult,
   ForgotPasswordValues,
   AuthAccount,
   LoginRequest,
@@ -25,15 +31,17 @@ import type {
   RegisterInstituteResult,
   ResendActivationRequest,
   ResendActivationResult,
+  ResetPasswordRequest,
+  ResetPasswordResult,
+  PasswordResetStatusResult,
   TokenBundle,
 } from "./types"
 
 function assertApiConfigured(): void {
   if (!env.NEXT_PUBLIC_API_BASE_URL) {
-    throw new HttpError(
-      "API base URL is not configured (NEXT_PUBLIC_API_BASE_URL).",
-      { code: "CONFIG_ERROR" }
-    )
+    throw new HttpError("API base URL is not configured (NEXT_PUBLIC_API_BASE_URL).", {
+      code: "CONFIG_ERROR",
+    })
   }
 }
 
@@ -53,9 +61,7 @@ export async function login(request: LoginRequest): Promise<LoginResult> {
   return apiDataEnvelopeSchema(loginResultSchema).parse(data).data
 }
 
-export async function refreshToken(
-  instituteId?: string | null
-): Promise<TokenBundle> {
+export async function refreshToken(instituteId?: string | null): Promise<TokenBundle> {
   assertApiConfigured()
 
   const body: RefreshRequest = instituteId ? { institute_id: instituteId } : {}
@@ -86,7 +92,7 @@ export async function logout(): Promise<void> {
 }
 
 export async function registerInstitute(
-  request: RegisterInstituteRequest
+  request: RegisterInstituteRequest,
 ): Promise<RegisterInstituteResult> {
   assertApiConfigured()
 
@@ -109,7 +115,7 @@ export async function registerInstitute(
 }
 
 export async function activateAccount(
-  request: ActivateInstituteRequest
+  request: ActivateInstituteRequest,
 ): Promise<ActivateInstituteResult> {
   assertApiConfigured()
 
@@ -126,8 +132,22 @@ export async function activateAccount(
   return apiDataEnvelopeSchema(activateInstituteResultSchema).parse(data).data
 }
 
+export async function getActivationStatus(
+  token: string,
+): Promise<ActivationStatusResult> {
+  assertApiConfigured()
+
+  const { data } = await http.post(
+    "/auth/institute/activation/status",
+    { token: token.trim() },
+    { skipAuth: true, skipAuthRefresh: true },
+  )
+
+  return apiDataEnvelopeSchema(activationStatusResultSchema).parse(data).data
+}
+
 export async function resendActivationLink(
-  request: ResendActivationRequest
+  request: ResendActivationRequest,
 ): Promise<ResendActivationResult> {
   assertApiConfigured()
 
@@ -143,20 +163,51 @@ export async function resendActivationLink(
   return apiDataEnvelopeSchema(resendActivationResultSchema).parse(data).data
 }
 
-/**
- * Password reset request.
- *
- * TODO(backend): docs/api/authentication.md does not define a reset endpoint
- * yet ("do not invent a reset endpoint"). Until it does, this fails with a
- * clear, non-technical error so the UI can show it. Once the contract lands,
- * replace the body with the real `http.post(...)` call and response schema.
- */
 export async function requestPasswordReset(
-  request: ForgotPasswordValues
-): Promise<void> {
-  void request
-  throw new HttpError(
-    "Password reset isn't available yet. Please contact your institute administrator or StudentConnect support to reset your password.",
-    { code: "PASSWORD_RESET_UNAVAILABLE" }
+  request: ForgotPasswordValues,
+): Promise<ForgotPasswordResult> {
+  assertApiConfigured()
+
+  const payload = {
+    email: normalizeEmail(request.email),
+  }
+
+  const { data } = await http.post("/auth/institute/forgot-password", payload, {
+    skipAuth: true,
+    skipAuthRefresh: true,
+  })
+
+  return apiDataEnvelopeSchema(forgotPasswordResultSchema).parse(data).data
+}
+
+export async function resetPassword(
+  request: ResetPasswordRequest,
+): Promise<ResetPasswordResult> {
+  assertApiConfigured()
+
+  const payload: ResetPasswordRequest = {
+    token: request.token.trim(),
+    password: request.password,
+  }
+
+  const { data } = await http.post("/auth/institute/reset-password", payload, {
+    skipAuth: true,
+    skipAuthRefresh: true,
+  })
+
+  return apiDataEnvelopeSchema(resetPasswordResultSchema).parse(data).data
+}
+
+export async function getPasswordResetStatus(
+  token: string,
+): Promise<PasswordResetStatusResult> {
+  assertApiConfigured()
+
+  const { data } = await http.post(
+    "/auth/institute/password-reset/status",
+    { token: token.trim() },
+    { skipAuth: true, skipAuthRefresh: true },
   )
+
+  return apiDataEnvelopeSchema(passwordResetStatusResultSchema).parse(data).data
 }

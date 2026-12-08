@@ -54,6 +54,8 @@ import { SubmitButton } from "./submit-button"
 type LoginFormProps = {
   /** True when the user arrives here right after activating their account. */
   justActivated?: boolean
+  /** True when the user arrives here right after resetting their password. */
+  justReset?: boolean
   /** Safe internal CRM route to return to after signing in. */
   nextPath?: string
 }
@@ -64,6 +66,7 @@ const AUTH_PUBLIC_PATHS = new Set<string>([
   AUTH_ROUTES.activate,
   AUTH_ROUTES.activateAccount,
   AUTH_ROUTES.forgotPassword,
+  AUTH_ROUTES.resetPassword,
 ])
 
 function getSafeRedirectTarget(nextPath?: string): string {
@@ -86,7 +89,11 @@ const methodCopy: Record<
   phone: { label: "Mobile number", switchLabel: "Use email", switchTo: "email" },
 }
 
-export function LoginForm({ justActivated = false, nextPath }: LoginFormProps) {
+export function LoginForm({
+  justActivated = false,
+  justReset = false,
+  nextPath,
+}: LoginFormProps) {
   const router = useRouter()
   const { isAuthenticated, account } = useAuth()
   const loginMutation = useLogin()
@@ -183,6 +190,16 @@ export function LoginForm({ justActivated = false, nextPath }: LoginFormProps) {
             <Alert className={cn(authAlertClass, "border-brand/30 bg-brand/5")}>
               <CircleCheckIcon className="text-brand!" />
               <AlertTitle>Account activated</AlertTitle>
+              <AlertDescription>
+                Sign in with your new password to continue.
+              </AlertDescription>
+            </Alert>
+          ) : null}
+
+          {justReset && !justActivated && !loginMutation.isError ? (
+            <Alert className={cn(authAlertClass, "border-brand/30 bg-brand/5")}>
+              <CircleCheckIcon className="text-brand!" />
+              <AlertTitle>Password reset</AlertTitle>
               <AlertDescription>
                 Sign in with your new password to continue.
               </AlertDescription>

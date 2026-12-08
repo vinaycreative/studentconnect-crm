@@ -3,8 +3,13 @@ import type { z } from "zod"
 import type {
   activateAccountSchema,
   activateInstituteResultSchema,
+  activationStatusResultSchema,
+  activationStatusSchema,
   authAccountSchema,
   authSessionSchema,
+  forgotPasswordResultSchema,
+  passwordResetStatusResultSchema,
+  passwordResetStatusSchema,
   instituteAccessStateSchema,
   instituteBranchSchema,
   instituteMemberSchema,
@@ -21,6 +26,8 @@ import type {
   registerInstituteSchema,
   resendActivationResultSchema,
   resendActivationSchema,
+  resetPasswordResultSchema,
+  resetPasswordSchema,
   tokenBundleSchema,
 } from "./schema"
 
@@ -32,10 +39,18 @@ export type RegisterInstituteFormValues = z.infer<
 >
 export type ResendActivationValues = z.infer<typeof resendActivationSchema>
 export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>
+export type ResetPasswordValues = z.infer<typeof resetPasswordSchema>
 
 export type RegisterInstituteRequest = RegisterInstituteValues
 export type ResendActivationRequest = ResendActivationValues
+export type ActivationStatusRequest = {
+  token: string
+}
 export type ActivateInstituteRequest = {
+  token: string
+  password: string
+}
+export type ResetPasswordRequest = {
   token: string
   password: string
 }
@@ -56,15 +71,23 @@ export type InstituteMember = z.infer<typeof instituteMemberSchema>
 export type InstituteBranch = z.infer<typeof instituteBranchSchema>
 export type InstituteRole = z.infer<typeof instituteRoleSchema>
 
+export type ActivationStatus = z.infer<typeof activationStatusSchema>
 export type RegisterInstituteResult = z.infer<
   typeof registerInstituteResultSchema
 >
 export type ActivateInstituteResult = z.infer<
   typeof activateInstituteResultSchema
 >
+export type ActivationStatusResult = z.infer<
+  typeof activationStatusResultSchema
+>
 export type ResendActivationResult = z.infer<
   typeof resendActivationResultSchema
 >
+export type ForgotPasswordResult = z.infer<typeof forgotPasswordResultSchema>
+export type ResetPasswordResult = z.infer<typeof resetPasswordResultSchema>
+export type PasswordResetStatus = z.infer<typeof passwordResetStatusSchema>
+export type PasswordResetStatusResult = z.infer<typeof passwordResetStatusResultSchema>
 
 export type LoginRequest = {
   identifier: string
@@ -89,3 +112,4 @@ export type AuthErrorCode =
   | "INVALID_ACTIVATION_TOKEN"
   | "ACTIVATION_TOKEN_EXPIRED"
   | "ACTIVATION_RESEND_COOLDOWN"
+  | "INVALID_PASSWORD_RESET_TOKEN"

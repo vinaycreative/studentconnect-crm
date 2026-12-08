@@ -19,12 +19,7 @@ import { Controller, useForm, useWatch } from "react-hook-form"
 import { ThemeToggle } from "@/components/layout/theme-toggle"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import {
-  Field,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field"
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 
@@ -64,8 +59,7 @@ const STEPS = [
   {
     eyebrow: "Step 1",
     title: "Tell us about your institute",
-    description:
-      "We'll create your institute and email the owner an activation link.",
+    description: "We'll create your institute and email the owner an activation link.",
     label: "Institute details",
     summary: "Institute and owner information",
   },
@@ -128,8 +122,8 @@ export function RegisterInstituteForm() {
     const { plan: _plan, ...details } = values
     void _plan
     registerMutation.mutate(details, {
-      onSuccess: (result) => {
-        setRegisteredEmail(result.account.email ?? normalizeEmail(values.email))
+      onSuccess: () => {
+        setRegisteredEmail(normalizeEmail(values.email))
         scrollRef.current?.scrollTo({ top: 0 })
       },
     })
@@ -157,15 +151,11 @@ export function RegisterInstituteForm() {
               >
                 <MailCheckIcon />
               </div>
-              <h1 className="text-3xl font-medium tracking-tight">
-                Check your email
-              </h1>
+              <h1 className="text-3xl font-medium tracking-tight">Check your email</h1>
               <p className="mx-auto max-w-sm text-sm text-pretty text-muted-foreground">
                 We&apos;ve sent an activation link to{" "}
-                <span className="font-medium text-foreground">
-                  {registeredEmail}
-                </span>
-                . Open it to set your password and activate your account.
+                <span className="font-medium text-foreground">{registeredEmail}</span>. Open it to
+                set your password and activate your account.
               </p>
             </div>
             <div className="flex flex-col gap-3">
@@ -215,9 +205,7 @@ export function RegisterInstituteForm() {
           <div className="mx-auto flex h-18 w-full max-w-[90rem] items-center justify-between gap-3 px-5 sm:px-8 lg:px-12 xl:px-16">
             {step === 0 ? (
               <p className="text-sm text-muted-foreground">
-                <span className="hidden sm:inline">
-                  Already have an account?{" "}
-                </span>
+                <span className="hidden sm:inline">Already have an account? </span>
                 <Link
                   href={AUTH_ROUTES.login}
                   className="rounded-sm font-medium text-foreground underline underline-offset-4 hover:text-brand focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
@@ -242,10 +230,7 @@ export function RegisterInstituteForm() {
             )}
 
             {step === 0 ? (
-              <Button
-                type="submit"
-                className={cn(brandButtonClass, "w-auto gap-1.5 px-6")}
-              >
+              <Button type="submit" className={cn(brandButtonClass, "w-auto gap-1.5 px-6")}>
                 Continue
                 <ArrowRightIcon className="size-4" />
               </Button>
@@ -253,9 +238,7 @@ export function RegisterInstituteForm() {
               <div className="flex items-center gap-4">
                 {selectedPlan ? (
                   <p className="hidden text-right text-sm leading-tight sm:block">
-                    <span className="block font-medium">
-                      {selectedPlan.name} plan
-                    </span>
+                    <span className="block font-medium">{selectedPlan.name} plan</span>
                     <span className="text-xs text-muted-foreground tabular-nums">
                       {formatInr(selectedPlan.priceYearly)} / year
                     </span>
@@ -324,10 +307,7 @@ export function RegisterInstituteForm() {
             <div className="space-y-8">
               <FormSection title="Institute">
                 <Field data-invalid={errors.institute_name ? true : undefined}>
-                  <FieldLabel
-                    htmlFor="institute-name"
-                    className={authLabelClass}
-                  >
+                  <FieldLabel htmlFor="institute-name" className={authLabelClass}>
                     Institute name
                   </FieldLabel>
                   <Input
@@ -342,11 +322,7 @@ export function RegisterInstituteForm() {
                   <FieldError errors={[errors.institute_name]} />
                 </Field>
 
-                <LocationFields
-                  control={form.control}
-                  errors={errors}
-                  setValue={form.setValue}
-                />
+                <LocationFields control={form.control} errors={errors} setValue={form.setValue} />
               </FormSection>
 
               <FormSection title="Owner">
@@ -443,8 +419,7 @@ export function RegisterInstituteForm() {
               />
               {selectedPlan ? (
                 <p className="sr-only" aria-live="polite">
-                  {selectedPlan.name} plan selected,{" "}
-                  {formatInr(selectedPlan.priceYearly)} per year
+                  {selectedPlan.name} plan selected, {formatInr(selectedPlan.priceYearly)} per year
                 </p>
               ) : null}
             </>
@@ -544,13 +519,7 @@ function ProgressBar({ step }: { step: Step }) {
   )
 }
 
-function FormSection({
-  title,
-  children,
-}: {
-  title: string
-  children: ReactNode
-}) {
+function FormSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-5">
       <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
@@ -611,31 +580,21 @@ function RegisterIntro({ step, details, onEdit }: RegisterIntroProps) {
                   "relative flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-medium tabular-nums transition-colors duration-300",
                   done && "border-brand bg-brand text-brand-foreground",
                   active && "border-brand text-brand",
-                  !done &&
-                    !active &&
-                    "border-foreground/15 text-muted-foreground",
+                  !done && !active && "border-foreground/15 text-muted-foreground",
                 )}
               >
-                {done ? (
-                  <CheckIcon className="size-3.5" strokeWidth={3} />
-                ) : (
-                  index + 1
-                )}
+                {done ? <CheckIcon className="size-3.5" strokeWidth={3} /> : index + 1}
               </span>
               <div className="pt-0.5">
                 <p
                   className={cn(
                     "text-sm",
-                    active
-                      ? "font-medium text-foreground"
-                      : "text-muted-foreground",
+                    active ? "font-medium text-foreground" : "text-muted-foreground",
                   )}
                 >
                   {item.label}
                 </p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  {item.summary}
-                </p>
+                <p className="mt-0.5 text-xs text-muted-foreground">{item.summary}</p>
               </div>
             </li>
           )

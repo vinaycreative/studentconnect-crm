@@ -4,15 +4,21 @@ import { useEffect, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
+  CircleAlertIcon,
   CircleCheckIcon,
   ClockAlertIcon,
+  CircleUserRoundIcon,
   LinkIcon,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { HttpError } from "@/lib/http"
 
 import { ACTIVATION_REDIRECT_SECONDS, AUTH_ROUTES } from "../constants"
+import { getActivationStatusErrorMessage } from "../errors"
+import { useActivationStatus } from "../hooks/use-activation-status"
+import { useAuth } from "../hooks/use-auth"
 import type { ActivateInstituteResult } from "../types"
 import { ActivateAccountForm } from "./activate-account-form"
 import { AuthHeading } from "./auth-heading"
@@ -23,34 +29,70 @@ type ActivateAccountViewProps = {
   token: string | null
 }
 
-type ViewState = "form" | "expired" | "invalid" | "activated"
+type ViewState = "loading" | "form" | "expired" | "already_activated" | "invalid" | "error" | "activated"
 
 /** Activation & set-password page: handles token state, password setup, and resend. */
 export function ActivateAccountView({ token }: ActivateAccountViewProps) {
-  const [viewState, setViewState] = useState<ViewState>(
-    token === null ? "invalid" : "form"
-  )
+  const [overrideState, setOverrideState] = useState<ViewState | null>(null)
+  const activationStatus = useActivationStatus(token)
+  const { isAuthenticated } = useAuth()
   const [activationResult, setActivationResult] =
     useState<ActivateInstituteResult | null>(null)
+
+  const isValidationError =
+    activationStatus.error instanceof HttpError &&
+    activationStatus.error.code === "VALIDATION_ERROR"
+
+  const viewState: ViewState =
+    overrideState ??
+    (token === null
+      ? "invalid"
+      : activationStatus.isPending
+        ? "loading"
+        : activationStatus.isError
+          ? isValidationError
+            ? "invalid"
+            : "error"
+          : activationStatus.data?.status === "pending_activation"
+            ? "form"
+            : activationStatus.data?.status ?? "invalid")
 
   function handleActivated(result: ActivateInstituteResult) {
     if (typeof window !== "undefined" && window.location.search) {
       window.history.replaceState(null, "", window.location.pathname)
     }
     setActivationResult(result)
-    setViewState("activated")
+    setOverrideState("activated")
   }
 
   if (viewState === "activated" && activationResult) {
     return <ActivationSuccess />
   }
 
+  if (viewState === "loading") {
+    return <ActivateAccountSkeleton />
+  }
+
+  if (viewState === "error") {
+    return (
+      <VerificationError
+        isAuthenticated={isAuthenticated}
+        message={getActivationStatusErrorMessage(activationStatus.error)}
+        onRetry={() => void activationStatus.refetch()}
+      />
+    )
+  }
+
   if (viewState === "expired") {
-    return <ExpiredLink />
+    return <ExpiredLink isAuthenticated={isAuthenticated} />
+  }
+
+  if (viewState === "already_activated") {
+    return <AlreadyActivatedLink isAuthenticated={isAuthenticated} />
   }
 
   if (viewState === "invalid" || token === null) {
-    return <InvalidLink />
+    return <InvalidLink isAuthenticated={isAuthenticated} />
   }
 
   return (
@@ -62,13 +104,37 @@ export function ActivateAccountView({ token }: ActivateAccountViewProps) {
       <ActivateAccountForm
         token={token}
         onActivated={handleActivated}
-        onLinkStatusChange={(nextState) => setViewState(nextState)}
+        onLinkStatusChange={(nextState) => setOverrideState(nextState)}
       />
     </div>
   )
 }
 
-function ExpiredLink() {
+function VerificationError({
+  isAuthenticated,
+  message,
+  onRetry,
+}: {
+  isAuthenticated: boolean
+  message: string
+  onRetry: () => void
+}) {
+  return (
+    <StatusCard
+      tone="warning"
+      icon={<CircleAlertIcon />}
+      title="Couldn't verify this activation link"
+      description={message}
+    >
+      <Button type="button" className={brandButtonClass} onClick={onRetry}>
+        Try again
+      </Button>
+      <PrimaryExitButton isAuthenticated={isAuthenticated} variant="outline" />
+    </StatusCard>
+  )
+}
+
+function ExpiredLink({ isAuthenticated }: { isAuthenticated: boolean }) {
   return (
     <StatusCard
       tone="warning"
@@ -77,12 +143,12 @@ function ExpiredLink() {
       description="Activation links are valid for a limited time. Enter your email address to request a new one."
     >
       <ResendActivationForm />
-      <GoToLoginButton variant="outline" />
+      <PrimaryExitButton isAuthenticated={isAuthenticated} variant="outline" />
     </StatusCard>
   )
 }
 
-function InvalidLink() {
+function InvalidLink({ isAuthenticated }: { isAuthenticated: boolean }) {
   const [showResend, setShowResend] = useState(false)
 
   return (
@@ -92,7 +158,7 @@ function InvalidLink() {
       title="This activation link isn't valid"
       description="The link may be incomplete, already used, or replaced by a newer one. Sign in if your account is already active, or request a new activation link."
     >
-      <GoToLoginButton />
+      <PrimaryExitButton isAuthenticated={isAuthenticated} />
       {showResend ? (
         <div className="pt-2">
           <ResendActivationForm buttonVariant="outline" />
@@ -107,6 +173,19 @@ function InvalidLink() {
           Request a new activation link
         </Button>
       )}
+    </StatusCard>
+  )
+}
+
+function AlreadyActivatedLink({ isAuthenticated }: { isAuthenticated: boolean }) {
+  return (
+    <StatusCard
+      tone="success"
+      icon={<CircleUserRoundIcon />}
+      title="Your account is already activated"
+      description="This activation link has already been used. Sign in to continue to your workspace."
+    >
+      <PrimaryExitButton isAuthenticated={isAuthenticated} />
     </StatusCard>
   )
 }
@@ -145,9 +224,11 @@ function ActivationSuccess() {
   )
 }
 
-function GoToLoginButton({
+function PrimaryExitButton({
+  isAuthenticated,
   variant = "default",
 }: {
+  isAuthenticated: boolean
   variant?: "default" | "outline"
 }) {
   return (
@@ -155,9 +236,11 @@ function GoToLoginButton({
       variant={variant}
       className={variant === "outline" ? outlineButtonClass : brandButtonClass}
       nativeButton={false}
-      render={<Link href={AUTH_ROUTES.login} />}
+      render={
+        <Link href={isAuthenticated ? AUTH_ROUTES.home : AUTH_ROUTES.login} />
+      }
     >
-      Go to sign in
+      {isAuthenticated ? "Continue to dashboard" : "Go to sign in"}
     </Button>
   )
 }

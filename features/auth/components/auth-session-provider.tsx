@@ -18,6 +18,8 @@ const PUBLIC_AUTH_PATHS = new Set<string>([
   AUTH_ROUTES.registerInstitute,
   AUTH_ROUTES.activate,
   AUTH_ROUTES.activateAccount,
+  AUTH_ROUTES.forgotPassword,
+  AUTH_ROUTES.resetPassword,
   "/design-system",
 ])
 

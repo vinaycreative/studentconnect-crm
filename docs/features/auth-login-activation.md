@@ -136,7 +136,7 @@ Yes for UI/data flow. **Blocked** for the API/session contract: `ARCHITECTURE.md
 | Action | Assumed endpoint |
 |---|---|
 | Sign in | `POST /auth/login` `{ identifier, password }` |
-| Verify activation token | `GET /auth/activation/:token` → `{ status: valid \| expired \| invalid \| activated, email? }` |
+| Verify activation token | `POST /auth/institute/activation/status` → `{ status: pending_activation \| expired \| already_activated \| invalid }` |
 | Activate account | `POST /auth/activation` `{ token, password, confirmPassword }` |
 | Resend activation link | `POST /auth/activation/resend` `{ token \| email }` |
 
@@ -280,7 +280,7 @@ components/ui/  label.tsx, field.tsx, input-group.tsx, alert.tsx (shadcn add)
   - Register step 1 picks State from a searchable dropdown of Indian states/UTs (`components/ui/combobox.tsx`). City is a type-or-pick field suggesting major cities for the chosen state (`features/auth/india-locations.ts`, `location-fields.tsx`). Changing the state clears a city that doesn't belong to it.
   - Register step 2 plan cards show the monthly equivalent, a capacity meter and a "Most popular" badge, and the all-features grid sits below them. The left panel has a study illustration (`study-illustration.tsx`).
   - `AuthShowcase` is a sample "today at your institute" dashboard (stats, today's batches, a floating enquiry and fee receipt). On screens at least 820px tall it adds weekly attendance and admissions funnel cards so the panel has no empty space. All of it is aria-hidden sample content.
-  - `/forgot-password` page added. The backend has no reset endpoint yet, so `requestPasswordReset` in `api.ts` is a stub that returns a `PASSWORD_RESET_UNAVAILABLE` error.
+  - `/forgot-password` page added. The backend reset endpoints are now available; wire `requestPasswordReset` to `POST /auth/institute/forgot-password` and add the token-based reset-password screen.
 
 ### Assumptions (placeholders until the backend contract is shared)
 
@@ -306,7 +306,7 @@ components/ui/  label.tsx, field.tsx, input-group.tsx, alert.tsx (shadcn add)
 
 ## 14. Known Gaps
 
-- Forgot password UI exists at `/forgot-password`, but the backend reset endpoint isn't specified. Replace the stub `requestPasswordReset` in `features/auth/api.ts` once it is.
+- Forgot password UI exists at `/forgot-password`; replace the current `requestPasswordReset` stub in `features/auth/api.ts` and add the reset-password page using the contract in `docs/api/authentication.md`.
 - Institute setup (`/institute-setup`) is a separate feature; the redirect currently 404s.
 - The plan picked during registration is not sent to the backend: `POST /institutes/register` has no plan field and payment processing isn't available yet (`docs/api/README.md`).
 - Real backend integration: endpoints, password rules, session storage, route protection (`proxy.ts`), redirecting signed-in users away from `/`.
