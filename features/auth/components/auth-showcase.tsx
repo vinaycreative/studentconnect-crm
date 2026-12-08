@@ -1,187 +1,283 @@
-import { CalendarDaysIcon, TrendingUpIcon } from "lucide-react"
+import {
+  BellRingIcon,
+  BookOpenIcon,
+  CheckIcon,
+  ClipboardCheckIcon,
+  IndianRupeeIcon,
+  TrendingUpIcon,
+  UsersIcon,
+} from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
 /*
- * Decorative product panel for the auth screens. Everything here is
- * illustrative (aria-hidden) — sample cards that hint at what the CRM does.
- * Rendered with the dark palette in both themes.
+ * Decorative product panel for the sign-in screens. A small, believable
+ * "day at the institute" scene: today's overview with batches, a new
+ * enquiry and a fee receipt, floating gently. Light surfaces with soft
+ * tints so it feels alive without pulling focus from the form.
+ * Everything here is sample content and aria-hidden.
  */
 
-const weekDays = [
-  { day: "Sun", date: 22 },
-  { day: "Mon", date: 23 },
-  { day: "Tue", date: 24 },
-  { day: "Wed", date: 25, active: true },
-  { day: "Thu", date: 26 },
-  { day: "Fri", date: 27 },
-  { day: "Sat", date: 28 },
+const stats = [
+  { label: "Students", value: "1,248", icon: UsersIcon },
+  { label: "Attendance", value: "94%", icon: ClipboardCheckIcon },
+  { label: "Fees this month", value: "₹4.2L", icon: IndianRupeeIcon },
 ]
 
-const people = [
-  { initials: "AR", tone: "bg-chart-2" },
-  { initials: "PK", tone: "bg-chart-3" },
-  { initials: "SM", tone: "bg-chart-5" },
-  { initials: "VJ", tone: "bg-chart-4" },
+const batches = [
+  {
+    name: "JEE Advanced · Batch A",
+    meta: "Physics · Room 204",
+    time: "09:30",
+    tone: "bg-brand",
+    live: true,
+  },
+  {
+    name: "NEET · Biology",
+    meta: "Dr. Kavya Rao · Room 112",
+    time: "11:00",
+    tone: "bg-[var(--chart-2)]",
+  },
+  {
+    name: "Class 10 · Mathematics",
+    meta: "Ankit Verma · Room 08",
+    time: "16:00",
+    tone: "bg-[var(--chart-3)]",
+  },
 ]
 
-const attendanceBars = [52, 68, 61, 80, 74, 90, 94]
+const weekAttendance = [
+  { day: "M", value: 72 },
+  { day: "T", value: 84 },
+  { day: "W", value: 78 },
+  { day: "T", value: 90 },
+  { day: "F", value: 86 },
+  { day: "S", value: 94 },
+]
 
-function Avatar({
-  initials,
-  tone,
-  className,
-}: {
-  initials: string
-  tone: string
-  className?: string
-}) {
-  return (
-    <span
-      className={cn(
-        "flex items-center justify-center rounded-full font-semibold text-white ring-2 ring-sidebar",
-        tone,
-        className
-      )}
-    >
-      {initials}
-    </span>
-  )
-}
+const funnel = [
+  { label: "Enquiries", value: 86, width: "100%", tone: "bg-foreground/20" },
+  {
+    label: "Counselled",
+    value: 54,
+    width: "63%",
+    tone: "bg-[var(--chart-2)]/60",
+  },
+  { label: "Admitted", value: 32, width: "37%", tone: "bg-brand" },
+]
+
+const floatClass =
+  "motion-safe:animate-[auth-float_7s_ease-in-out_infinite] will-change-transform"
+
+const cardClass =
+  "rounded-2xl bg-background/90 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_20px_44px_-24px_rgb(0_0_0/0.22)] ring-1 ring-foreground/6 backdrop-blur-md dark:bg-background/70"
 
 export function AuthShowcase({ className }: { className?: string }) {
   return (
     <aside
       aria-hidden
       className={cn(
-        "dark relative isolate overflow-hidden rounded-[1.6rem] bg-sidebar text-foreground select-none",
-        className
+        "relative isolate flex flex-col overflow-hidden rounded-[1.6rem] bg-muted/70 px-[8%] pt-20 pb-[7%] select-none dark:bg-muted/30",
+        className,
       )}
     >
-      {/* Colour mesh */}
-      <div className="absolute inset-0 -z-10 bg-[radial-gradient(42rem_30rem_at_85%_5%,color-mix(in_oklch,var(--brand)_45%,transparent),transparent_60%),radial-gradient(36rem_30rem_at_5%_95%,color-mix(in_oklch,var(--chart-2)_35%,transparent),transparent_60%),radial-gradient(22rem_18rem_at_60%_60%,color-mix(in_oklch,var(--chart-3)_16%,transparent),transparent_70%)]" />
-      {/* Fine grid */}
-      <div className="absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_at_center,black_20%,transparent_75%)] bg-[linear-gradient(to_right,color-mix(in_oklch,var(--foreground)_7%,transparent)_1px,transparent_1px),linear-gradient(to_bottom,color-mix(in_oklch,var(--foreground)_7%,transparent)_1px,transparent_1px)] bg-[size:48px_48px]" />
-      {/* Orbit rings */}
-      <div className="absolute top-1/2 left-1/2 -z-10 size-[560px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-foreground/[0.06]" />
-      <div className="absolute top-1/2 left-1/2 -z-10 size-[380px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-foreground/[0.08]" />
+      {/* Soft colour washes and a faint dot grid. */}
+      <div className="absolute inset-0 -z-10 bg-[radial-gradient(34rem_26rem_at_85%_8%,color-mix(in_oklch,var(--brand)_16%,transparent),transparent_70%),radial-gradient(30rem_24rem_at_8%_92%,color-mix(in_oklch,var(--chart-2)_12%,transparent),transparent_70%)]" />
+      <div className="absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_at_center,black_15%,transparent_72%)] bg-[radial-gradient(color-mix(in_oklch,var(--foreground)_12%,transparent)_1px,transparent_1px)] bg-[size:22px_22px]" />
 
-      {/* Batch card (stacked) */}
-      <div className="absolute top-[8%] left-[8%]">
-        <div className="absolute top-12 left-10 w-64 rounded-2xl bg-foreground/[0.07] px-5 pt-9 pb-4 text-sm text-muted-foreground ring-1 ring-foreground/10 backdrop-blur-md">
-          Physics · Room 204
-        </div>
-        <div className="relative w-64 rounded-2xl bg-brand px-5 py-4 text-brand-foreground shadow-[0_20px_40px_-15px_color-mix(in_oklch,var(--brand)_70%,transparent)]">
-          <div className="flex items-start justify-between gap-3">
-            <p className="text-sm font-semibold">JEE Advanced · Batch A</p>
-            <span className="mt-1 size-2 rounded-full bg-brand-foreground" />
+      {/* Scene */}
+      <div className="flex min-h-0 flex-1 items-center justify-center py-8">
+        <div className="relative w-full max-w-[30rem] [@media(min-height:820px)]:pb-12">
+          {/* Today overview */}
+          <div className={cn(cardClass, "p-5")}>
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-semibold">Today at your institute</p>
+                <p className="text-xs text-muted-foreground">
+                  3 batches · 2 classrooms in use
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-medium text-brand">
+                <TrendingUpIcon className="size-3" />
+                +12% this week
+              </span>
+            </div>
+
+            <div className="mt-4 grid grid-cols-3 gap-2">
+              {stats.map(({ label, value, icon: Icon }) => (
+                <div key={label} className="rounded-xl bg-muted/60 p-2.5">
+                  <Icon className="size-3.5 text-foreground/50" />
+                  <p className="mt-2 text-base font-semibold tabular-nums">
+                    {value}
+                  </p>
+                  <p className="truncate text-[11px] text-muted-foreground">
+                    {label}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-4 space-y-1">
+              <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                <BookOpenIcon className="size-3" />
+                Today&apos;s batches
+              </p>
+              {batches.map((batch) => (
+                <div
+                  key={batch.name}
+                  className="flex items-center gap-3 rounded-lg px-1 py-1.5"
+                >
+                  <span
+                    className={cn(
+                      "h-8 w-1 rounded-full opacity-70",
+                      batch.tone,
+                    )}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{batch.name}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {batch.meta}
+                    </p>
+                  </div>
+                  {batch.live ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-medium text-brand">
+                      <span className="relative flex size-1.5">
+                        <span className="absolute inline-flex size-full rounded-full bg-brand opacity-60 motion-safe:animate-ping" />
+                        <span className="relative inline-flex size-1.5 rounded-full bg-brand" />
+                      </span>
+                      Live
+                    </span>
+                  ) : (
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      {batch.time}
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
-          <p className="mt-1 text-xs opacity-80">09:30 – 11:00 am</p>
-        </div>
-      </div>
 
-      {/* Attendance stat */}
-      <div className="absolute top-[9%] right-[7%] w-52 rounded-2xl bg-foreground/[0.07] p-4 ring-1 ring-foreground/10 backdrop-blur-md">
-        <div className="flex items-center justify-between">
-          <p className="text-xs text-muted-foreground">Attendance today</p>
-          <TrendingUpIcon className="size-3.5 text-brand" />
-        </div>
-        <p className="mt-1 text-2xl font-semibold tabular-nums">94%</p>
-        <div className="mt-3 flex h-10 items-end gap-1.5">
-          {attendanceBars.map((height, index) => (
-            <span
-              key={index}
-              style={{ height: `${height}%` }}
-              className={cn(
-                "flex-1 rounded-sm",
-                index === attendanceBars.length - 1
-                  ? "bg-brand"
-                  : "bg-foreground/15"
-              )}
-            />
-          ))}
-        </div>
-      </div>
+          {/* Second row: only when the panel is tall enough. */}
+          <div className="mt-4 hidden grid-cols-2 gap-4 [@media(min-height:820px)]:grid">
+            <div className={cn(cardClass, "p-4")}>
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold">Attendance</p>
+                <span className="text-[11px] text-muted-foreground">
+                  This week
+                </span>
+              </div>
+              <div className="mt-4 flex h-16 items-end gap-1.5">
+                {weekAttendance.map(({ day, value }, index) => (
+                  <div
+                    key={`${day}-${index}`}
+                    className="flex h-full flex-1 flex-col items-center gap-1.5"
+                  >
+                    <span className="flex w-full flex-1 items-end">
+                      <span
+                        style={{ height: `${value}%` }}
+                        className={cn(
+                          "w-full rounded-[4px]",
+                          index === weekAttendance.length - 1
+                            ? "bg-brand"
+                            : "bg-foreground/10",
+                        )}
+                      />
+                    </span>
+                    <span className="text-[10px] text-muted-foreground">
+                      {day}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
 
-      {/* Avatar cluster */}
-      <div className="absolute top-[29%] right-[8%] h-40 w-44">
-        <Avatar
-          initials="AR"
-          tone="bg-chart-2"
-          className="absolute top-0 left-0 size-20 text-lg ring-4"
-        />
-        <Avatar
-          initials="PK"
-          tone="bg-chart-3"
-          className="absolute top-8 right-0 size-16 text-base ring-4"
-        />
-        <Avatar
-          initials="SM"
-          tone="bg-chart-5"
-          className="absolute bottom-0 left-8 size-12 text-sm ring-4"
-        />
+            <div className={cn(cardClass, "p-4")}>
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold">Admissions</p>
+                <span className="text-[11px] text-muted-foreground">
+                  December
+                </span>
+              </div>
+              <div className="mt-3 space-y-2.5">
+                {funnel.map(({ label, value, width, tone }) => (
+                  <div key={label}>
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-muted-foreground">{label}</span>
+                      <span className="font-medium tabular-nums">{value}</span>
+                    </div>
+                    <div className="mt-1 h-1.5 rounded-full bg-foreground/6">
+                      <span
+                        style={{ width }}
+                        className={cn("block h-full rounded-full", tone)}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* New enquiry notification */}
+          <div
+            className={cn(
+              cardClass,
+              floatClass,
+              "absolute -top-10 -right-12 flex w-60 items-center gap-3 p-3",
+            )}
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_oklch,var(--chart-5)_14%,transparent)] text-xs font-semibold text-[color-mix(in_oklch,var(--chart-5)_75%,var(--foreground))]">
+              PS
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-1 text-xs font-semibold">
+                <BellRingIcon className="size-3 text-brand" />
+                New enquiry
+              </p>
+              <p className="truncate text-xs text-muted-foreground">
+                Priya Shah · Class 11 Science
+              </p>
+            </div>
+            <span className="self-start text-[10px] text-muted-foreground">
+              now
+            </span>
+          </div>
+
+          {/* Fee received */}
+          <div
+            className={cn(
+              cardClass,
+              floatClass,
+              "absolute -bottom-14 -left-12 flex w-56 [@media(min-height:820px)]:-bottom-2 items-center gap-3 p-3 [animation-delay:-3.5s]",
+            )}
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand text-brand-foreground">
+              <CheckIcon className="size-4" strokeWidth={2.5} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs text-muted-foreground">Fee received</p>
+              <p className="text-sm font-semibold tabular-nums">₹12,500</p>
+              <p className="truncate text-[11px] text-muted-foreground">
+                Aarav Mehta · Term 2
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Headline */}
-      <div className="absolute top-[34%] left-[8%] max-w-[min(17rem,44%)] space-y-2">
-        <p className="text-3xl leading-tight font-medium tracking-tight text-balance">
+      <div className="shrink-0 space-y-3">
+        <p className="max-w-md text-[1.65rem] leading-tight font-semibold tracking-tight text-balance">
           Your whole institute, in one place.
         </p>
-        <p className="text-sm text-muted-foreground">
-          Admissions, batches, attendance and fees.
-        </p>
-      </div>
-
-      {/* Week calendar */}
-      <div className="absolute top-[57%] right-[7%] left-[26%] overflow-hidden rounded-2xl bg-foreground/[0.08] ring-1 ring-foreground/10 backdrop-blur-md">
-        <div className="grid grid-cols-7 px-4 pt-4 pb-3 text-center">
-          {weekDays.map(({ day, date, active }) => (
-            <div key={day} className="space-y-1.5">
-              <p
-                className={cn(
-                  "text-xs",
-                  active ? "text-brand" : "text-muted-foreground"
-                )}
-              >
-                {day}
-              </p>
-              <p
-                className={cn(
-                  "mx-auto flex size-9 items-center justify-center rounded-full text-lg tabular-nums",
-                  active && "bg-brand font-semibold text-brand-foreground"
-                )}
-              >
-                {date}
-              </p>
-            </div>
+        <div className="flex flex-wrap gap-2">
+          {["Admissions", "Batches", "Attendance", "Fees"].map((item) => (
+            <span
+              key={item}
+              className="rounded-full bg-background/70 px-3 py-1 text-xs text-foreground/70 ring-1 ring-foreground/8 backdrop-blur-sm"
+            >
+              {item}
+            </span>
           ))}
-        </div>
-        <div className="ml-auto h-14 w-1/2 bg-[repeating-linear-gradient(135deg,color-mix(in_oklch,var(--foreground)_14%,transparent)_0_2px,transparent_2px_10px)]" />
-      </div>
-
-      {/* Meeting card */}
-      <div className="absolute bottom-[8%] left-[8%] w-72 rounded-2xl bg-foreground p-5 text-background shadow-2xl">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-sm font-semibold">Parent–teacher meeting</p>
-            <p className="mt-0.5 text-xs opacity-60">12:00 – 01:00 pm</p>
-          </div>
-          <CalendarDaysIcon className="size-4 text-brand" />
-        </div>
-        <div className="mt-5 flex items-center justify-between">
-          <div className="flex -space-x-2">
-            {people.map((person) => (
-              <Avatar
-                key={person.initials}
-                initials={person.initials}
-                tone={person.tone}
-                className="size-8 text-[10px] ring-foreground"
-              />
-            ))}
-          </div>
-          <span className="rounded-full bg-brand/15 px-2.5 py-1 text-xs font-medium text-brand">
-            12 joined
-          </span>
         </div>
       </div>
     </aside>

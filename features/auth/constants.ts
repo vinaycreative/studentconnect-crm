@@ -1,6 +1,6 @@
 /**
  * Routes the auth screens link or redirect to.
- * `forgotPassword` and `instituteSetup` are separate features not yet built.
+ * `instituteSetup` is a separate feature not yet built.
  */
 export const AUTH_ROUTES = {
   login: "/",

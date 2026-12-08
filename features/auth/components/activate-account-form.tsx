@@ -1,11 +1,10 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
-import { CheckIcon, CircleAlertIcon, Loader2Icon } from "lucide-react"
+import { CheckIcon, CircleAlertIcon } from "lucide-react"
 import { useForm, useWatch } from "react-hook-form"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
 import {
   Field,
   FieldError,
@@ -22,8 +21,9 @@ import type {
   ActivateAccountValues,
   ActivateInstituteResult,
 } from "../types"
-import { brandButtonClass, pillLabelClass } from "./auth-styles"
+import { authLabelClass } from "./auth-styles"
 import { PasswordInput } from "./password-input"
+import { SubmitButton } from "./submit-button"
 
 type ActivateAccountFormProps = {
   token: string
@@ -72,7 +72,7 @@ export function ActivateAccountForm({
         {activateMutation.isError ? (
           <Alert
             variant="destructive"
-            className="rounded-2xl border-destructive/30 bg-destructive/5 px-4 py-3"
+            className="rounded-lg border-destructive/30 bg-destructive/5 px-4 py-3"
           >
             <CircleAlertIcon />
             <AlertTitle>Couldn&apos;t activate your account</AlertTitle>
@@ -83,7 +83,7 @@ export function ActivateAccountForm({
         ) : null}
 
         <Field data-invalid={errors.password ? true : undefined}>
-          <FieldLabel htmlFor="new-password" className={pillLabelClass}>
+          <FieldLabel htmlFor="new-password" className={authLabelClass}>
             New password
           </FieldLabel>
           <PasswordInput
@@ -97,7 +97,7 @@ export function ActivateAccountForm({
           />
           <ul
             id="password-rules"
-            className="grid grid-cols-1 gap-x-4 gap-y-1.5 px-4 pt-1 sm:grid-cols-2"
+            className="grid grid-cols-1 gap-x-4 gap-y-1.5 pt-1 sm:grid-cols-2"
           >
             {passwordRules.map((rule) => {
               const met = rule.test(password)
@@ -132,11 +132,11 @@ export function ActivateAccountForm({
               )
             })}
           </ul>
-          <FieldError errors={[errors.password]} className="px-4" />
+          <FieldError errors={[errors.password]} />
         </Field>
 
         <Field data-invalid={errors.confirmPassword ? true : undefined}>
-          <FieldLabel htmlFor="confirm-password" className={pillLabelClass}>
+          <FieldLabel htmlFor="confirm-password" className={authLabelClass}>
             Confirm password
           </FieldLabel>
           <PasswordInput
@@ -147,19 +147,16 @@ export function ActivateAccountForm({
             disabled={isPending}
             {...form.register("confirmPassword")}
           />
-          <FieldError errors={[errors.confirmPassword]} className="px-4" />
+          <FieldError errors={[errors.confirmPassword]} />
         </Field>
 
-        <Button
-          type="submit"
-          className={cn(brandButtonClass, "mt-2")}
-          disabled={isPending}
+        <SubmitButton
+          pending={isPending}
+          pendingLabel="Activating…"
+          className="mt-2"
         >
-          {isPending ? (
-            <Loader2Icon data-icon="inline-start" className="animate-spin" />
-          ) : null}
-          {isPending ? "Activating…" : "Activate account"}
-        </Button>
+          Activate account
+        </SubmitButton>
       </FieldGroup>
     </form>
   )

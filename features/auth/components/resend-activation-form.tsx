@@ -29,14 +29,15 @@ import {
   useResendActivation,
   useResendCooldown,
 } from "../hooks/use-resend-activation"
-import { resendActivationSchema } from "../schema"
+import { EMAIL_MAX_LENGTH, resendActivationSchema } from "../schema"
 import type { ResendActivationValues } from "../types"
 import {
   autofillFixClass,
   brandButtonClass,
-  outlinePillButtonClass,
-  pillFieldClass,
-  pillLabelClass,
+  outlineButtonClass,
+  authFieldClass,
+  authInputPaddingClass,
+  authLabelClass,
 } from "./auth-styles"
 
 type ResendActivationFormProps = {
@@ -47,7 +48,7 @@ type ResendActivationFormProps = {
   initialCooldownSeconds?: number
 }
 
-const inputClass = cn(pillFieldClass, "h-11 px-5", autofillFixClass)
+const inputClass = cn(authFieldClass, authInputPaddingClass, autofillFixClass)
 
 export function ResendActivationForm({
   knownEmail,
@@ -72,7 +73,7 @@ export function ResendActivationForm({
   const isPending = resendMutation.isPending
   const isDisabled = isPending || isCoolingDown
   const buttonClass =
-    buttonVariant === "outline" ? outlinePillButtonClass : brandButtonClass
+    buttonVariant === "outline" ? outlineButtonClass : brandButtonClass
 
   function submitEmail(email: string) {
     setConfirmationMessage(null)
@@ -116,7 +117,7 @@ export function ResendActivationForm({
   const feedbackAlerts = (
     <>
       {confirmationMessage && !resendMutation.isError ? (
-        <Alert className="rounded-2xl border-brand/30 bg-brand/5 px-4 py-3 text-left">
+        <Alert className="rounded-lg border-brand/30 bg-brand/5 px-4 py-3 text-left">
           <MailCheckIcon className="text-brand!" />
           <AlertTitle>Activation link requested</AlertTitle>
           <AlertDescription>{confirmationMessage}</AlertDescription>
@@ -126,7 +127,7 @@ export function ResendActivationForm({
       {resendMutation.isError ? (
         <Alert
           variant="destructive"
-          className="rounded-2xl border-destructive/30 bg-destructive/5 px-4 py-3 text-left"
+          className="rounded-lg border-destructive/30 bg-destructive/5 px-4 py-3 text-left"
         >
           <CircleAlertIcon />
           <AlertTitle>Couldn&apos;t resend activation link</AlertTitle>
@@ -165,7 +166,7 @@ export function ResendActivationForm({
         {feedbackAlerts}
 
         <Field data-invalid={errors.email ? true : undefined}>
-          <FieldLabel htmlFor="resend-email" className={pillLabelClass}>
+          <FieldLabel htmlFor="resend-email" className={authLabelClass}>
             Email address
           </FieldLabel>
           <Input
@@ -179,9 +180,10 @@ export function ResendActivationForm({
             className={inputClass}
             aria-invalid={errors.email ? true : undefined}
             disabled={isPending}
+            maxLength={EMAIL_MAX_LENGTH}
             {...form.register("email")}
           />
-          <FieldError errors={[errors.email]} className="px-4" />
+          <FieldError errors={[errors.email]} />
         </Field>
 
         <Button

@@ -8,7 +8,7 @@ import {
   meResultSchema,
   normalizeEmail,
   normalizeLoginIdentifier,
-  normalizePhoneNumber,
+  toE164MobileNumber,
   registerInstituteResultSchema,
   resendActivationResultSchema,
   tokenBundleSchema,
@@ -16,6 +16,7 @@ import {
 import type {
   ActivateInstituteRequest,
   ActivateInstituteResult,
+  ForgotPasswordValues,
   AuthAccount,
   LoginRequest,
   LoginResult,
@@ -93,7 +94,7 @@ export async function registerInstitute(
     first_name: request.first_name.trim(),
     last_name: request.last_name.trim(),
     email: normalizeEmail(request.email),
-    phone: normalizePhoneNumber(request.phone),
+    phone: toE164MobileNumber(request.phone),
     institute_name: request.institute_name.trim(),
     city: request.city.trim(),
     state: request.state.trim(),
@@ -140,4 +141,22 @@ export async function resendActivationLink(
   })
 
   return apiDataEnvelopeSchema(resendActivationResultSchema).parse(data).data
+}
+
+/**
+ * Password reset request.
+ *
+ * TODO(backend): docs/api/authentication.md does not define a reset endpoint
+ * yet ("do not invent a reset endpoint"). Until it does, this fails with a
+ * clear, non-technical error so the UI can show it. Once the contract lands,
+ * replace the body with the real `http.post(...)` call and response schema.
+ */
+export async function requestPasswordReset(
+  request: ForgotPasswordValues
+): Promise<void> {
+  void request
+  throw new HttpError(
+    "Password reset isn't available yet. Please contact your institute administrator or StudentConnect support to reset your password.",
+    { code: "PASSWORD_RESET_UNAVAILABLE" }
+  )
 }

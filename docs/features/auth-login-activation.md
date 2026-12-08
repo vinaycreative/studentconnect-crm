@@ -269,6 +269,18 @@ components/ui/  label.tsx, field.tsx, input-group.tsx, alert.tsx (shadcn add)
 - Register form spacing tightened so it fits without scrolling at 1024×768 and 1440×900.
 - `/` and `/activate-account` read `searchParams` inside a `<Suspense>` boundary (required by `cacheComponents`), so both are partially prerendered.
 - `textarea.tsx` was added by shadcn as a dependency of `input-group.tsx`.
+- Review round 2 (2026-12-08):
+  - Inputs and buttons use a subtle `rounded-lg` radius instead of pills (`auth-styles.ts`: `authFieldClass`, `authButtonClass`).
+  - Login has an in-field "Use phone / Use email" switch. Phone mode uses `PhoneInput` (fixed `+91`, digits only, 10-digit cap, paste-safe), sent to the API as E.164 `+91XXXXXXXXXX`. Register uses the same `PhoneInput`.
+  - Every field is validated (`schema.ts`): email, 10-digit Indian mobile starting 6–9, letters-only names/city/state, institute name with letters/numbers/basic punctuation, plus `maxLength` on each input.
+  - `AuthShowcase` was redrawn as a light, near-monochrome panel that follows the theme, and the page gradient's brand tint was reduced.
+  - `SubmitButton` crossfades the idle and pending labels (with a shimmer) at a fixed size. Fields fade smoothly while busy, and login stays in "Opening your dashboard…" until the redirect lands.
+  - `/register` moved to `app/(onboarding)/register` as a full-screen, two-step flow: header (logo + step `1/2`), a left panel (step, title, timeline, what-happens-next / details summary) next to the content, and a footer with a progress bar and Back / Continue / Create institute. Step 1 has the existing fields; step 2 has the three yearly plans from `features/auth/plans.ts` (Starter ₹14,999, Growth ₹29,999, Professional ₹59,999) and the all-features list. `AuthFrame` no longer swaps sides.
+  - Autofilled email no longer shows square corners over the field border.
+  - Register step 1 picks State from a searchable dropdown of Indian states/UTs (`components/ui/combobox.tsx`). City is a type-or-pick field suggesting major cities for the chosen state (`features/auth/india-locations.ts`, `location-fields.tsx`). Changing the state clears a city that doesn't belong to it.
+  - Register step 2 plan cards show the monthly equivalent, a capacity meter and a "Most popular" badge, and the all-features grid sits below them. The left panel has a study illustration (`study-illustration.tsx`).
+  - `AuthShowcase` is a sample "today at your institute" dashboard (stats, today's batches, a floating enquiry and fee receipt). On screens at least 820px tall it adds weekly attendance and admissions funnel cards so the panel has no empty space. All of it is aria-hidden sample content.
+  - `/forgot-password` page added. The backend has no reset endpoint yet, so `requestPasswordReset` in `api.ts` is a stub that returns a `PASSWORD_RESET_UNAVAILABLE` error.
 
 ### Assumptions (placeholders until the backend contract is shared)
 
@@ -294,7 +306,9 @@ components/ui/  label.tsx, field.tsx, input-group.tsx, alert.tsx (shadcn add)
 
 ## 14. Known Gaps
 
-- Forgot password (`/forgot-password`) and Institute setup (`/institute-setup`) are separate features; the links/redirect currently 404.
+- Forgot password UI exists at `/forgot-password`, but the backend reset endpoint isn't specified. Replace the stub `requestPasswordReset` in `features/auth/api.ts` once it is.
+- Institute setup (`/institute-setup`) is a separate feature; the redirect currently 404s.
+- The plan picked during registration is not sent to the backend: `POST /institutes/register` has no plan field and payment processing isn't available yet (`docs/api/README.md`).
 - Real backend integration: endpoints, password rules, session storage, route protection (`proxy.ts`), redirecting signed-in users away from `/`.
 - `app/design-system` "Back to root preview" button now leads to the login page.
 

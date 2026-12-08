@@ -197,3 +197,26 @@
     background: transparent;
   }
 }
+
+/* Auth submit buttons: light sweep across the button while a request runs
+   (see features/auth/components/submit-button.tsx). */
+@keyframes auth-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Auth showcase: slow, small float for the sample cards
+   (see features/auth/components/auth-showcase.tsx). */
+@keyframes auth-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}

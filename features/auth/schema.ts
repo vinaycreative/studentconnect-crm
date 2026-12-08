@@ -1,5 +1,8 @@
 import { z } from "zod"
 
+import { isIndianState } from "./india-locations"
+import { SUBSCRIPTION_PLAN_IDS } from "./plans"
+
 // ---------------------------------------------------------------------------
 // Password rules (docs/api/authentication.md §7)
 // ---------------------------------------------------------------------------
@@ -81,23 +84,124 @@ export function normalizeLoginIdentifier(value: string): string {
 }
 
 // ---------------------------------------------------------------------------
+// Mobile numbers (Indian, 10 digits; sent to the API as E.164 `+91XXXXXXXXXX`)
+// ---------------------------------------------------------------------------
+
+export const MOBILE_COUNTRY_CODE = "+91"
+export const MOBILE_NUMBER_LENGTH = 10
+export const EMAIL_MAX_LENGTH = 320
+export const PERSON_NAME_MAX_LENGTH = 100
+export const PLACE_NAME_MAX_LENGTH = 120
+export const INSTITUTE_NAME_MAX_LENGTH = 160
+
+/**
+ * Reduces whatever was typed or pasted into a mobile field to at most 10
+ * digits: drops non-digits and a leading `91` / `0` prefix from pasted
+ * numbers such as "+91 98765 43210" or "098765 43210".
+ */
+export function sanitizeMobileDigits(raw: string): string {
+  let digits = raw.replace(/\D/g, "")
+  if (digits.length > MOBILE_NUMBER_LENGTH) {
+    if (digits.startsWith("91")) digits = digits.slice(2)
+    else if (digits.startsWith("0")) digits = digits.slice(1)
+  }
+  return digits.slice(0, MOBILE_NUMBER_LENGTH)
+}
+
+/** `9876543210` → `+919876543210` */
+export function toE164MobileNumber(digits: string): string {
+  return `${MOBILE_COUNTRY_CODE}${sanitizeMobileDigits(digits)}`
+}
+
+// ---------------------------------------------------------------------------
+// Reusable field schemas
+// ---------------------------------------------------------------------------
+
+export const emailSchema = z
+  .string()
+  .trim()
+  .min(1, "Enter your email address")
+  .max(EMAIL_MAX_LENGTH, `Keep email under ${EMAIL_MAX_LENGTH} characters`)
+  .refine(isEmailAddress, { message: "Enter a valid email address" })
+
+export const mobileNumberSchema = z
+  .string()
+  .trim()
+  .min(1, "Enter your mobile number")
+  .regex(/^\d+$/, "Mobile number can only contain digits")
+  .length(MOBILE_NUMBER_LENGTH, "Enter a 10-digit mobile number")
+  .regex(/^[6-9]/, "Mobile numbers start with 6, 7, 8 or 9")
+
+/** Letters (any script), spaces, dots, apostrophes and hyphens. */
+const PERSON_NAME_PATTERN = /^\p{L}[\p{L}\p{M}\s.'-]*$/u
+/** Letters, digits and common punctuation found in institute names. */
+const INSTITUTE_NAME_PATTERN = /^[\p{L}\p{N}][\p{L}\p{M}\p{N}\s&.,'()/-]*$/u
+
+function nameSchema(
+  label: string,
+  max: number,
+  pattern = PERSON_NAME_PATTERN,
+  patternMessage = "can only contain letters"
+) {
+  const subject = label.replace(/^your\s+/i, "")
+  const Subject = subject.charAt(0).toUpperCase() + subject.slice(1)
+  return z
+    .string()
+    .trim()
+    .min(1, `Enter ${label}`)
+    .max(max, `Keep ${subject} under ${max} characters`)
+    .regex(pattern, `${Subject} ${patternMessage}`)
+}
+
+const loginPasswordSchema = z
+  .string()
+  .min(1, "Enter your password")
+  .max(PASSWORD_MAX_LENGTH, `Password must be ${PASSWORD_MAX_LENGTH} characters or fewer`)
+
+// ---------------------------------------------------------------------------
 // Form schemas
 // ---------------------------------------------------------------------------
 
-export const loginSchema = z.object({
-  identifier: z
-    .string()
-    .trim()
-    .min(1, "Enter your email or mobile number")
-    .max(320, "Keep your email or mobile number under 320 characters")
-    .refine((value) => isEmailAddress(value) || isE164PhoneNumber(value), {
-      message:
-        "Enter a valid email address or phone number with country code (e.g. +919876543210)",
-    }),
-  password: z
-    .string()
-    .min(1, "Enter your password")
-    .max(128, "Password must be 128 characters or fewer"),
+export const LOGIN_METHODS = ["email", "phone"] as const
+export type LoginMethod = (typeof LOGIN_METHODS)[number]
+
+/**
+ * Login form: the user picks email or mobile; only the active one is
+ * validated. Rules live in `superRefine` so every field reports its error
+ * in the same pass.
+ */
+export const loginSchema = z
+  .object({
+    method: z.enum(LOGIN_METHODS),
+    email: z.string(),
+    phone: z.string(),
+    password: z.string(),
+  })
+  .superRefine((values, ctx) => {
+    const identifier =
+      values.method === "email"
+        ? emailSchema.safeParse(values.email)
+        : mobileNumberSchema.safeParse(values.phone)
+    if (!identifier.success) {
+      ctx.addIssue({
+        code: "custom",
+        path: [values.method],
+        message: identifier.error.issues[0]?.message ?? "Invalid value",
+      })
+    }
+
+    const password = loginPasswordSchema.safeParse(values.password)
+    if (!password.success) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["password"],
+        message: password.error.issues[0]?.message ?? "Invalid password",
+      })
+    }
+  })
+
+export const forgotPasswordSchema = z.object({
+  email: emailSchema,
 })
 
 export const activateAccountSchema = z
@@ -110,55 +214,46 @@ export const activateAccountSchema = z
     path: ["confirmPassword"],
   })
 
+/** `phone` holds the 10 local digits; `api.ts` sends it as `+91XXXXXXXXXX`. */
 export const registerInstituteSchema = z.object({
-  first_name: z
-    .string()
-    .trim()
-    .min(1, "Enter the owner's first name")
-    .max(100, "Keep first name under 100 characters"),
-  last_name: z
-    .string()
-    .trim()
-    .min(1, "Enter the owner's last name")
-    .max(100, "Keep last name under 100 characters"),
-  email: z
-    .string()
-    .trim()
-    .min(1, "Enter an email address")
-    .max(320, "Keep email under 320 characters")
-    .refine(isEmailAddress, { message: "Enter a valid email address" }),
-  phone: z
-    .string()
-    .trim()
-    .min(1, "Enter a mobile number")
-    .refine(isE164PhoneNumber, {
-      message:
-        "Enter a valid mobile number with country code (e.g. +919876543210)",
-    }),
-  institute_name: z
-    .string()
-    .trim()
-    .min(1, "Enter your institute's name")
-    .max(160, "Keep institute name under 160 characters"),
-  city: z
-    .string()
-    .trim()
-    .min(1, "Enter your city")
-    .max(120, "Keep city under 120 characters"),
+  first_name: nameSchema("first name", PERSON_NAME_MAX_LENGTH),
+  last_name: nameSchema("last name", PERSON_NAME_MAX_LENGTH),
+  email: emailSchema,
+  phone: mobileNumberSchema,
+  institute_name: nameSchema(
+    "your institute's name",
+    INSTITUTE_NAME_MAX_LENGTH,
+    INSTITUTE_NAME_PATTERN,
+    "can only contain letters, numbers and & . , ' ( ) / -"
+  ).refine((value) => /\p{L}/u.test(value), {
+    message: "Institute name must include letters",
+  }),
+  city: nameSchema("your city", PLACE_NAME_MAX_LENGTH),
   state: z
     .string()
     .trim()
-    .min(1, "Enter your state")
-    .max(120, "Keep state under 120 characters"),
+    .min(1, "Choose your state")
+    .refine(isIndianState, { message: "Choose a state from the list" }),
 })
 
+/** Registration form = API fields + the plan picked on the pricing step. */
+export const registerInstituteFormSchema = registerInstituteSchema.extend({
+  plan: z.enum(SUBSCRIPTION_PLAN_IDS, { message: "Choose a plan" }),
+})
+
+/** Fields on the first (details) step, validated before moving on. */
+export const REGISTER_DETAILS_FIELDS = [
+  "institute_name",
+  "city",
+  "state",
+  "first_name",
+  "last_name",
+  "email",
+  "phone",
+] as const satisfies readonly (keyof z.infer<typeof registerInstituteSchema>)[]
+
 export const resendActivationSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .min(1, "Enter your email address")
-    .max(320, "Keep email under 320 characters")
-    .refine(isEmailAddress, { message: "Enter a valid email address" }),
+  email: emailSchema,
 })
 
 // ---------------------------------------------------------------------------

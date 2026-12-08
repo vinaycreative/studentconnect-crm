@@ -8,6 +8,7 @@ export {
 export { ACTIVATED_QUERY_FLAG, AUTH_ROUTES } from "./constants"
 export { AuthShowcase } from "./components/auth-showcase"
 export { RegisterInstituteForm } from "./components/register-institute-form"
+export { ForgotPasswordForm } from "./components/forgot-password-form"
 export { AuthFrame } from "./components/auth-frame"
 export { useAuth } from "./hooks/use-auth"
 export { useCurrentAccount } from "./hooks/use-current-account"

@@ -9,6 +9,7 @@ import {
 const AUTH_ENTRY_PATHS = new Set<string>([
   AUTH_ROUTES.login,
   AUTH_ROUTES.registerInstitute,
+  AUTH_ROUTES.forgotPassword,
 ])
 
 function isProtectedCrmPath(pathname: string): boolean {

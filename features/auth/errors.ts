@@ -1,5 +1,9 @@
 import { HttpError } from "@/lib/http"
 
+/** Shown when NEXT_PUBLIC_API_BASE_URL is missing, so the request never left the app. */
+const CONFIG_ERROR_MESSAGE =
+  "The app isn't connected to the server yet (NEXT_PUBLIC_API_BASE_URL is not set). Please contact support."
+
 const TERMINAL_SESSION_ERROR_CODES = new Set([
   "INVALID_REFRESH_TOKEN",
   "REFRESH_TOKEN_REUSED",
@@ -22,6 +26,10 @@ export function isTerminalSessionError(error: unknown): boolean {
 export function getLoginErrorMessage(error: unknown): string {
   if (!(error instanceof HttpError)) {
     return "Couldn't sign you in. Please try again."
+  }
+
+  if (error.code === "CONFIG_ERROR") {
+    return CONFIG_ERROR_MESSAGE
   }
 
   if (error.status === null) {
@@ -49,6 +57,10 @@ export function getLoginErrorMessage(error: unknown): string {
 export function getRegisterInstituteErrorMessage(error: unknown): string {
   if (!(error instanceof HttpError)) {
     return "Couldn't register your institute. Please try again."
+  }
+
+  if (error.code === "CONFIG_ERROR") {
+    return CONFIG_ERROR_MESSAGE
   }
 
   if (error.status === null) {
@@ -81,6 +93,10 @@ export function getActivateAccountErrorMessage(error: unknown): string {
     return "Couldn't activate your account. Please try again."
   }
 
+  if (error.code === "CONFIG_ERROR") {
+    return CONFIG_ERROR_MESSAGE
+  }
+
   if (error.status === null) {
     return "Unable to reach the server. Check your connection and try again."
   }
@@ -96,17 +112,22 @@ export function getActivateAccountErrorMessage(error: unknown): string {
       return "This activation link is invalid or has already been used."
     case "VALIDATION_ERROR":
       return (
-        error.message ||
-        "Please enter a password that meets all requirements."
+        error.message || "Please enter a password that meets all requirements."
       )
     default:
-      return error.message || "Couldn't activate your account. Please try again."
+      return (
+        error.message || "Couldn't activate your account. Please try again."
+      )
   }
 }
 
 export function getResendActivationErrorMessage(error: unknown): string {
   if (!(error instanceof HttpError)) {
     return "Couldn't send a new activation link. Please try again."
+  }
+
+  if (error.code === "CONFIG_ERROR") {
+    return CONFIG_ERROR_MESSAGE
   }
 
   if (error.status === null) {
@@ -122,8 +143,7 @@ export function getResendActivationErrorMessage(error: unknown): string {
   }
 
   return (
-    error.message ||
-    "Couldn't send a new activation link. Please try again."
+    error.message || "Couldn't send a new activation link. Please try again."
   )
 }
 
@@ -140,4 +160,24 @@ export function getSessionExpiredMessage(code?: string): string {
     default:
       return "Your session has expired. Please sign in again."
   }
+}
+
+export function getForgotPasswordErrorMessage(error: unknown): string {
+  if (!(error instanceof HttpError)) {
+    return "Couldn't send a reset link. Please try again."
+  }
+
+  if (error.code === "CONFIG_ERROR") {
+    return CONFIG_ERROR_MESSAGE
+  }
+
+  if (error.status === null && error.code !== "PASSWORD_RESET_UNAVAILABLE") {
+    return "Unable to reach the server. Check your connection and try again."
+  }
+
+  if (error.status === 429) {
+    return "Too many requests. Please wait a moment and try again."
+  }
+
+  return error.message || "Couldn't send a reset link. Please try again."
 }

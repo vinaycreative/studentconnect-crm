@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -9,34 +9,47 @@ import {
   CircleAlertIcon,
   CircleCheckIcon,
   Loader2Icon,
+  MailIcon,
+  SmartphoneIcon,
 } from "lucide-react"
-import { useForm } from "react-hook-form"
+import { Controller, useForm, useWatch } from "react-hook-form"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group"
 import { cn } from "@/lib/utils"
 
 import { AUTH_ROUTES } from "../constants"
 import { getLoginErrorMessage } from "../errors"
 import { useAuth } from "../hooks/use-auth"
 import { useLogin } from "../hooks/use-login"
-import { loginSchema } from "../schema"
+import {
+  EMAIL_MAX_LENGTH,
+  loginSchema,
+  toE164MobileNumber,
+  type LoginMethod,
+} from "../schema"
 import type { LoginValues } from "../types"
 import { AuthHeading } from "./auth-heading"
 import {
+  authAlertClass,
+  authFieldClass,
+  authLabelClass,
   autofillFixClass,
-  brandButtonClass,
-  pillFieldClass,
-  pillLabelClass,
 } from "./auth-styles"
 import { PasswordInput } from "./password-input"
+import { PhoneInput } from "./phone-input"
+import { SubmitButton } from "./submit-button"
 
 type LoginFormProps = {
   /** True when the user arrives here right after activating their account. */
@@ -50,6 +63,7 @@ const AUTH_PUBLIC_PATHS = new Set<string>([
   AUTH_ROUTES.registerInstitute,
   AUTH_ROUTES.activate,
   AUTH_ROUTES.activateAccount,
+  AUTH_ROUTES.forgotPassword,
 ])
 
 function getSafeRedirectTarget(nextPath?: string): string {
@@ -64,10 +78,21 @@ function getSafeRedirectTarget(nextPath?: string): string {
   return AUTH_ROUTES.home
 }
 
+const methodCopy: Record<
+  LoginMethod,
+  { label: string; switchLabel: string; switchTo: LoginMethod }
+> = {
+  email: { label: "Email address", switchLabel: "Use phone", switchTo: "phone" },
+  phone: { label: "Mobile number", switchLabel: "Use email", switchTo: "email" },
+}
+
 export function LoginForm({ justActivated = false, nextPath }: LoginFormProps) {
   const router = useRouter()
   const { isAuthenticated, account } = useAuth()
   const loginMutation = useLogin()
+  // Stays true from a successful sign-in until the next page takes over, so
+  // the button doesn't flash back to "Sign in" before the redirect lands.
+  const [isRedirecting, setIsRedirecting] = useState(false)
 
   const redirectTarget = getSafeRedirectTarget(nextPath)
 
@@ -79,24 +104,44 @@ export function LoginForm({ justActivated = false, nextPath }: LoginFormProps) {
 
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { identifier: "", password: "" },
+    defaultValues: { method: "email", email: "", phone: "", password: "" },
   })
   const { errors } = form.formState
-  const isPending = loginMutation.isPending
+  const method = useWatch({ control: form.control, name: "method" })
+  const isBusy = loginMutation.isPending || isRedirecting
+  const copy = methodCopy[method]
 
-  function onSubmit(values: LoginValues) {
-    loginMutation.mutate(values, {
-      onSuccess: () => {
-        router.replace(redirectTarget)
-      },
-      onError: () => {
-        form.resetField("password")
-        form.setFocus("password")
-      },
-    })
+  function switchMethod() {
+    const next = copy.switchTo
+    form.setValue("method", next)
+    form.clearErrors(["email", "phone"])
+    loginMutation.reset()
+    // Focus once the new input has rendered.
+    requestAnimationFrame(() => form.setFocus(next))
   }
 
-  if (isAuthenticated && account) {
+  function onSubmit(values: LoginValues) {
+    const identifier =
+      values.method === "email"
+        ? values.email
+        : toE164MobileNumber(values.phone)
+
+    loginMutation.mutate(
+      { identifier, password: values.password },
+      {
+        onSuccess: () => {
+          setIsRedirecting(true)
+          router.replace(redirectTarget)
+        },
+        onError: () => {
+          form.resetField("password")
+          form.setFocus("password")
+        },
+      }
+    )
+  }
+
+  if (isAuthenticated && account && !isRedirecting) {
     return (
       <div
         className="flex min-h-60 items-center justify-center"
@@ -108,6 +153,23 @@ export function LoginForm({ justActivated = false, nextPath }: LoginFormProps) {
     )
   }
 
+  const switchButton = (
+    <InputGroupButton
+      size="xs"
+      disabled={isBusy}
+      onClick={switchMethod}
+      aria-label={
+        method === "email"
+          ? "Sign in with mobile number instead"
+          : "Sign in with email instead"
+      }
+      className="h-8 gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+    >
+      {method === "email" ? <SmartphoneIcon /> : <MailIcon />}
+      {copy.switchLabel}
+    </InputGroupButton>
+  )
+
   return (
     <div className="space-y-8">
       <AuthHeading
@@ -115,10 +177,10 @@ export function LoginForm({ justActivated = false, nextPath }: LoginFormProps) {
         description="Sign in to manage your institute's admissions, batches and fees."
       />
 
-      <form noValidate onSubmit={form.handleSubmit(onSubmit)}>
+      <form noValidate onSubmit={form.handleSubmit(onSubmit)} aria-busy={isBusy}>
         <FieldGroup className="gap-5">
           {justActivated && !loginMutation.isError ? (
-            <Alert className="rounded-2xl border-brand/30 bg-brand/5 px-4 py-3">
+            <Alert className={cn(authAlertClass, "border-brand/30 bg-brand/5")}>
               <CircleCheckIcon className="text-brand!" />
               <AlertTitle>Account activated</AlertTitle>
               <AlertDescription>
@@ -130,7 +192,10 @@ export function LoginForm({ justActivated = false, nextPath }: LoginFormProps) {
           {loginMutation.isError ? (
             <Alert
               variant="destructive"
-              className="rounded-2xl border-destructive/30 bg-destructive/5 px-4 py-3"
+              className={cn(
+                authAlertClass,
+                "animate-in border-destructive/30 bg-destructive/5 duration-300 fade-in slide-in-from-top-1"
+              )}
             >
               <CircleAlertIcon />
               <AlertTitle>Couldn&apos;t sign you in</AlertTitle>
@@ -140,34 +205,70 @@ export function LoginForm({ justActivated = false, nextPath }: LoginFormProps) {
             </Alert>
           ) : null}
 
-          <Field data-invalid={errors.identifier ? true : undefined}>
-            <FieldLabel htmlFor="identifier" className={pillLabelClass}>
-              Email or mobile number
+          <Field data-invalid={errors[method] ? true : undefined}>
+            <FieldLabel htmlFor={method} className={authLabelClass}>
+              {copy.label}
             </FieldLabel>
-            <Input
-              id="identifier"
-              type="text"
-              inputMode="email"
-              autoComplete="username"
-              autoCapitalize="none"
-              spellCheck={false}
-              placeholder="name@institute.com or +91 98765 43210"
-              className={cn(pillFieldClass, "px-5", autofillFixClass)}
-              aria-invalid={errors.identifier ? true : undefined}
-              disabled={isPending}
-              {...form.register("identifier")}
-            />
-            <FieldError errors={[errors.identifier]} className="px-4" />
+            <div
+              key={method}
+              className="animate-in duration-200 fade-in motion-reduce:animate-none"
+            >
+              {method === "email" ? (
+                <InputGroup
+                  className={cn(authFieldClass, "pr-1 has-[input:autofill]:bg-background")}
+                  data-disabled={isBusy ? true : undefined}
+                >
+                  <InputGroupInput
+                    id="email"
+                    type="email"
+                    inputMode="email"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    maxLength={EMAIL_MAX_LENGTH}
+                    placeholder="name@institute.com"
+                    className={cn("h-full rounded-l-[inherit] pl-3.5", autofillFixClass)}
+                    aria-invalid={errors.email ? true : undefined}
+                    disabled={isBusy}
+                    {...form.register("email")}
+                  />
+                  <InputGroupAddon align="inline-end">
+                    {switchButton}
+                  </InputGroupAddon>
+                </InputGroup>
+              ) : (
+                <Controller
+                  control={form.control}
+                  name="phone"
+                  render={({ field }) => (
+                    <PhoneInput
+                      id="phone"
+                      ref={field.ref}
+                      name={field.name}
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      onBlur={field.onBlur}
+                      autoComplete="username"
+                      placeholder="98765 43210"
+                      aria-invalid={errors.phone ? true : undefined}
+                      disabled={isBusy}
+                      endAddon={switchButton}
+                    />
+                  )}
+                />
+              )}
+            </div>
+            <FieldError errors={[errors[method]]} />
           </Field>
 
           <Field data-invalid={errors.password ? true : undefined}>
             <div className="flex items-center justify-between gap-2">
-              <FieldLabel htmlFor="password" className={pillLabelClass}>
+              <FieldLabel htmlFor="password" className={authLabelClass}>
                 Password
               </FieldLabel>
               <Link
                 href={AUTH_ROUTES.forgotPassword}
-                className="mr-4 rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
               >
                 Forgot password?
               </Link>
@@ -177,29 +278,20 @@ export function LoginForm({ justActivated = false, nextPath }: LoginFormProps) {
               autoComplete="current-password"
               placeholder="Enter your password"
               aria-invalid={errors.password ? true : undefined}
-              disabled={isPending}
+              disabled={isBusy}
               {...form.register("password")}
             />
-            <FieldError errors={[errors.password]} className="px-4" />
+            <FieldError errors={[errors.password]} />
           </Field>
 
-          <Button
-            type="submit"
-            className={cn(brandButtonClass, "mt-2")}
-            disabled={isPending}
+          <SubmitButton
+            pending={isBusy}
+            pendingLabel={isRedirecting ? "Opening your dashboard…" : "Signing in…"}
+            className="mt-2"
           >
-            {isPending ? (
-              <>
-                <Loader2Icon data-icon="inline-start" className="animate-spin" />
-                Signing in…
-              </>
-            ) : (
-              <>
-                Sign in
-                <ArrowRightIcon data-icon="inline-end" />
-              </>
-            )}
-          </Button>
+            Sign in
+            <ArrowRightIcon className="size-4" />
+          </SubmitButton>
         </FieldGroup>
       </form>
 

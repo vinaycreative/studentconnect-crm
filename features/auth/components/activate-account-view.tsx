@@ -16,7 +16,7 @@ import { ACTIVATION_REDIRECT_SECONDS, AUTH_ROUTES } from "../constants"
 import type { ActivateInstituteResult } from "../types"
 import { ActivateAccountForm } from "./activate-account-form"
 import { AuthHeading } from "./auth-heading"
-import { brandButtonClass, outlinePillButtonClass } from "./auth-styles"
+import { brandButtonClass, outlineButtonClass } from "./auth-styles"
 import { ResendActivationForm } from "./resend-activation-form"
 
 type ActivateAccountViewProps = {
@@ -101,7 +101,7 @@ function InvalidLink() {
         <Button
           type="button"
           variant="outline"
-          className={outlinePillButtonClass}
+          className={outlineButtonClass}
           onClick={() => setShowResend(true)}
         >
           Request a new activation link
@@ -153,7 +153,7 @@ function GoToLoginButton({
   return (
     <Button
       variant={variant}
-      className={variant === "outline" ? outlinePillButtonClass : brandButtonClass}
+      className={variant === "outline" ? outlineButtonClass : brandButtonClass}
       nativeButton={false}
       render={<Link href={AUTH_ROUTES.login} />}
     >
@@ -211,11 +211,11 @@ export function ActivateAccountSkeleton() {
       <div className="flex flex-col gap-5">
         {[0, 1].map((item) => (
           <div key={item} className="flex flex-col gap-2">
-            <Skeleton className="ml-4 h-4 w-28 rounded-full" />
-            <Skeleton className="h-12 w-full rounded-full" />
+            <Skeleton className="h-4 w-28 rounded-md" />
+            <Skeleton className="h-11 w-full rounded-lg" />
           </div>
         ))}
-        <Skeleton className="mt-2 h-12 w-full rounded-full" />
+        <Skeleton className="mt-2 h-11 w-full rounded-lg" />
       </div>
     </div>
   )
