@@ -9,10 +9,10 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; centralized backend API/auth/tenancy contracts `[PENDING CLARIFICATION]` before API-backed features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** FE-11 Employees Management (`feature/roles-permissions`) — implemented and verified with unit tests (`43/43` across 6 suites), TypeScript, ESLint, production build, and unauthenticated `/staff` route check; live seeded-account E2E pending local credentials
-- **Current Phase:** Feature development — FE-11 Employees Management implemented (live seeded-account E2E blocked on missing local credentials)
+- **Current Task:** FE-11 Employees Management (`feature/roles-permissions`) — implemented and verified via unit tests (`43/43` across 6 suites), TypeScript, ESLint, production build, and live owner E2E in `agent-browser` across both local institutes (`Herossix Demo Institute` & `Herossix Demo Institute 2`)
+- **Current Phase:** Feature development — FE-11 Employees Management verified live (owner E2E passed; non-owner/selected-branch fixtures pending)
 - **Human Approval Required:** NO
-- **Blocked:** PARTIAL (Unauthenticated `/staff` proxy redirect verified against `http://localhost:3000`; authenticated employee listing, both creation workflows, employment/personal edits, lifecycle transitions, and live `ENTITLEMENT_LIMIT_EXCEEDED` checks remain blocked until local seeded credentials are supplied)
+- **Blocked:** NONE (FE-11 live owner workflows verified against `http://localhost:3000` and `http://localhost:4000/v1`; non-owner restricted-scope live fixtures pending)
 
 ## Foundation
 
@@ -34,12 +34,12 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 | Centralized Permissions & Authorization | Implemented (Live Fixture E2E Blocked) | `feature/centralized-permissions` | `features/centralized-permissions.md` | Reusable helpers + `useAuthorization`, `RouteAuthorizationGuard`, gated sidebar/QuickCreate/QuickActions/Settings/AddButton, switch cache purge & revalidation, centralized branch perms; 27 unit tests + build pass |
 | Roles & Permissions Management (FE-09) | Implemented (Live Seeded E2E Blocked) | `feature/roles-permissions` | `features/roles-permissions.md` | All 7 permissions/roles APIs, `/roles` route & sidebar/Settings nav, grouped catalog & module/individual selection, system & Admin role protection, authorization refetch after mutations; 32 unit tests + build pass |
 | Members & Invitations Management (FE-10) | Implemented (Auth & Email E2E Blocked) | `feature/roles-permissions` | `features/members-invitations.md` | All member & invitation APIs + `permissions.md` member role/branch endpoints, `/members` route & sidebar/Settings nav, `/activate` `sc_inv_` inspect/accept (`create_account` & `link_existing_account`) + login token preservation; 38 unit tests + build pass |
-| Employees Management (FE-11) | Implemented (Live Seeded E2E Blocked) | `feature/roles-permissions` | `features/employees-management.md` | All 8 employee APIs, `/staff` route & Settings card, reusable `MemberSelector` & `MemberFormFields`, `selectedBranchId` filter, `employees.limit` quota, nullable `professor_profile`, bidirectional member/employee invalidation; 43 unit tests + build pass |
+| Employees Management (FE-11) | Verified Live (Owner E2E) | `feature/roles-permissions` | `features/employees-management.md` | All 8 employee APIs, `/staff` route & Settings card, reusable `MemberSelector` & `MemberFormFields`, `selectedBranchId` filter, `employees.limit` quota, nullable `professor_profile`, bidirectional member/employee invalidation; 43 unit tests + build + live owner E2E pass |
 | CRM UI Shell & Mock Pages | Preliminary Prototype | `feature/crm-dashboard-ui` | None (`features/*`) | Outside setup stages; worked on individually during feature development |
 
 ## Current Focus
 
-FE-11 Employees Management (`features/employees/`, `/staff`, `config/navigation.ts`, `features/settings/settings-sections.tsx`, and reusable member selector/form fields + bidirectional query invalidation in `features/members/`) is implemented and verified via unit tests (`43/43`), typecheck, lint, production build, and unauthenticated `/staff` route check. Live authenticated E2E verification with seeded local accounts awaits local credentials.
+FE-11 Employees Management (`features/employees/`, `/staff`, `config/navigation.ts`, `features/settings/settings-sections.tsx`, and reusable member selector/form fields + bidirectional query invalidation in `features/members/`) is implemented and verified via unit tests (`43/43`), typecheck, lint, production build, and live owner E2E checks in `agent-browser` across both seeded institutes.
 
 ## Next
 

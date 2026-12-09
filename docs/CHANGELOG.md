@@ -34,7 +34,7 @@ Never edit old entries.
 
 **Known gaps**
 
-- Live E2E verification against `http://localhost:4000/v1` with local seeded accounts is blocked because valid authenticated test credentials are not present in this workspace.
+- Live owner E2E verification passed in `agent-browser` across both seeded institutes (`Herossix Demo Institute` and `Herossix Demo Institute 2`) with 0 console/page errors; non-owner (`employees.read`-only / selected-branch `BRANCH_ACCESS_DENIED`) live fixtures remain untested outside unit tests.
 
 ## roles-permissions — 2026-12-09
 

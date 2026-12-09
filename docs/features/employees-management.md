@@ -1,6 +1,6 @@
 # Feature: FE-11 — Employees Management
 
-Status: Implemented (Unit-, Static-, Build-, & Proxy-Redirect-Verified; Authenticated Seeded-Account E2E Blocked Pending Local Credentials)
+Status: Implemented & Verified (Unit-, Static-, Build-, & Live-Seeded-Owner-Browser-Verified; Non-Owner Restricted-Scope Fixtures Pending)
 
 Branch: `feature/roles-permissions`
 
@@ -38,11 +38,11 @@ RouteAuthorizationGuard checks employees.read | employees.manage
 - [x] AC-03: Both employee creation workflows (`member_id` via `MemberSelector` and inline `member` via reused member form sections) enforce strict payloads and display auto-generated `employee_code`.
 - [x] AC-04: Employment edits only send `designation`, `employment_type`, `joining_date`, `leaving_date` to `PATCH /employees/:employeeId`; personal fields edit via existing `MemberFormSheet` (`PATCH /members/:memberId`) with bidirectional query invalidation.
 - [x] AC-05: Per-institute `employees.limit` quota and `ENTITLEMENT_LIMIT_EXCEEDED`, owner protection, member status / `has_crm_access` separation, and nullable `professor_profile` handling are enforced.
-- [ ] AC-06: Live E2E verification with seeded local accounts against `http://localhost:4000/v1` (blocked — no local seeded account credentials in the workspace).
+- [x] AC-06: Live E2E verification with seeded local accounts against `http://localhost:4000/v1` (verified across `Herossix Demo Institute` and `Herossix Demo Institute 2` in `agent-browser`; non-owner/selected-branch restricted fixtures pending).
 
-## 4. Known Blockers
+## 4. Known Gaps
 
-- **Seeded local credentials:** No seeded owner/admin/restricted account credentials exist in this workspace, blocking live authenticated verification against `http://localhost:4000/v1` (including live `ENTITLEMENT_LIMIT_EXCEEDED` and both creation workflows).
+- **Non-owner / selected-branch restricted live fixtures:** Live browser verification was executed using the seeded owner account across both institutes; non-owner `employees.read`-only, selected-branch `BRANCH_ACCESS_DENIED`, and `OWNER_PROTECTED` checks are verified by unit tests in `features/employees/employees.test.ts` and remain pending non-owner seeded credentials.
 
 ## 5. Verification Evidence
 
@@ -52,4 +52,4 @@ RouteAuthorizationGuard checks employees.read | employees.manage
 | `npx tsc --noEmit` | Full TypeScript typecheck | PASS |
 | `npm run lint` | ESLint & React Compiler rules | PASS |
 | `npm run build` | Next.js production build (incl. `/staff`) | PASS |
-| `curl -s -I http://localhost:3000/staff` | Unauthenticated proxy guard redirect (`307 -> /?next=%2Fstaff`) | PASS |
+| `agent-browser` live E2E (`http://localhost:3000/staff` -> `http://localhost:4000/v1`) | Sign-in & institute switching (`Herossix Demo Institute` & `Herossix Demo Institute 2`), listing/search/status/branch/`is_professor` filters, existing-member creation (`EMP-C103BFA0` with `PROF-2B9FD64D`), new-member creation (`EMP-BAFEE333` with `Receptionist` role synced to `/members`), employment-only `PATCH`, personal info `PATCH` via `MemberFormSheet`, `deactivate` -> `reactivate` -> `terminate` (`2026-12-31`) -> `archive`, `2/2` `employees.limit` quota enforcement, and Settings navigation | PASS (Owner) |
