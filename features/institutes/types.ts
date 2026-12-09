@@ -10,8 +10,12 @@ import type {
 export type BranchAccessType = z.infer<typeof branchAccessTypeSchema>
 
 import type {
+  branchSummarySchema,
   institutePaginationSchema,
+  institutePermissionSchema,
+  instituteRoleWithPermissionsSchema,
   listInstitutesResultSchema,
+  selfAuthorizationResultSchema,
   switchInstituteMembershipSchema,
   switchInstituteResultSchema,
 } from "./schema"
@@ -28,6 +32,14 @@ export type SwitchInstituteMembership = z.infer<
   typeof switchInstituteMembershipSchema
 >
 export type SwitchInstituteResult = z.infer<typeof switchInstituteResultSchema>
+export type InstitutePermission = z.infer<typeof institutePermissionSchema>
+export type InstituteRoleWithPermissions = z.infer<
+  typeof instituteRoleWithPermissionsSchema
+>
+export type BranchSummary = z.infer<typeof branchSummarySchema>
+export type SelfAuthorizationResult = z.infer<
+  typeof selfAuthorizationResultSchema
+>
 
 export type ListInstitutesParams = {
   status?: "pending" | "active" | "suspended"

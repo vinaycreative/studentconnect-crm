@@ -5,12 +5,14 @@ import { INSTITUTES_DISCOVERY_PAGE_LIMIT } from "./constants"
 import {
   instituteUuidSchema,
   listInstitutesResultSchema,
+  selfAuthorizationDataEnvelopeSchema,
   switchInstituteDataEnvelopeSchema,
 } from "./schema"
 import type {
   InstituteWithMembership,
   ListInstitutesParams,
   ListInstitutesResult,
+  SelfAuthorizationResult,
   SwitchInstituteResult,
 } from "./types"
 
@@ -97,4 +99,22 @@ export async function switchInstituteApi(
   )
 
   return switchInstituteDataEnvelopeSchema.parse(data).data
+}
+
+export async function getSelfAuthorization(
+  instituteId: string,
+  options?: { signal?: AbortSignal }
+): Promise<SelfAuthorizationResult> {
+  assertApiConfigured()
+
+  const validatedId = instituteUuidSchema.parse(instituteId)
+  const { data } = await http.get(
+    `/institutes/${validatedId}/me/authorization`,
+    {
+      signal: options?.signal,
+      instituteId: validatedId,
+    }
+  )
+
+  return selfAuthorizationDataEnvelopeSchema.parse(data).data
 }

@@ -11,6 +11,17 @@ The API is responsible for authentication, authorization, validation, business r
 | [authentication.md](authentication.md) | Login, token refresh, cookies, current account, logout, account activation and resend activation; request/response types and errors | Detailed                                                                                   |
 | [institutes.md](institutes.md)         | Registration, onboarding status, initial setup, institute discovery, switching, institute DTOs and tenant context                   | Detailed for listed operations; authorization, entitlements and branches are overview only |
 | [subscriptions.md](subscriptions.md)   | Owner subscription status, history, effective entitlements, usage, trial lifecycle and frontend integration rules                  | Detailed for owner read APIs; platform administration is backend-only                     |
+| [branches.md](branches.md)             | Branch listing, creation, updates, lifecycle and branch context rules                                                              | Detailed                                                                                   |
+| [permissions.md](permissions.md)       | Authorization, permission catalog, roles, member roles and branch access                                                           | Detailed                                                                                   |
+| [members.md](members.md)               | Member CRUD, lifecycle and invitations                                                                                             | Detailed                                                                                   |
+| [employees.md](employees.md)           | Employee CRUD, lifecycle and employment fields                                                                                     | Detailed                                                                                   |
+| [professors.md](professors.md)         | Professor CRUD, lifecycle and faculty fields                                                                                       | Detailed                                                                                   |
+| [academic-sessions.md](academic-sessions.md) | Academic session CRUD and lifecycle                                                                                           | Detailed                                                                                   |
+| [subjects.md](subjects.md)             | Subject CRUD and lifecycle                                                                                                         | Detailed                                                                                   |
+| [courses.md](courses.md)               | Course CRUD, branch availability, pricing and subject relationships                                                                 | Detailed                                                                                   |
+| [batches.md](batches.md)               | Batch CRUD, branch/course/session relationships and lifecycle                                                                       | Detailed                                                                                   |
+| [classrooms.md](classrooms.md)         | Classroom CRUD, branch relationship and lifecycle                                                                                  | Detailed                                                                                   |
+| [professor-assignments.md](professor-assignments.md) | Professor expertise and batch teaching assignments                                                    | Detailed                                                                                   |
 
 ### Documented endpoints
 
@@ -44,14 +55,14 @@ Backend availability and documentation coverage are separate. An available modul
 | Registration and activation                          | Available  | [institutes.md](institutes.md), [authentication.md](authentication.md) |
 | Onboarding and institute switching                   | Available  | [institutes.md](institutes.md)                                         |
 | Institute profile and additional institute creation  | Available  | Detailed contract pending                                              |
-| Branch management                                    | Available  | Overview only                                                          |
-| Roles and permissions                                | Available  | Overview only                                                          |
-| Members and invitations                              | Available  | Pending                                                                |
-| Employees and professors                             | Available  | Pending                                                                |
+| Branch management                                    | Available  | [branches.md](branches.md)                                             |
+| Roles and permissions                                | Available  | [permissions.md](permissions.md)                                       |
+| Members and invitations                              | Available  | [members.md](members.md)                                               |
+| Employees and professors                             | Available  | [employees.md](employees.md), [professors.md](professors.md)           |
 | Subscription plans and entitlements                  | Available  | [subscriptions.md](subscriptions.md) — owner read APIs; plan administration is backend-only |
-| Academic sessions, courses and subjects              | Available  | Pending                                                                |
-| Batches and classrooms                               | Available  | Pending                                                                |
-| Professor teaching assignments                       | Available  | Pending                                                                |
+| Academic sessions, courses and subjects              | Available  | [academic-sessions.md](academic-sessions.md), [courses.md](courses.md), [subjects.md](subjects.md) |
+| Batches and classrooms                               | Available  | [batches.md](batches.md), [classrooms.md](classrooms.md)               |
+| Professor teaching assignments                       | Available  | [professor-assignments.md](professor-assignments.md)                   |
 | Student enquiries, admissions and student management | Pending    | Not available                                                          |
 | Student finance                                      | Pending    | Not available                                                          |
 | Attendance, examinations and timetable               | Pending    | Not available                                                          |

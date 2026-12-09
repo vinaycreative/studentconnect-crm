@@ -29,6 +29,7 @@ const toneByStatus: Record<string, Tone> = {
   Lost: "danger",
   Completed: "neutral",
   Inactive: "neutral",
+  Archived: "neutral",
 }
 
 export function StatusBadge({ status }: { status: string }) {

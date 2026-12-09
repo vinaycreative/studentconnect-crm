@@ -14,6 +14,26 @@ Never edit old entries.
 - Reference decisions.
 - Note known bugs or gaps explicitly.
 
+## branch-management — 2026-12-09
+
+**Feature**
+
+- `docs/features/branch-management.md`
+
+**Built**
+
+- Added self-authorization integration (`GET /institutes/:instituteId/me/authorization`) in `features/institutes/` (`schema.ts`, `types.ts`, `api.ts`, `hooks/use-self-authorization.ts`, `index.ts`).
+- Built `features/branches/` (`schema.ts`, `types.ts`, `keys.ts`, `errors.ts`, `permissions.ts`, `api.ts`, `hooks/use-branches.ts`, `hooks/use-branch-details.ts`, `hooks/use-branch-mutations.ts`, `components/*`, `branches.test.ts`, `index.ts`) integrating all eight branch endpoints with institute-isolated query keys, strict validation, nullable `PATCH` clearing, replacement branch selection, permission/scope/subscription/limit enforcement, and loading/empty/error/success states.
+- Added `components/ui/dialog.tsx`, added `Archived` status tone in `components/shared/status-badge.tsx`, created `app/(crm)/branches/page.tsx`, added `Branches` to `config/navigation.ts`, and linked Settings → Branches in `features/settings/settings-sections.tsx`.
+
+**Decisions**
+
+- None (implemented per FE-06 requirements, `docs/api/branches.md`, and `docs/api/permissions.md`).
+
+**Known bugs**
+
+- Live authenticated E2E verification against `http://localhost:4000/v1` with seeded accounts is blocked pending local test credentials and Chrome remote debugging.
+
 ## institute-context — 2026-12-09
 
 **Feature**

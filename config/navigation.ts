@@ -5,6 +5,7 @@ import {
   DoorOpenIcon,
   GraduationCapIcon,
   LayoutDashboardIcon,
+  MapPinIcon,
   MessageSquareTextIcon,
   SettingsIcon,
   UserRoundIcon,
@@ -33,6 +34,7 @@ export const navGroups: NavGroup[] = [
       { title: "Enquiries", href: "/enquiries", icon: MessageSquareTextIcon },
       { title: "Students", href: "/students", icon: GraduationCapIcon },
       { title: "Fees & Finance", href: "/fees", icon: WalletIcon },
+      { title: "Branches", href: "/branches", icon: MapPinIcon },
     ],
   },
   {

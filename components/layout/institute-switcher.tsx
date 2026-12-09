@@ -1,8 +1,6 @@
 "use client"
 
-import { useEffect } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import {
   CheckIcon,
   ChevronsUpDownIcon,
@@ -24,7 +22,6 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { AUTH_ROUTES } from "@/features/auth/constants"
 import {
   getInstituteInitials,
   isSelectableInstitute,
@@ -42,7 +39,6 @@ function LogoTile() {
 }
 
 export function InstituteSwitcher() {
-  const router = useRouter()
   const { isMobile, state } = useSidebar()
   const {
     accessibleInstitutes,
@@ -52,12 +48,6 @@ export function InstituteSwitcher() {
     pendingInstituteId,
     switchInstitute,
   } = useInstitute()
-
-  useEffect(() => {
-    if (accessibleInstitutes.length > 1) {
-      router.prefetch(AUTH_ROUTES.home)
-    }
-  }, [accessibleInstitutes.length, router])
 
   const currentName = activeInstitute?.name ?? "Select institute"
 
@@ -81,13 +71,7 @@ export function InstituteSwitcher() {
   return (
     <SidebarMenu>
       <SidebarMenuItem>
-        <DropdownMenu
-          onOpenChange={(open) => {
-            if (open && accessibleInstitutes.length > 1) {
-              router.prefetch(AUTH_ROUTES.home)
-            }
-          }}
-        >
+        <DropdownMenu>
           <DropdownMenuTrigger
             render={
               <SidebarMenuButton

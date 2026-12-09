@@ -25,6 +25,7 @@ export const PROTECTED_CRM_PREFIXES = [
   "/professors",
   "/staff",
   "/fees",
+  "/branches",
   "/settings",
 ] as const
 

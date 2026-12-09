@@ -1,3 +1,4 @@
+export { getSelfAuthorization } from "./api"
 export {
   InstituteGuard,
   getInstituteInitials,
@@ -5,6 +6,7 @@ export {
 export { InstituteScopedContent } from "./components/institute-scoped-content"
 export { useInstitute } from "./hooks/use-institute"
 export { useInstituteEntitlements } from "./hooks/use-institute-entitlements"
+export { useSelfAuthorization } from "./hooks/use-self-authorization"
 export { instituteQueryKeys } from "./keys"
 export {
   clearInstituteContext,
@@ -16,13 +18,17 @@ export {
 } from "./service"
 export type {
   BranchAccessType,
+  BranchSummary,
   InstituteAccessState,
   InstituteInitStatus,
   InstitutePagination,
+  InstitutePermission,
+  InstituteRoleWithPermissions,
   InstituteWithMembership,
   ListInstitutesParams,
   ListInstitutesResult,
   MembershipSummary,
+  SelfAuthorizationResult,
   SwitchInstituteMembership,
   SwitchInstituteOutcome,
   SwitchInstituteResult,

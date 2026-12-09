@@ -298,19 +298,19 @@ Route ID, header and JWT scope must be consistent. Use actual institute UUID, no
 
 Branch selection is separate from institute selection. `branch_access_type: "all"` or `"selected"` describes administrative branch scope, not teaching assignments. Do not invent a universal branch header or assume all endpoints accept a branch filter. Use the detailed branch/module contracts when supplied.
 
-## 9. Authorization, entitlements and branch overview
+## 9. Authorization, entitlements and module contracts
 
-These implemented endpoints are listed to explain application dependencies. Their complete request/response DTOs are not provided here; obtain detailed contracts before integration.
+These endpoints explain the application dependencies. Use the linked module contracts for complete request/response DTOs and mutation rules.
 
 | Endpoint                                        | Purpose                                                                      |
 | ----------------------------------------------- | ---------------------------------------------------------------------------- |
-| GET `/institutes/:instituteId/me/authorization` | Current member authorization                                                 |
-| GET `/institutes/:instituteId/entitlements`     | Effective subscription and feature availability                              |
-| GET `/institutes/:instituteId/usage`            | Authorized resource usage                                                    |
-| GET `/institutes/:instituteId/branches`         | Branch management/list access, subject to authorization                      |
-| GET `/institutes/:instituteId`                  | Institute profile, subject to authorization                                  |
-| PATCH `/institutes/:instituteId`                | Institute profile update, active subscription and permission required        |
-| POST `/institutes`                              | Additional institute creation, subject to setup and subscription entitlement |
+| GET `/institutes/:instituteId/me/authorization` | Current member authorization | [permissions.md](permissions.md) |
+| GET `/institutes/:instituteId/entitlements`     | Effective subscription and feature availability | [subscriptions.md](subscriptions.md) |
+| GET `/institutes/:instituteId/usage`            | Authorized resource usage | [subscriptions.md](subscriptions.md) |
+| GET `/institutes/:instituteId/branches`         | Branch management/list access, subject to authorization | [branches.md](branches.md) |
+| GET `/institutes/:instituteId`                  | Institute profile, subject to authorization | This document |
+| PATCH `/institutes/:instituteId`                | Institute profile update, active subscription and permission required | This document |
+| POST `/institutes`                              | Additional institute creation, subject to setup and subscription entitlement | This document |
 
 Subscription belongs to the primary owner's account, not the current logged-in employee. Institute-count limit applies across institutes owned by that account; operational quotas apply per institute. Unsubscribed institutes may complete onboarding and access allowed dashboard functionality, but cannot perform restricted business operations.
 

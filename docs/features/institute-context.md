@@ -33,7 +33,7 @@ User switches institute in sidebar InstituteSwitcher
   ├─ POST /auth/institute/switch (coordinated with refresh & rapid-switch epoch)
   ├─ On failure → Preserve previous institute context & show error toast
   └─ On success → Replace token, purge previous tenant caches, reset institute state,
-                  re-resolve subscription entitlements, persist institute ID, navigate to /dashboard
+                  re-resolve subscription entitlements, persist institute ID, stay on current page with new institute data
 ```
 
 ## 3. Requirements
@@ -49,7 +49,7 @@ User switches institute in sidebar InstituteSwitcher
 - Isolate TanStack Query caches by institute UUID; reset institute-specific state (branch selection, permissions, subscription context) and reuse `features/subscriptions/` to resolve entitlements for the active institute.
 - Handle rapid switching, concurrent requests, and failed switches without mixed or stale data.
 - Persist only the last selected institute UUID per account (never tokens), revalidating membership before restore.
-- Return to `/dashboard` after an explicit institute switch.
+- Stay on the current CRM route after an institute switch and update page data in place for the new active institute UUID.
 - Clear private institute state (in-memory + persisted identifier + caches) on logout.
 - Integrate `components/layout/institute-switcher.tsx` with real institute data while preserving existing UI/UX.
 
@@ -62,7 +62,7 @@ User switches institute in sidebar InstituteSwitcher
 - [ ] AC-01: After auth, `GET /institutes` discovers all accessible institutes across pages using an unscoped token.
 - [ ] AC-02: Single accessible institute auto-selects and switches via `POST /auth/institute/switch` before institute-specific queries run.
 - [ ] AC-03: Multiple accessible institutes restore a revalidated persisted selection or prompt selection, and 0 accessible institutes render a graceful empty state.
-- [ ] AC-04: `InstituteSwitcher` displays real accessible institutes, indicates active/switching states, and navigates to `/dashboard` after a successful switch.
+- [x] AC-04: `InstituteSwitcher` displays real accessible institutes, indicates active/switching states, and stays on the current route while updating data for the new institute.
 - [ ] AC-05: Institute switching replaces the access token, isolates caches by institute UUID, resets branch/permission/subscription context, aborts/discards stale requests, blocks requests during transition, and preserves scope on refresh/reload.
 - [ ] AC-06: Failed/unauthorized switches do not expose mixed or stale institute data; rapid switches honor only the latest switch.
 - [ ] AC-07: Logout clears in-memory and persisted institute state and private caches.
