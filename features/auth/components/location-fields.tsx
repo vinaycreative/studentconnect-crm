@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils"
 
 import { INDIA_STATES, getCitiesForState } from "../india-locations"
 import { PLACE_NAME_MAX_LENGTH } from "../schema"
-import type { RegisterInstituteFormValues } from "../types"
+import type { RegisterInstituteValues } from "../types"
 import { authFieldClass, authLabelClass, autofillFixClass } from "./auth-styles"
 
 const popupClass =
@@ -37,9 +37,9 @@ const itemClass =
   "flex w-full cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground"
 
 type LocationFieldsProps = {
-  control: Control<RegisterInstituteFormValues>
-  errors: FieldErrors<RegisterInstituteFormValues>
-  setValue: UseFormSetValue<RegisterInstituteFormValues>
+  control: Control<RegisterInstituteValues>
+  errors: FieldErrors<RegisterInstituteValues>
+  setValue: UseFormSetValue<RegisterInstituteValues>
 }
 
 /**

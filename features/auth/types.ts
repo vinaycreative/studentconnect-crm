@@ -22,7 +22,6 @@ import type {
   membershipSummarySchema,
   registerInstituteResultSchema,
   forgotPasswordSchema,
-  registerInstituteFormSchema,
   registerInstituteSchema,
   resendActivationResultSchema,
   resendActivationSchema,
@@ -34,9 +33,6 @@ import type {
 export type LoginValues = z.infer<typeof loginSchema>
 export type ActivateAccountValues = z.infer<typeof activateAccountSchema>
 export type RegisterInstituteValues = z.infer<typeof registerInstituteSchema>
-export type RegisterInstituteFormValues = z.infer<
-  typeof registerInstituteFormSchema
->
 export type ResendActivationValues = z.infer<typeof resendActivationSchema>
 export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>
 export type ResetPasswordValues = z.infer<typeof resetPasswordSchema>

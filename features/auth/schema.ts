@@ -1,7 +1,6 @@
 import { z } from "zod"
 
 import { isIndianState } from "./india-locations"
-import { SUBSCRIPTION_PLAN_IDS } from "./plans"
 
 // ---------------------------------------------------------------------------
 // Password rules (docs/api/authentication.md §7)
@@ -234,22 +233,6 @@ export const registerInstituteSchema = z.object({
     .min(1, "Choose your state")
     .refine(isIndianState, { message: "Choose a state from the list" }),
 })
-
-/** Registration form = API fields + the plan picked on the pricing step. */
-export const registerInstituteFormSchema = registerInstituteSchema.extend({
-  plan: z.enum(SUBSCRIPTION_PLAN_IDS, { message: "Choose a plan" }),
-})
-
-/** Fields on the first (details) step, validated before moving on. */
-export const REGISTER_DETAILS_FIELDS = [
-  "institute_name",
-  "city",
-  "state",
-  "first_name",
-  "last_name",
-  "email",
-  "phone",
-] as const satisfies readonly (keyof z.infer<typeof registerInstituteSchema>)[]
 
 export const resendActivationSchema = z.object({
   email: emailSchema,
