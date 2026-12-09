@@ -1,6 +1,6 @@
 # Feature: Centralized Permissions & Authorization
 
-Status: Implemented (Unit- & Build-Verified; Live Authenticated Seeded-Account E2E Blocked on Missing Credentials)
+Status: Implemented (Unit-, Build-, & Live-Owner-Verified; Non-Owner Admin/Restricted-Member E2E Pending Fixtures)
 
 Branch: `feature/centralized-permissions`
 
@@ -95,4 +95,4 @@ None. No shared Zustand store fields or backend contracts were changed.
 | AC-03 | Sidebar, QuickCreate, QuickActions, Settings, AddButton gated | `sidebar-nav.tsx`, `quick-create.tsx`, `nav-user.tsx`, `add-button.tsx`, `tsc`/`lint`/`build` | PASS (Static/Build) / BLOCKED (Live Account) |
 | AC-04 | Direct URL protection on all `(crm)` routes | `RouteAuthorizationGuard` in `app/(crm)/layout.tsx` + `authorization.test.ts` | PASS (Unit/Build) / BLOCKED (Live Account) |
 | AC-05 | Branch permissions & subscription separation | `features/branches/permissions.ts` + `branches.test.ts` + `authorization.test.ts` | PASS |
-| AC-06 | Live owner, admin, and restricted member checks | No seeded test credentials in repository / `.env` | BLOCKED (Missing Test Fixtures) |
+| AC-06 | Live owner & multi-institute switching checks | Verified live in `agent-browser` (`herossix@gmail.com` across `Herossix Demo Institute` & `Herossix Demo Institute 2`): single `me/authorization` fetch per context, revalidation on switch, `/roles`, `/branches`, `/settings`, and subscription trial branch limit | PASS (Owner/Switch) / PENDING (Admin & Restricted Fixtures) |

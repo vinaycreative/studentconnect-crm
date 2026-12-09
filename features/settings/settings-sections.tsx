@@ -40,16 +40,12 @@ const sections: SettingsSection[] = [
     access: { anyPermissions: ["branches.read", "branches.manage"] },
   },
   {
-    title: "Users & roles",
-    description: "Who can sign in and what each role can do.",
+    title: "Roles & permissions",
+    description: "Create custom roles and manage module permissions.",
     icon: ShieldCheckIcon,
+    href: "/roles",
     access: {
-      anyPermissions: [
-        "roles.manage",
-        "members.read",
-        "members.manage",
-        "members.invite",
-      ],
+      anyPermissions: ["roles.manage", "members.manage"],
     },
   },
   {

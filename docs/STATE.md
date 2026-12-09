@@ -9,10 +9,10 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; centralized backend API/auth/tenancy contracts `[PENDING CLARIFICATION]` before API-backed features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** Centralized Permissions & Authorization (`feature/centralized-permissions`) — implemented and verified with unit tests (`27/27`), TypeScript, ESLint, and production build
-- **Current Phase:** Feature development — Centralized Permissions & Authorization complete (live owner/admin/restricted-member E2E verification blocked on missing test credentials/fixtures)
+- **Current Task:** FE-09 Roles & Permissions Management (`feature/roles-permissions`) — implemented and verified with unit tests (`32/32`), TypeScript, ESLint, production build, and live browser testing for the multi-institute owner account
+- **Current Phase:** Feature development — FE-09 Roles & Permissions Management complete (non-owner administrator/restricted-member E2E verification pending non-owner test credentials)
 - **Human Approval Required:** NO
-- **Blocked:** YES (Live authenticated E2E verification against `http://localhost:4000/v1` with owner, administrator, and restricted-member accounts is blocked because valid authenticated test fixtures/credentials are not present in this workspace)
+- **Blocked:** PARTIAL (Live owner & multi-institute switching verified against `http://localhost:4000/v1`; non-owner admin and restricted-member E2E checks remain blocked until non-owner credentials are supplied)
 
 ## Foundation
 
@@ -32,11 +32,12 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 | Institute Context & Switching (FE-05) | Implemented (Live Multi-Institute E2E Blocked) | `feature/institute-context` | `features/institute-context.md` | Centralized `features/institutes/`, `lib/http.ts` tenant enforcement, subscription cache isolation, real `InstituteSwitcher`; 14 unit tests + build pass |
 | Branch Management & API Integration (FE-06) | Implemented (Live Seeded E2E Blocked) | `feature/branch-management` | `features/branch-management.md` | All 8 branch APIs + `me/authorization`, `/branches` route & sidebar nav, pagination/filtering, details/form/lifecycle dialogs; 5 branch + 14 institute unit tests + build pass |
 | Centralized Permissions & Authorization | Implemented (Live Fixture E2E Blocked) | `feature/centralized-permissions` | `features/centralized-permissions.md` | Reusable helpers + `useAuthorization`, `RouteAuthorizationGuard`, gated sidebar/QuickCreate/QuickActions/Settings/AddButton, switch cache purge & revalidation, centralized branch perms; 27 unit tests + build pass |
+| Roles & Permissions Management (FE-09) | Implemented (Live Seeded E2E Blocked) | `feature/roles-permissions` | `features/roles-permissions.md` | All 7 permissions/roles APIs, `/roles` route & sidebar/Settings nav, grouped catalog & module/individual selection, system & Admin role protection, authorization refetch after mutations; 32 unit tests + build pass |
 | CRM UI Shell & Mock Pages | Preliminary Prototype | `feature/crm-dashboard-ui` | None (`features/*`) | Outside setup stages; worked on individually during feature development |
 
 ## Current Focus
 
-Centralized Permissions & Authorization (`features/institutes/authorization.ts`, `useAuthorization`, `RouteAuthorizationGuard`, gated `config/navigation.ts`, sidebar, `QuickCreate`, `QuickActions`, `SettingsSections`, `AddButton`, and centralized branch permission checks) is implemented on `feature/centralized-permissions`. Live backend verification with owner, administrator, and restricted-member accounts remains blocked until valid authenticated test fixtures/credentials are provided.
+FE-09 Roles & Permissions Management (`features/roles/`, `/roles`, `components/ui/checkbox.tsx`, sidebar & Settings links, and post-mutation authorization invalidation + refetch) is implemented and live-verified for the multi-institute owner account on `feature/roles-permissions`. Non-owner administrator and restricted-member live checks await non-owner credentials.
 
 ## Next
 

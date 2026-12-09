@@ -8,6 +8,7 @@ import {
   MapPinIcon,
   MessageSquareTextIcon,
   SettingsIcon,
+  ShieldCheckIcon,
   UserRoundIcon,
   UsersIcon,
   WalletIcon,
@@ -133,6 +134,14 @@ export const navGroups: NavGroup[] = [
             "members.manage",
             "members.invite",
           ],
+        },
+      },
+      {
+        title: "Roles & Permissions",
+        href: "/roles",
+        icon: ShieldCheckIcon,
+        access: {
+          anyPermissions: ["roles.manage", "members.manage"],
         },
       },
     ],

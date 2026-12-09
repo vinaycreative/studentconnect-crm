@@ -24,6 +24,7 @@ export const PROTECTED_CRM_PREFIXES = [
   "/classrooms",
   "/professors",
   "/staff",
+  "/roles",
   "/fees",
   "/branches",
   "/settings",

@@ -308,6 +308,7 @@ describe("Centralized Permissions & Authorization", () => {
       "/classrooms",
       "/professors",
       "/staff",
+      "/roles",
       "/settings",
     ]) {
       const item = findNavItem(href)
@@ -336,6 +337,7 @@ describe("Centralized Permissions & Authorization", () => {
       "/classrooms",
       "/professors",
       "/staff",
+      "/roles",
       "/enquiries",
       "/students",
       "/fees",

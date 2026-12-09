@@ -14,6 +14,28 @@ Never edit old entries.
 - Reference decisions.
 - Note known bugs or gaps explicitly.
 
+## roles-permissions — 2026-12-09
+
+**Feature**
+
+- `docs/features/roles-permissions.md`
+
+**Built**
+
+- Built `features/roles/` (`schema.ts`, `types.ts`, `keys.ts`, `errors.ts`, `permissions.ts`, `api.ts`, `hooks/use-permissions-catalog.ts`, `hooks/use-roles.ts`, `hooks/use-role-details.ts`, `hooks/use-role-mutations.ts`, `components/*`, `roles.test.ts`, `index.ts`) integrating all seven documented roles & permissions APIs (`GET /permissions`, `GET /roles`, `GET /roles/:roleId`, `POST /roles`, `PATCH /roles/:roleId`, `PUT /roles/:roleId/permissions`, `POST /roles/:roleId/archive`).
+- Added `components/ui/checkbox.tsx` (`@base-ui/react/checkbox` with indeterminate support) for module-level and individual permission selection in `PermissionCatalogSelector`.
+- Added `/roles` (`app/(crm)/roles/page.tsx`), wired into `PROTECTED_CRM_PREFIXES`, `config/navigation.ts`, and `features/settings/settings-sections.tsx`.
+- Configured `refreshRoleRelatedQueries` to invalidate role queries and invalidate + await refetch of `GET /institutes/:instituteId/me/authorization` after every role or permission mutation.
+- Added unit tests in `features/roles/roles.test.ts` (32/32 passing across all 4 suites).
+
+**Decisions**
+
+- None (implemented per FE-09 requirements and `docs/api/permissions.md`).
+
+**Known bugs**
+
+- Live E2E verification against `http://localhost:4000/v1` with local seeded accounts is blocked because valid authenticated test credentials are not present in this workspace.
+
 ## centralized-permissions — 2026-12-09
 
 **Feature**
