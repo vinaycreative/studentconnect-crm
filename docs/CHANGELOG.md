@@ -14,6 +14,28 @@ Never edit old entries.
 - Reference decisions.
 - Note known bugs or gaps explicitly.
 
+## employees-management — 2026-12-09
+
+**Feature**
+
+- `docs/features/employees-management.md`
+
+**Built**
+
+- Built `features/employees/` (`schema.ts`, `types.ts`, `keys.ts`, `errors.ts`, `permissions.ts`, `api.ts`, `hooks/*`, `components/*`, `employees.test.ts`, `index.ts`) integrating all eight documented employee APIs (`GET /employees`, `GET /employees/:employeeId`, `POST /employees`, `PATCH /employees/:employeeId`, `POST /employees/:employeeId/deactivate|reactivate|terminate|archive`).
+- Wired `app/(crm)/staff/page.tsx` to `EmployeeManagementView`, narrowed `/staff` navigation access in `config/navigation.ts` to `employees.read` / `employees.manage`, and added the Staff management card in `features/settings/settings-sections.tsx`.
+- Extracted reusable `MemberPersonalFields`, `MemberBranchAccessFields`, `MemberInitialRolesFields`, `MemberNotificationPreferencesFields`, and `MemberSelector` in `features/members/`, reused `MemberFormSheet` for editing linked personal details via `PATCH /members/:memberId`, and added bidirectional invalidation across employee, member, and subscription quota queries.
+- Enforced strict employment-only `PATCH` payloads, `selectedBranchId` branch filtering, per-institute `employees.limit` entitlement checks (`ENTITLEMENT_LIMIT_EXCEEDED`), independent member/CRM status display, and nullable `professor_profile` rendering.
+- Added unit tests in `features/employees/employees.test.ts` (43/43 passing across 6 feature suites).
+
+**Decisions**
+
+- None (implemented per FE-11 requirements and `docs/api/employees.md`, `docs/api/members.md`, `docs/api/permissions.md`).
+
+**Known gaps**
+
+- Live E2E verification against `http://localhost:4000/v1` with local seeded accounts is blocked because valid authenticated test credentials are not present in this workspace.
+
 ## roles-permissions — 2026-12-09
 
 **Feature**

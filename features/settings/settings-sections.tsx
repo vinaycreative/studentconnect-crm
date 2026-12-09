@@ -3,6 +3,7 @@
 import Link from "next/link"
 import {
   ArrowRightIcon,
+  BriefcaseIcon,
   Building2Icon,
   CalendarCogIcon,
   GlobeIcon,
@@ -47,6 +48,15 @@ const sections: SettingsSection[] = [
     href: "/members",
     access: {
       anyPermissions: ["members.read", "members.manage", "members.invite"],
+    },
+  },
+  {
+    title: "Staff management",
+    description: "Manage employee profiles, designations, employment types, and lifecycle status.",
+    icon: BriefcaseIcon,
+    href: "/staff",
+    access: {
+      anyPermissions: ["employees.read", "employees.manage"],
     },
   },
   {

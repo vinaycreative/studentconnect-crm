@@ -67,6 +67,9 @@ export async function refreshMemberRelatedQueries(
     queryClient.invalidateQueries({
       queryKey: memberQueryKeys.root(instituteId),
     }),
+    queryClient.invalidateQueries({
+      queryKey: instituteQueryKeys.scoped(instituteId, "employees"),
+    }),
   ]
 
   if (options?.includeInvitations) {

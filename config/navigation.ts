@@ -136,13 +136,7 @@ export const navGroups: NavGroup[] = [
         href: "/staff",
         icon: BriefcaseIcon,
         access: {
-          anyPermissions: [
-            "employees.read",
-            "employees.manage",
-            "members.read",
-            "members.manage",
-            "members.invite",
-          ],
+          anyPermissions: ["employees.read", "employees.manage"],
         },
       },
       {
