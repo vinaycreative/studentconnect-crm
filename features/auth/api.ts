@@ -77,7 +77,9 @@ export async function refreshToken(instituteId?: string | null): Promise<TokenBu
 export async function getCurrentAccount(): Promise<AuthAccount> {
   assertApiConfigured()
 
-  const { data } = await http.get("/auth/institute/me")
+  const { data } = await http.get("/auth/institute/me", {
+    instituteScoped: false,
+  })
 
   return apiDataEnvelopeSchema(meResultSchema).parse(data).data.account
 }
@@ -87,6 +89,7 @@ export async function logout(): Promise<void> {
 
   // Backend returns 204 No Content; do not parse response body as JSON.
   await http.post("/auth/institute/logout", undefined, {
+    instituteScoped: false,
     transformResponse: [(raw) => raw],
   })
 }

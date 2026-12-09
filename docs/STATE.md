@@ -9,10 +9,10 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; centralized backend API/auth/tenancy contracts `[PENDING CLARIFICATION]` before API-backed features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** Subscription Feature Layer & Sidebar Trial Banner (`feature/auth-login-activation`) — implemented and verified against `docs/api/subscriptions.md`
-- **Current Phase:** Feature development — subscription read layer & sidebar trial status complete
-- **Human Approval Required:** NO (Backend API/auth/tenancy details still needed before API-backed feature work)
-- **Blocked:** NO (for local UI/design verification); YES (for API-backed features until backend contract is specified)
+- **Current Task:** FE-05 Institute Context & Switching (`feature/institute-context`) — implemented and verified with unit tests, TypeScript, ESLint, production build, and browser smoke check
+- **Current Phase:** Feature development — centralized multi-tenant institute context complete (awaiting multi-institute test fixtures for live E2E verification)
+- **Human Approval Required:** NO
+- **Blocked:** YES (Live E2E verification of single/multi-institute switching against `http://localhost:4000/v1` is blocked because authorized local test account fixtures are not present in this workspace)
 
 ## Foundation
 
@@ -29,11 +29,12 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 | Design System (Stage 3) | Completed (UI/Build Verified) | `feature/crm-dashboard-ui` | `DESIGN.md`, `CHANGELOG.md` | `DESIGN.md` aligned (`sidebar-08`), `/` & `/design-system` built; Chrome DevTools unavailable for live click check |
 | Login & Account Activation | In Progress (API-backed auth/password flows) | `feature/auth-login-activation` | `features/auth-login-activation.md` | Auth flows integrated with `docs/api/authentication.md` & `institutes.md` |
 | Sidebar Trial Status Banner | Completed (Verified) | `feature/auth-login-activation` | `features/sidebar-trial-banner.md` | `features/subscriptions/` layer + `SidebarTrialBanner` + shared query with `TrialWelcomeModal` |
+| Institute Context & Switching (FE-05) | Implemented (Live Multi-Institute E2E Blocked) | `feature/institute-context` | `features/institute-context.md` | Centralized `features/institutes/`, `lib/http.ts` tenant enforcement, subscription cache isolation, real `InstituteSwitcher`; 14 unit tests + build pass |
 | CRM UI Shell & Mock Pages | Preliminary Prototype | `feature/crm-dashboard-ui` | None (`features/*`) | Outside setup stages; worked on individually during feature development |
 
 ## Current Focus
 
-Subscription data layer (`features/subscriptions/`) and `SidebarTrialBanner` are implemented and verified alongside `TrialWelcomeModal` using a shared account-scoped TanStack Query cache.
+Centralized multi-tenant institute context (`features/institutes/`), HTTP tenant enforcement (`lib/http.ts`), auth refresh/switch coordination (`features/auth/session.ts`), subscription cache isolation (`features/subscriptions/`), `InstituteGuard`, and real `InstituteSwitcher` are implemented on `feature/institute-context`. Live backend verification with authorized single- and multi-institute test accounts remains blocked until test credentials/fixtures are provided.
 
 ## Next
 

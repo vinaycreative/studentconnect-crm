@@ -12,8 +12,22 @@ declare module "axios" {
     skipAuth?: boolean
     /** Skip automatic single-flight token refresh on 401 responses. */
     skipAuthRefresh?: boolean
+    /**
+     * Controls multi-tenant institute context enforcement:
+     * - `true` (default for authenticated requests): requires an active,
+     *   non-transitioning institute, attaches `X-Institute-Id`, and binds
+     *   the request to the current institute epoch/AbortSignal.
+     * - `false`: opts out (used for global auth, discovery, and switch endpoints).
+     */
+    instituteScoped?: boolean
+    /** Optional explicit institute UUID expected by this request. */
+    instituteId?: string
     /** Internal retry marker to guarantee at most one replay after refresh. */
     _retry?: boolean
+    /** Internal institute epoch captured when the request was dispatched. */
+    _instituteEpoch?: number
+    /** Internal institute UUID captured when the request was dispatched. */
+    _instituteId?: string
   }
 }
 
@@ -22,10 +36,33 @@ export type HttpAuthHandlers = {
   refreshAccessToken: () => Promise<string | null>
 }
 
+export type HttpInstituteHandlers = {
+  getActiveInstituteId: () => string | null
+  isTransitioning: () => boolean
+  getInstituteEpoch: () => number
+  getRequestSignal: () => AbortSignal | undefined
+}
+
 let authHandlers: HttpAuthHandlers | null = null
+let instituteHandlers: HttpInstituteHandlers | null = null
 
 export function configureHttpAuth(handlers: HttpAuthHandlers | null): void {
   authHandlers = handlers
+}
+
+export function configureHttpInstitute(
+  handlers: HttpInstituteHandlers | null
+): void {
+  instituteHandlers = handlers
+}
+
+export function isRequestCanceledError(error: unknown): boolean {
+  return (
+    axios.isCancel(error) ||
+    (typeof DOMException !== "undefined" &&
+      error instanceof DOMException &&
+      error.name === "AbortError")
+  )
 }
 
 export class HttpError extends Error {
@@ -110,6 +147,74 @@ export function normalizeHttpError(error: unknown): HttpError {
   return new HttpError("An unexpected error occurred")
 }
 
+const INSTITUTE_ROUTE_UUID_PATTERN =
+  /\/institutes\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/|\?|$)/i
+
+function extractInstituteIdFromUrl(url?: string): string | null {
+  if (!url) {
+    return null
+  }
+  const match = INSTITUTE_ROUTE_UUID_PATTERN.exec(url)
+  return match?.[1] ?? null
+}
+
+function combineAbortSignals(
+  existing?: InternalAxiosRequestConfig["signal"],
+  instituteSignal?: AbortSignal
+): InternalAxiosRequestConfig["signal"] {
+  if (!instituteSignal) {
+    return existing
+  }
+  if (!existing) {
+    return instituteSignal
+  }
+  if (
+    typeof AbortSignal !== "undefined" &&
+    typeof AbortSignal.any === "function" &&
+    existing instanceof AbortSignal
+  ) {
+    return AbortSignal.any([existing, instituteSignal])
+  }
+
+  const controller = new AbortController()
+  const abortFrom = (source: AbortSignal) => {
+    if (!controller.signal.aborted) {
+      controller.abort(source.reason)
+    }
+  }
+
+  if (instituteSignal.aborted) {
+    abortFrom(instituteSignal)
+    return controller.signal
+  }
+  instituteSignal.addEventListener("abort", () => abortFrom(instituteSignal), {
+    once: true,
+  })
+
+  if (existing instanceof AbortSignal) {
+    if (existing.aborted) {
+      abortFrom(existing)
+      return controller.signal
+    }
+    existing.addEventListener("abort", () => abortFrom(existing), {
+      once: true,
+    })
+  }
+
+  return controller.signal
+}
+
+function isStaleInstituteContext(config?: InternalAxiosRequestConfig): boolean {
+  if (!config || config._instituteEpoch === undefined || !instituteHandlers) {
+    return false
+  }
+  return (
+    instituteHandlers.getInstituteEpoch() !== config._instituteEpoch ||
+    instituteHandlers.getActiveInstituteId() !== config._instituteId ||
+    instituteHandlers.isTransitioning()
+  )
+}
+
 function setAuthorizationHeader(
   config: InternalAxiosRequestConfig,
   token: string
@@ -120,25 +225,98 @@ function setAuthorizationHeader(
 }
 
 http.interceptors.request.use((config) => {
+  const headers = AxiosHeaders.from(config.headers)
+
   if (!config.skipAuth && authHandlers) {
-    const headers = AxiosHeaders.from(config.headers)
     if (!headers.has("Authorization")) {
       const token = authHandlers.getAccessToken()
       if (token) {
         headers.set("Authorization", `Bearer ${token}`)
-        config.headers = headers
       }
     }
   }
+
+  const handlers = instituteHandlers
+  const shouldEnforceInstitute =
+    !config.skipAuth && config.instituteScoped !== false && handlers !== null
+
+  if (!shouldEnforceInstitute || !handlers) {
+    // Prevent stale X-Institute-Id headers on auth, discovery, or switch requests.
+    headers.delete("X-Institute-Id")
+    config.headers = headers
+    return config
+  }
+
+  if (config._retry && isStaleInstituteContext(config)) {
+    return Promise.reject(
+      new axios.CanceledError("Stale retry from previous institute context discarded")
+    )
+  }
+
+  if (handlers.isTransitioning()) {
+    return Promise.reject(
+      new HttpError("Institute context is transitioning. Request blocked.", {
+        code: "INSTITUTE_CONTEXT_TRANSITIONING",
+      })
+    )
+  }
+
+  const activeInstituteId = handlers.getActiveInstituteId()
+  if (!activeInstituteId) {
+    return Promise.reject(
+      new HttpError(
+        "An active institute must be selected before loading institute data.",
+        { code: "INSTITUTE_CONTEXT_MISSING" }
+      )
+    )
+  }
+
+  const expectedInstituteId =
+    config.instituteId ?? extractInstituteIdFromUrl(config.url)
+  if (expectedInstituteId && expectedInstituteId !== activeInstituteId) {
+    return Promise.reject(
+      new HttpError("Request institute UUID does not match active institute.", {
+        code: "INSTITUTE_CONTEXT_MISMATCH",
+      })
+    )
+  }
+
+  headers.set("X-Institute-Id", activeInstituteId)
+  config.headers = headers
+  config._instituteEpoch = handlers.getInstituteEpoch()
+  config._instituteId = activeInstituteId
+  config.signal = combineAbortSignals(
+    config.signal,
+    handlers.getRequestSignal()
+  )
+
   return config
 })
 
 http.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const config = response.config as InternalAxiosRequestConfig
+    if (isStaleInstituteContext(config)) {
+      return Promise.reject(
+        new axios.CanceledError("Discarded stale response from previous institute")
+      )
+    }
+    return response
+  },
   async (error: unknown) => {
+    if (isRequestCanceledError(error)) {
+      return Promise.reject(error)
+    }
+
     if (axios.isAxiosError(error)) {
-      const config = error.config
+      const config = error.config as InternalAxiosRequestConfig | undefined
       const status = error.response?.status
+
+      if (isStaleInstituteContext(config)) {
+        return Promise.reject(
+          new axios.CanceledError("Discarded stale error from previous institute")
+        )
+      }
 
       if (
         status === 401 &&
@@ -151,6 +329,13 @@ http.interceptors.response.use(
         config._retry = true
         try {
           const freshToken = await authHandlers.refreshAccessToken()
+          if (isStaleInstituteContext(config)) {
+            return Promise.reject(
+              new axios.CanceledError(
+                "Discarded stale retry from previous institute"
+              )
+            )
+          }
           if (freshToken) {
             setAuthorizationHeader(config, freshToken)
             return http.request(config)

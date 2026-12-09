@@ -14,6 +14,28 @@ Never edit old entries.
 - Reference decisions.
 - Note known bugs or gaps explicitly.
 
+## institute-context — 2026-12-09
+
+**Feature**
+
+- `docs/features/institute-context.md`
+
+**Built**
+
+- Built centralized multi-tenant institute context in `features/institutes/` (`api.ts`, `schema.ts`, `types.ts`, `errors.ts`, `keys.ts`, `persistence.ts`, `store.ts`, `service.ts`, `hooks/use-institute.ts`, `hooks/use-institute-entitlements.ts`, `components/institute-guard.tsx`, `components/institute-scoped-content.tsx`, `institute-context.test.ts`).
+- Extended `lib/http.ts` with centralized `X-Institute-Id` injection, transition blocking (`INSTITUTE_CONTEXT_TRANSITIONING`), UUID mismatch rejection, epoch-bound `AbortSignal` cancellation, and stale response/retry discarding.
+- Coordinated `features/auth/session.ts` with institute switching, in-flight refresh serialization, `INSTITUTE_ACCESS_DENIED` scope recovery, and logout/session-clear cleanup.
+- Isolated `features/subscriptions/` query keys and query execution per active, non-transitioning `(accountId, instituteId)`.
+- Integrated `components/layout/institute-switcher.tsx` with `useInstitute()`, wired `<InstituteGuard>` and `<InstituteScopedContent>` in `app/(crm)/layout.tsx`, and removed mock `getUserInstitutes()` usage from `components/layout/app-sidebar.tsx`.
+
+**Decisions**
+
+- None (implemented per FE-05 requirements and `docs/api/institutes.md` / `docs/api/authentication.md`).
+
+**Known bugs**
+
+- Live end-to-end verification against `http://localhost:4000/v1` with single- and multi-institute test accounts is blocked pending authorized local test fixtures.
+
 ## sidebar-trial-banner — 2026-12-09
 
 **Feature**

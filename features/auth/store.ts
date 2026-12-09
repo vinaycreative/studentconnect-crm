@@ -20,6 +20,7 @@ export type AuthStoreState = {
   /** Monotonic counter used to reject stale in-flight refresh results after logout/clear. */
   authEpoch: number
   setSessionTokens: (input: SetSessionTokensInput) => void
+  setSelectedInstituteId: (instituteId: string | null) => void
   setStatus: (status: AuthStatus) => void
   clearSession: () => void
 }
@@ -43,6 +44,12 @@ export const useAuthStore = create<AuthStoreState>()((set) => ({
       session,
       selectedInstituteId:
         instituteId !== undefined ? instituteId : state.selectedInstituteId,
+      authEpoch: state.authEpoch + 1,
+    })),
+
+  setSelectedInstituteId: (selectedInstituteId) =>
+    set((state) => ({
+      selectedInstituteId,
       authEpoch: state.authEpoch + 1,
     })),
 

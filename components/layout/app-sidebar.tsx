@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/sidebar"
 import { SidebarTrialBanner } from "@/features/subscriptions"
 import { settingsNavItem } from "@/config/navigation"
-import { getCurrentUser, getUserInstitutes } from "@/lib/data/institute"
+import { getCurrentUser } from "@/lib/data/institute"
 import { getNavBadges } from "@/lib/data/sidebar"
 
 import { InstituteSwitcher } from "./institute-switcher"
@@ -21,8 +21,7 @@ import { SidebarNav } from "./sidebar-nav"
 const SettingsIcon = settingsNavItem.icon
 
 export async function AppSidebar() {
-  const [institutes, user, badges] = await Promise.all([
-    getUserInstitutes(),
+  const [user, badges] = await Promise.all([
     getCurrentUser(),
     getNavBadges(),
   ])
@@ -31,7 +30,7 @@ export async function AppSidebar() {
     <Sidebar variant="inset" collapsible="icon">
       {/* Collapsed, the logo drops 4px so it sits on the page header's centre line. */}
       <SidebarHeader className="collapsed:pt-3">
-        <InstituteSwitcher institutes={institutes} />
+        <InstituteSwitcher />
         <QuickCreate />
       </SidebarHeader>
       {/* Visible overflow when collapsed, so the bubble's open handle can poke out. */}

@@ -1,7 +1,12 @@
 "use client"
 
 import Link from "next/link"
-import { CheckIcon, ChevronsUpDownIcon, GraduationCapIcon } from "lucide-react"
+import {
+  CheckIcon,
+  ChevronsUpDownIcon,
+  GraduationCapIcon,
+  Loader2Icon,
+} from "lucide-react"
 
 import {
   DropdownMenu,
@@ -17,7 +22,11 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
-import type { Institute } from "@/lib/data/institute"
+import {
+  getInstituteInitials,
+  isSelectableInstitute,
+  useInstitute,
+} from "@/features/institutes"
 
 /** Brand tile: a light sweep and a small tilt on hover. */
 function LogoTile() {
@@ -29,18 +38,29 @@ function LogoTile() {
   )
 }
 
-// A user can belong to several institutes (product doc, section 6).
-// The list comes from their memberships once authentication is in place.
-export function InstituteSwitcher({ institutes }: { institutes: Institute[] }) {
+export function InstituteSwitcher() {
   const { isMobile, state } = useSidebar()
-  const [current] = institutes
+  const {
+    accessibleInstitutes,
+    activeInstitute,
+    instituteId,
+    isSwitching,
+    pendingInstituteId,
+    switchInstitute,
+  } = useInstitute()
+
+  const currentName = activeInstitute?.name ?? "Select institute"
 
   // Collapsed: just the logo (the arrow on the menu bubble opens the sidebar).
   if (state === "collapsed" && !isMobile) {
     return (
       <SidebarMenu>
         <SidebarMenuItem>
-          <SidebarMenuButton size="lg" tooltip={current.name} render={<Link href="/dashboard" />}>
+          <SidebarMenuButton
+            size="lg"
+            tooltip={isSwitching ? "Switching institute…" : currentName}
+            render={<Link href="/dashboard" />}
+          >
             <LogoTile />
           </SidebarMenuButton>
         </SidebarMenuItem>
@@ -54,17 +74,24 @@ export function InstituteSwitcher({ institutes }: { institutes: Institute[] }) {
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
-              <SidebarMenuButton size="lg" className="aria-expanded:bg-sidebar-accent" />
+              <SidebarMenuButton
+                size="lg"
+                className="aria-expanded:bg-sidebar-accent"
+              />
             }
           >
             <LogoTile />
             <div className="grid flex-1 text-left text-sm leading-tight">
-              <span className="truncate font-semibold">{current.name}</span>
+              <span className="truncate font-semibold">{currentName}</span>
               <span className="truncate text-xs text-muted-foreground">
-                StudentConnect CRM
+                {isSwitching ? "Switching institute…" : "StudentConnect CRM"}
               </span>
             </div>
-            <ChevronsUpDownIcon className="ml-auto text-muted-foreground transition-colors group-hover/menu-button:text-foreground" />
+            {isSwitching ? (
+              <Loader2Icon className="ml-auto animate-spin text-muted-foreground" />
+            ) : (
+              <ChevronsUpDownIcon className="ml-auto text-muted-foreground transition-colors group-hover/menu-button:text-foreground" />
+            )}
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="min-w-56 rounded-lg"
@@ -76,15 +103,42 @@ export function InstituteSwitcher({ institutes }: { institutes: Institute[] }) {
               <DropdownMenuLabel className="text-xs text-muted-foreground">
                 Institutes
               </DropdownMenuLabel>
-              {institutes.map((institute) => (
-                <DropdownMenuItem key={institute.id} className="gap-2 p-2">
-                  <div className="flex size-6 items-center justify-center rounded-md border text-[10px] font-semibold">
-                    {institute.initials}
-                  </div>
-                  {institute.name}
-                  {institute.id === current.id && <CheckIcon className="ml-auto" />}
+              {accessibleInstitutes.length === 0 ? (
+                <DropdownMenuItem disabled className="text-xs text-muted-foreground">
+                  No accessible institutes
                 </DropdownMenuItem>
-              ))}
+              ) : (
+                accessibleInstitutes.map((institute) => {
+                  const selectable = isSelectableInstitute(institute)
+                  const isActive = institute.id === instituteId
+                  const isPending =
+                    isSwitching && pendingInstituteId === institute.id
+
+                  return (
+                    <DropdownMenuItem
+                      key={institute.id}
+                      disabled={!selectable}
+                      className="gap-2 p-2"
+                      onClick={() => {
+                        if (!selectable || isActive) {
+                          return
+                        }
+                        void switchInstitute(institute.id).catch(() => {})
+                      }}
+                    >
+                      <div className="flex size-6 shrink-0 items-center justify-center rounded-md border text-[10px] font-semibold">
+                        {getInstituteInitials(institute.name)}
+                      </div>
+                      <span className="truncate">{institute.name}</span>
+                      {isPending ? (
+                        <Loader2Icon className="ml-auto size-4 shrink-0 animate-spin" />
+                      ) : isActive ? (
+                        <CheckIcon className="ml-auto size-4 shrink-0" />
+                      ) : null}
+                    </DropdownMenuItem>
+                  )
+                })
+              )}
             </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>

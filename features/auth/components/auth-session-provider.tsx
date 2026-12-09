@@ -4,6 +4,8 @@ import { useEffect, type ReactNode } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { toast } from "sonner"
 
+import { ensureInstituteLifecycleWired } from "@/features/institutes/service"
+
 import { AUTH_ROUTES } from "../constants"
 import { getSessionExpiredMessage } from "../errors"
 import {
@@ -28,6 +30,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname()
 
   useEffect(() => {
+    ensureInstituteLifecycleWired()
     ensureAuthChannel()
     void bootstrapSession()
   }, [])

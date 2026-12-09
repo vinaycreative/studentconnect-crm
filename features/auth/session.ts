@@ -59,6 +59,8 @@ type BroadcastTokenSnapshot = {
 }
 
 export type SessionExpiredListener = (reason: "logout" | "expired", code?: string) => void
+export type SessionClearListener = (reason: "logout" | "expired") => void
+export type InstituteScopeDeniedListener = (deniedInstituteId: string) => void
 
 const tabId =
   typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
@@ -72,6 +74,8 @@ let inFlightBootstrapPromise: Promise<boolean> | null = null
 let recentBroadcastToken: BroadcastTokenSnapshot | null = null
 let isLoggingOut = false
 const sessionListeners = new Set<SessionExpiredListener>()
+const sessionClearListeners = new Set<SessionClearListener>()
+const instituteScopeDeniedListeners = new Set<InstituteScopeDeniedListener>()
 
 function setAuthHintCookie(): void {
   if (typeof document === "undefined") {
@@ -147,6 +151,9 @@ function finalizeLocalSessionClear(
   clearAuthHintCookie()
   recentBroadcastToken = null
   useAuthStore.getState().clearSession()
+  for (const listener of sessionClearListeners) {
+    listener(reason)
+  }
   getQueryClient().clear()
 
   if (notifyListeners) {
@@ -322,6 +329,15 @@ export async function refreshAccessToken(options?: {
           code,
           issuedAt: Date.now(),
         })
+      } else if (
+        error instanceof HttpError &&
+        error.code === "INSTITUTE_ACCESS_DENIED" &&
+        instituteId
+      ) {
+        useAuthStore.getState().setSelectedInstituteId(null)
+        for (const listener of instituteScopeDeniedListeners) {
+          listener(instituteId)
+        }
       }
 
       throw error
@@ -400,6 +416,9 @@ export async function bootstrapSession(): Promise<boolean> {
 function establishAuthenticatedSession(result: LoginResult): void {
   const wasAuthenticated = useAuthStore.getState().status === "authenticated"
   if (wasAuthenticated) {
+    for (const listener of sessionClearListeners) {
+      listener("logout")
+    }
     getQueryClient().clear()
   }
 
@@ -506,6 +525,61 @@ export function subscribeSessionEvents(
   sessionListeners.add(listener)
   return () => {
     sessionListeners.delete(listener)
+  }
+}
+
+export function subscribeSessionClear(
+  listener: SessionClearListener
+): () => void {
+  sessionClearListeners.add(listener)
+  return () => {
+    sessionClearListeners.delete(listener)
+  }
+}
+
+export function subscribeInstituteScopeDenied(
+  listener: InstituteScopeDeniedListener
+): () => void {
+  instituteScopeDeniedListeners.add(listener)
+  return () => {
+    instituteScopeDeniedListeners.delete(listener)
+  }
+}
+
+export function applyInstituteSwitchSession(input: {
+  accessToken: string
+  expiresIn: number
+  instituteId: string
+}): void {
+  const current = useAuthStore.getState()
+  if (!current.session || current.status !== "authenticated" || isLoggingOut) {
+    return
+  }
+
+  recentBroadcastToken = null
+  current.setSessionTokens({
+    accessToken: input.accessToken,
+    expiresIn: input.expiresIn,
+    session: current.session,
+    instituteId: input.instituteId,
+  })
+  setAuthHintCookie()
+  scheduleProactiveRefresh(input.expiresIn)
+}
+
+export function clearSelectedInstituteScope(): void {
+  recentBroadcastToken = null
+  useAuthStore.getState().setSelectedInstituteId(null)
+}
+
+export async function waitForInFlightRefresh(): Promise<void> {
+  if (!inFlightRefreshPromise) {
+    return
+  }
+  try {
+    await inFlightRefreshPromise
+  } catch {
+    // Callers inspect store / proceed with fresh auth state.
   }
 }
 
