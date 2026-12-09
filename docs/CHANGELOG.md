@@ -14,6 +14,28 @@ Never edit old entries.
 - Reference decisions.
 - Note known bugs or gaps explicitly.
 
+## professors-management — 2026-12-10
+
+**Feature**
+
+- `docs/features/professors-management.md`
+
+**Built**
+
+- Built `features/professors/` (`schema.ts`, `types.ts`, `keys.ts`, `errors.ts`, `permissions.ts`, `api.ts`, `hooks/*`, `components/*`, `professors.test.ts`, `index.ts`) integrating all seven documented professor APIs (`GET /professors`, `GET /professors/:professorId`, `POST /professors`, `PATCH /professors/:professorId`, `POST /professors/:professorId/deactivate|reactivate|archive`).
+- Wired `app/(crm)/professors/page.tsx` to `ProfessorManagementView`, narrowed `/professors` navigation access in `config/navigation.ts` to `professors.read` / `professors.manage`, and removed unused `features/professors/professor-columns.tsx`.
+- Reused `MemberSelector`, `MemberPersonalFields`, `MemberBranchAccessFields`, `MemberInitialRolesFields`, `MemberNotificationPreferencesFields`, and `MemberFormSheet` (`PATCH /members/:memberId` for personal details), exported reusable employee status/formatting helpers from `features/employees/index.ts`, and added bidirectional query invalidation across professor, employee, and member mutations.
+- Enforced strict professor-only `PATCH` payloads (`qualifications`, `teaching_experience_months` as JSON integer `0–1200` with `0` preserved, `bio`), `selectedBranchId` branch filtering, `is_employee` / `min_experience_months` filters, independent professor/employee/member/CRM status display, and nullable `employee_profile` rendering.
+- Added unit tests in `features/professors/professors.test.ts` (48/48 passing across 7 feature suites).
+
+**Decisions**
+
+- None (implemented per FE-12 requirements and `docs/api/professors.md`, `docs/api/members.md`, `docs/api/employees.md`, `docs/api/permissions.md`).
+
+**Known gaps**
+
+- Live owner E2E verification passed in `agent-browser` across both seeded institutes (`Herossix Demo Institute` and `Herossix Demo Institute 2`) with 0 console/page errors; non-owner (`professors.read`-only / selected-branch `BRANCH_ACCESS_DENIED`) live fixtures and live `ENTITLEMENT_LIMIT_EXCEEDED` triggering (not enforced for external professors on the active 14-day trial) remain verified via unit tests.
+
 ## employees-management — 2026-12-09
 
 **Feature**

@@ -6,6 +6,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query"
 
+import { instituteQueryKeys } from "@/features/institutes/keys"
 import { useInstituteStore } from "@/features/institutes/store"
 import { memberQueryKeys } from "@/features/members/keys"
 import { subscriptionQueryKeys } from "@/features/subscriptions"
@@ -73,6 +74,12 @@ export async function refreshEmployeeRelatedQueries(
       }),
     )
   }
+
+  invalidations.push(
+    queryClient.invalidateQueries({
+      queryKey: instituteQueryKeys.scoped(instituteId, "professors"),
+    }),
+  )
 
   await Promise.all(invalidations)
 }

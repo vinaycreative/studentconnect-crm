@@ -1,5 +1,12 @@
 export { EmployeeManagementView } from "./components/employee-management-view"
 export {
+  EmployeeStatusBadge,
+  EmploymentTypeBadge,
+  formatEmployeeDate,
+  formatEmploymentType,
+  formatTeachingExperience,
+} from "./components/employee-status-badge"
+export {
   archiveEmployee,
   createEmployee,
   deactivateEmployee,
