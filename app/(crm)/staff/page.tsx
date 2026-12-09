@@ -13,6 +13,8 @@ import { staffColumns } from "@/features/staff/staff-columns"
 import { getStaff } from "@/lib/data/staff"
 
 export const metadata = { title: "Staff Management" }
+// Rendered client-side inside AuthGuard/InstituteGuard, so SSR drops this segment during instant validation.
+export const instant = false
 
 export default async function StaffPage() {
   const staff = await getStaff()

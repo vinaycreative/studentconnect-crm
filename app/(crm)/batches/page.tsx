@@ -14,6 +14,8 @@ import { batchColumns } from "@/features/batches/batch-columns"
 import { getBatches, type BatchStatus } from "@/lib/data/batches"
 
 export const metadata = { title: "Batches" }
+// Rendered client-side inside AuthGuard/InstituteGuard, so SSR drops this segment during instant validation.
+export const instant = false
 
 export default async function BatchesPage() {
   const batches = await getBatches()

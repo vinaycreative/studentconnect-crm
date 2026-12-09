@@ -6,6 +6,8 @@ import { sessionColumns } from "@/features/sessions/session-columns"
 import { getSessions } from "@/lib/data/sessions"
 
 export const metadata = { title: "Sessions" }
+// Rendered client-side inside AuthGuard/InstituteGuard, so SSR drops this segment during instant validation.
+export const instant = false
 
 export default async function SessionsPage() {
   const sessions = await getSessions()

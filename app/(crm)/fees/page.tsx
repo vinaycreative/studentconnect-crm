@@ -14,6 +14,8 @@ import { getFeeSummary, getPayments } from "@/lib/data/payments"
 import { formatCurrency } from "@/lib/format"
 
 export const metadata = { title: "Fees & Finance" }
+// Rendered client-side inside AuthGuard/InstituteGuard, so SSR drops this segment during instant validation.
+export const instant = false
 
 export default async function FeesPage() {
   const [summary, payments] = await Promise.all([getFeeSummary(), getPayments()])

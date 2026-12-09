@@ -13,6 +13,8 @@ import { courseColumns } from "@/features/courses/course-columns"
 import { getCourses } from "@/lib/data/courses"
 
 export const metadata = { title: "Courses & Subjects" }
+// Rendered client-side inside AuthGuard/InstituteGuard, so SSR drops this segment during instant validation.
+export const instant = false
 
 export default async function CoursesPage() {
   const courses = await getCourses()

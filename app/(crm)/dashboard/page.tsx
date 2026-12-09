@@ -19,6 +19,8 @@ import { getStudents } from "@/lib/data/students"
 import { formatCurrency } from "@/lib/format"
 
 export const metadata = { title: "Dashboard" }
+// Rendered client-side inside AuthGuard/InstituteGuard, so SSR drops this segment during instant validation.
+export const instant = false
 
 export default async function DashboardPage() {
   const [students, batches, enquiries, fees, trends] = await Promise.all([

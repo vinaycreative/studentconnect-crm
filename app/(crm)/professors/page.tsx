@@ -13,6 +13,8 @@ import { professorColumns } from "@/features/professors/professor-columns"
 import { getProfessors } from "@/lib/data/professors"
 
 export const metadata = { title: "Professors" }
+// Rendered client-side inside AuthGuard/InstituteGuard, so SSR drops this segment during instant validation.
+export const instant = false
 
 export default async function ProfessorsPage() {
   const professors = await getProfessors()

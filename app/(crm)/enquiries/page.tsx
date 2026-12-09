@@ -14,6 +14,8 @@ import { enquiryColumns } from "@/features/enquiries/enquiry-columns"
 import { getEnquiries, type EnquiryStatus } from "@/lib/data/enquiries"
 
 export const metadata = { title: "Enquiries" }
+// Rendered client-side inside AuthGuard/InstituteGuard, so SSR drops this segment during instant validation.
+export const instant = false
 
 export default async function EnquiriesPage() {
   const enquiries = await getEnquiries()

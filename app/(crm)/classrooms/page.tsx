@@ -13,6 +13,8 @@ import { classroomColumns } from "@/features/classrooms/classroom-columns"
 import { getClassrooms } from "@/lib/data/classrooms"
 
 export const metadata = { title: "Classrooms" }
+// Rendered client-side inside AuthGuard/InstituteGuard, so SSR drops this segment during instant validation.
+export const instant = false
 
 export default async function ClassroomsPage() {
   const classrooms = await getClassrooms()
