@@ -25,7 +25,7 @@ export default async function ProfessorsPage() {
       <PageHeader
         title="Professors"
         description="Teaching staff, their subjects and assigned batches."
-        actions={<AddButton label="Add professor" />}
+        actions={<AddButton label="Add professor" permission="professors.manage" />}
       />
       <StatGrid
         stats={[

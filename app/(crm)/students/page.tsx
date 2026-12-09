@@ -26,7 +26,7 @@ export default async function StudentsPage() {
       <PageHeader
         title="Students"
         description="Admissions, enrolments and student records."
-        actions={<AddButton label="Add student" />}
+        actions={<AddButton label="Add student" ownerOnly />}
       />
       <StatGrid
         stats={[

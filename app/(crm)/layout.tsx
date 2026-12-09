@@ -2,7 +2,11 @@ import { AppHeader } from "@/components/layout/app-header"
 import { AppSidebar } from "@/components/layout/app-sidebar"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { AuthGuard } from "@/features/auth"
-import { InstituteGuard, InstituteScopedContent } from "@/features/institutes"
+import {
+  InstituteGuard,
+  InstituteScopedContent,
+  RouteAuthorizationGuard,
+} from "@/features/institutes"
 
 // Shared shell for every CRM page: sidebar, header and the page content.
 // The shell is exactly one screen tall; only <main> scrolls, so the
@@ -19,7 +23,9 @@ export default function CrmLayout({ children }: LayoutProps<"/">) {
               line reaches back to the logo and the content steps right. */}
           <SidebarInset className="relative min-h-0 overflow-clip">
             <AppHeader />
-            <InstituteScopedContent>{children}</InstituteScopedContent>
+            <InstituteScopedContent>
+              <RouteAuthorizationGuard>{children}</RouteAuthorizationGuard>
+            </InstituteScopedContent>
           </SidebarInset>
         </SidebarProvider>
       </InstituteGuard>

@@ -27,7 +27,7 @@ export default async function BatchesPage() {
       <PageHeader
         title="Batches"
         description="Groups of students studying a course together."
-        actions={<AddButton label="Create batch" />}
+        actions={<AddButton label="Create batch" permission="academic.batches.manage" />}
       />
       <StatGrid
         stats={[

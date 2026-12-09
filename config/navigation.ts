@@ -14,10 +14,13 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
+import type { AccessRequirement } from "@/features/institutes/authorization"
+
 export type NavItem = {
   title: string
   href: string
   icon: LucideIcon
+  access?: AccessRequirement
 }
 
 export type NavGroup = {
@@ -25,32 +28,113 @@ export type NavGroup = {
   items: NavItem[]
 }
 
-// Single source of truth for the sidebar and the header breadcrumb.
+// Single source of truth for the sidebar, header breadcrumb, and route authorization.
 export const navGroups: NavGroup[] = [
   {
     label: "Main menu",
     items: [
       { title: "Dashboard", href: "/dashboard", icon: LayoutDashboardIcon },
-      { title: "Enquiries", href: "/enquiries", icon: MessageSquareTextIcon },
-      { title: "Students", href: "/students", icon: GraduationCapIcon },
-      { title: "Fees & Finance", href: "/fees", icon: WalletIcon },
-      { title: "Branches", href: "/branches", icon: MapPinIcon },
+      {
+        title: "Enquiries",
+        href: "/enquiries",
+        icon: MessageSquareTextIcon,
+        access: { ownerOnly: true },
+      },
+      {
+        title: "Students",
+        href: "/students",
+        icon: GraduationCapIcon,
+        access: { ownerOnly: true },
+      },
+      {
+        title: "Fees & Finance",
+        href: "/fees",
+        icon: WalletIcon,
+        access: { ownerOnly: true },
+      },
+      {
+        title: "Branches",
+        href: "/branches",
+        icon: MapPinIcon,
+        access: { anyPermissions: ["branches.read", "branches.manage"] },
+      },
     ],
   },
   {
     label: "Academics",
     items: [
-      { title: "Courses & Subjects", href: "/courses", icon: BookOpenIcon },
-      { title: "Batches", href: "/batches", icon: UsersIcon },
-      { title: "Sessions", href: "/sessions", icon: CalendarRangeIcon },
-      { title: "Classrooms", href: "/classrooms", icon: DoorOpenIcon },
+      {
+        title: "Courses & Subjects",
+        href: "/courses",
+        icon: BookOpenIcon,
+        access: {
+          anyPermissions: [
+            "academic.courses.read",
+            "academic.courses.manage",
+            "academic.subjects.read",
+            "academic.subjects.manage",
+          ],
+        },
+      },
+      {
+        title: "Batches",
+        href: "/batches",
+        icon: UsersIcon,
+        access: {
+          anyPermissions: ["academic.batches.read", "academic.batches.manage"],
+        },
+      },
+      {
+        title: "Sessions",
+        href: "/sessions",
+        icon: CalendarRangeIcon,
+        access: {
+          anyPermissions: ["academic.sessions.read", "academic.sessions.manage"],
+        },
+      },
+      {
+        title: "Classrooms",
+        href: "/classrooms",
+        icon: DoorOpenIcon,
+        access: {
+          anyPermissions: [
+            "academic.classrooms.read",
+            "academic.classrooms.manage",
+          ],
+        },
+      },
     ],
   },
   {
     label: "People",
     items: [
-      { title: "Professors", href: "/professors", icon: UserRoundIcon },
-      { title: "Staff Management", href: "/staff", icon: BriefcaseIcon },
+      {
+        title: "Professors",
+        href: "/professors",
+        icon: UserRoundIcon,
+        access: {
+          anyPermissions: [
+            "professors.read",
+            "professors.manage",
+            "academic.professor_assignments.read",
+            "academic.professor_assignments.manage",
+          ],
+        },
+      },
+      {
+        title: "Staff Management",
+        href: "/staff",
+        icon: BriefcaseIcon,
+        access: {
+          anyPermissions: [
+            "employees.read",
+            "employees.manage",
+            "members.read",
+            "members.manage",
+            "members.invite",
+          ],
+        },
+      },
     ],
   },
 ]
@@ -59,6 +143,22 @@ export const settingsNavItem: NavItem = {
   title: "Settings",
   href: "/settings",
   icon: SettingsIcon,
+  access: {
+    anyPermissions: [
+      "branches.read",
+      "branches.manage",
+      "roles.manage",
+      "members.read",
+      "members.manage",
+      "members.invite",
+      "employees.read",
+      "employees.manage",
+      "academic.sessions.read",
+      "academic.sessions.manage",
+      "academic.courses.read",
+      "academic.courses.manage",
+    ],
+  },
 }
 
 export function isNavItemActive(pathname: string, href: string): boolean {

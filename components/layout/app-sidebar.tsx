@@ -2,23 +2,17 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
   SidebarHeader,
-  SidebarMenu,
   SidebarRail,
 } from "@/components/ui/sidebar"
 import { SidebarTrialBanner } from "@/features/subscriptions"
-import { settingsNavItem } from "@/config/navigation"
 import { getCurrentUser } from "@/lib/data/institute"
 import { getNavBadges } from "@/lib/data/sidebar"
 
 import { InstituteSwitcher } from "./institute-switcher"
-import { NavLink } from "./nav-link"
 import { NavUser } from "./nav-user"
 import { QuickCreate } from "./quick-create"
-import { SidebarNav } from "./sidebar-nav"
-
-const SettingsIcon = settingsNavItem.icon
+import { SidebarNav, SidebarSettingsGroup } from "./sidebar-nav"
 
 export async function AppSidebar() {
   const [user, badges] = await Promise.all([
@@ -37,17 +31,7 @@ export async function AppSidebar() {
       <SidebarContent className="collapsed:overflow-visible!">
         <SidebarNav badges={badges} />
         {/* Collapsed, Settings moves into the menu bubble (see SidebarNav). */}
-        <SidebarGroup className="mt-auto collapsed:hidden">
-          <SidebarMenu>
-            <NavLink
-              href={settingsNavItem.href}
-              title={settingsNavItem.title}
-              icon={
-                <SettingsIcon className="duration-500! group-hover/menu-button:rotate-90" />
-              }
-            />
-          </SidebarMenu>
-        </SidebarGroup>
+        <SidebarSettingsGroup />
       </SidebarContent>
       <SidebarFooter>
         <SidebarTrialBanner />

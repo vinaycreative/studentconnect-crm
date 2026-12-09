@@ -17,7 +17,7 @@ export default async function SessionsPage() {
       <PageHeader
         title="Sessions"
         description="Academic years that batches, fees and results belong to."
-        actions={<AddButton label="Add session" />}
+        actions={<AddButton label="Add session" permission="academic.sessions.manage" />}
       />
       <SectionCard title="Academic sessions">
         <DataTable columns={sessionColumns} rows={sessions} getRowKey={(s) => s.id} />

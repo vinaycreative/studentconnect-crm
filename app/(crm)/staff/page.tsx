@@ -26,7 +26,7 @@ export default async function StaffPage() {
       <PageHeader
         title="Staff Management"
         description="Employees, their roles and what they can access."
-        actions={<AddButton label="Add employee" />}
+        actions={<AddButton label="Add employee" permission="employees.manage" />}
       />
       <StatGrid
         stats={[

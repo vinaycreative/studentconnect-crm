@@ -64,6 +64,8 @@ export function useSelfAuthorization() {
       return getSelfAuthorization(activeInstituteId, { signal })
     },
     enabled: isAuthenticated && Boolean(accountId) && isInstituteReady,
+    staleTime: Infinity,
+    refetchOnReconnect: false,
     retry: shouldRetryAuthorizationQuery,
   })
 
@@ -72,7 +74,9 @@ export function useSelfAuthorization() {
     if (!data || !activeInstituteId || data.institute_id !== activeInstituteId) {
       return
     }
-    setPermissions(data.effective_permissions)
+    if (useInstituteStore.getState().permissions !== data.effective_permissions) {
+      setPermissions(data.effective_permissions)
+    }
   }, [activeInstituteId, query.data, setPermissions])
 
   return query

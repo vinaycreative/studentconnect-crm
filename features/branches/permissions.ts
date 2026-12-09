@@ -1,3 +1,10 @@
+import {
+  hasAllBranchAccess,
+  hasAnyPermission,
+  hasBranchAccess,
+  hasPermission,
+  isOwner as isInstituteOwner,
+} from "@/features/institutes/authorization"
 import type {
   InstituteWithMembership,
   SelfAuthorizationResult,
@@ -35,50 +42,26 @@ export type BranchCapabilities = {
 export function hasBranchReadPermission(
   auth: SelfAuthorizationResult | null | undefined
 ): boolean {
-  if (!auth) {
-    return false
-  }
-  if (auth.is_owner) {
-    return true
-  }
-  return (
-    auth.effective_permissions.includes("branches.read") ||
-    auth.effective_permissions.includes("branches.manage")
-  )
+  return hasAnyPermission(auth, ["branches.read", "branches.manage"])
 }
 
 export function hasBranchManagePermission(
   auth: SelfAuthorizationResult | null | undefined
 ): boolean {
-  if (!auth) {
-    return false
-  }
-  if (auth.is_owner) {
-    return true
-  }
-  return auth.effective_permissions.includes("branches.manage")
+  return hasPermission(auth, "branches.manage")
 }
 
 export function hasAllBranchScope(
   auth: SelfAuthorizationResult | null | undefined
 ): boolean {
-  if (!auth) {
-    return false
-  }
-  return auth.is_owner || auth.branch_access.is_all_branches
+  return hasAllBranchAccess(auth)
 }
 
 export function isBranchWithinAuthorScope(
   auth: SelfAuthorizationResult | null | undefined,
   branchId: string
 ): boolean {
-  if (!auth) {
-    return false
-  }
-  if (hasAllBranchScope(auth)) {
-    return true
-  }
-  return auth.branch_access.branch_ids.includes(branchId)
+  return hasBranchAccess(auth, branchId)
 }
 
 export function resolveBranchMutationEligibility(options: {
@@ -89,7 +72,7 @@ export function resolveBranchMutationEligibility(options: {
 }): BranchCapabilities {
   const { auth, institute, branchEntitlement, branchUsageMetric } = options
 
-  const isOwner = Boolean(auth?.is_owner)
+  const isOwner = isInstituteOwner(auth)
   const canRead = hasBranchReadPermission(auth)
   const canManage = hasBranchManagePermission(auth)
   const allBranches = hasAllBranchScope(auth)

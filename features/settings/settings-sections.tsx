@@ -1,3 +1,5 @@
+"use client"
+
 import Link from "next/link"
 import {
   ArrowRightIcon,
@@ -5,37 +7,114 @@ import {
   CalendarCogIcon,
   GlobeIcon,
   MapPinIcon,
+  ShieldAlertIcon,
   ShieldCheckIcon,
   type LucideIcon,
 } from "lucide-react"
 
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
+import { useAuthorization, type AccessRequirement } from "@/features/institutes"
 
 type SettingsSection = {
   title: string
   description: string
   icon: LucideIcon
   href?: string
+  access: AccessRequirement
 }
 
 // Settings areas from the product doc (modules 1–3, 24 and "Settings → Domains").
 const sections: SettingsSection[] = [
-  { title: "Institute profile", description: "Name, logo, contact details and branding.", icon: Building2Icon },
+  {
+    title: "Institute profile",
+    description: "Name, logo, contact details and branding.",
+    icon: Building2Icon,
+    access: { ownerOnly: true },
+  },
   {
     title: "Branches",
     description: "Add and manage your institute's branches.",
     icon: MapPinIcon,
     href: "/branches",
+    access: { anyPermissions: ["branches.read", "branches.manage"] },
   },
-  { title: "Users & roles", description: "Who can sign in and what each role can do.", icon: ShieldCheckIcon },
-  { title: "Academic settings", description: "Sessions, grading and attendance rules.", icon: CalendarCogIcon },
-  { title: "Domains", description: "Connect your own domains to the CRM, website and student portal.", icon: GlobeIcon },
+  {
+    title: "Users & roles",
+    description: "Who can sign in and what each role can do.",
+    icon: ShieldCheckIcon,
+    access: {
+      anyPermissions: [
+        "roles.manage",
+        "members.read",
+        "members.manage",
+        "members.invite",
+      ],
+    },
+  },
+  {
+    title: "Academic settings",
+    description: "Sessions, grading and attendance rules.",
+    icon: CalendarCogIcon,
+    access: {
+      anyPermissions: [
+        "academic.sessions.read",
+        "academic.sessions.manage",
+        "academic.courses.read",
+        "academic.courses.manage",
+      ],
+    },
+  },
+  {
+    title: "Domains",
+    description: "Connect your own domains to the CRM, website and student portal.",
+    icon: GlobeIcon,
+    access: { ownerOnly: true },
+  },
 ]
 
 export function SettingsSections() {
+  const { isLoading, isReady, canAccess } = useAuthorization()
+
+  if (isLoading || !isReady) {
+    return (
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 3 }).map((_, index) => (
+          <Card key={index}>
+            <CardHeader className="space-y-2">
+              <Skeleton className="size-5 rounded-md" />
+              <Skeleton className="h-5 w-32" />
+              <Skeleton className="h-4 w-56" />
+            </CardHeader>
+          </Card>
+        ))}
+      </div>
+    )
+  }
+
+  const permittedSections = sections.filter((section) =>
+    canAccess(section.access)
+  )
+
+  if (permittedSections.length === 0) {
+    return (
+      <Card>
+        <CardContent className="flex flex-col items-center justify-center gap-2 py-10 text-center">
+          <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+            <ShieldAlertIcon className="size-5" />
+          </div>
+          <p className="text-sm font-medium">No settings sections available</p>
+          <p className="text-xs text-muted-foreground">
+            Your current role does not have access to any settings areas.
+          </p>
+        </CardContent>
+      </Card>
+    )
+  }
+
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      {sections.map(({ title, description, icon: Icon, href }) => {
+      {permittedSections.map(({ title, description, icon: Icon, href }) => {
         const card = (
           <Card
             className={

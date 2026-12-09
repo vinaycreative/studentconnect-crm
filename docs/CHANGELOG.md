@@ -14,6 +14,28 @@ Never edit old entries.
 - Reference decisions.
 - Note known bugs or gaps explicitly.
 
+## centralized-permissions — 2026-12-09
+
+**Feature**
+
+- `docs/features/centralized-permissions.md`
+
+**Built**
+
+- Extended `features/institutes/` with pure and hook-bound authorization utilities (`authorization.ts`, `hooks/use-authorization.ts`: `hasPermission`, `hasAnyPermission`, `hasAllPermissions`, `isOwner`, `hasAllBranchAccess`, `hasBranchAccess`, `canAccess`), single-fetch caching (`staleTime: Infinity` in `hooks/use-self-authorization.ts`), and switch-time target-authorization cache clearing in `service.ts`.
+- Added `RouteAuthorizationGuard` (`features/institutes/components/route-authorization-guard.tsx`) inside `app/(crm)/layout.tsx` to protect direct URL access and institute switches, denying protected routes by default while authorization is loading or errored.
+- Added declarative `access` requirements in `config/navigation.ts` and applied them across `SidebarNav`, `AppSidebar` (`SidebarSettingsGroup`), `QuickCreate`, `NavUser`, `AddButton` (across all 9 module pages), `QuickActions`, and `SettingsSections`.
+- Refactored `features/branches/permissions.ts` to reuse centralized authorization helpers while keeping permission checks, branch scope, and subscription entitlements independent.
+- Added unit tests in `features/institutes/authorization.test.ts` (27/27 passing across authorization, institute context, and branch management suites).
+
+**Decisions**
+
+- Restricted pending prototype modules without documented backend permission keys (`/enquiries`, `/students`, `/fees`) to `isOwner()` until backend permission keys are documented.
+
+**Known bugs**
+
+- Live E2E verification with owner, administrator, and restricted-member accounts is blocked because valid authenticated test fixtures/credentials are not present in this workspace.
+
 ## branch-management — 2026-12-09
 
 **Feature**

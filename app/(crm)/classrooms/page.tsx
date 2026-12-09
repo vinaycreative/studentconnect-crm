@@ -26,7 +26,7 @@ export default async function ClassroomsPage() {
       <PageHeader
         title="Classrooms"
         description="Rooms and halls across your branches."
-        actions={<AddButton label="Add classroom" />}
+        actions={<AddButton label="Add classroom" permission="academic.classrooms.manage" />}
       />
       <StatGrid
         stats={[

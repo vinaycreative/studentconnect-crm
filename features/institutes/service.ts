@@ -26,6 +26,7 @@ import {
   readLastSelectedInstituteId,
   saveLastSelectedInstituteId,
 } from "./persistence"
+import { instituteQueryKeys } from "./keys"
 import { useInstituteStore, type InstituteStoreState } from "./store"
 import type {
   InstituteWithMembership,
@@ -252,6 +253,14 @@ export function createInstituteCoordinator(deps: InstituteCoordinatorDeps) {
 
       runStateResetters()
       purgeOtherInstituteCaches(result.institute_id)
+      // Revalidate authorization for the newly active institute context.
+      deps.getQueryClient().removeQueries({
+        queryKey: instituteQueryKeys.scoped(
+          result.institute_id,
+          "me",
+          "authorization"
+        ),
+      })
 
       deps.getStore().commitSwitch({
         accountId,

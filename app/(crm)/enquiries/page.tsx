@@ -27,7 +27,7 @@ export default async function EnquiriesPage() {
       <PageHeader
         title="Enquiries"
         description="Track prospective students from first contact to admission."
-        actions={<AddButton label="Add enquiry" />}
+        actions={<AddButton label="Add enquiry" ownerOnly />}
       />
       <StatGrid
         stats={[

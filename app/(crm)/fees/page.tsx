@@ -25,7 +25,7 @@ export default async function FeesPage() {
       <PageHeader
         title="Fees & Finance"
         description="Fee collection, outstanding balances and receipts."
-        actions={<AddButton label="Record payment" />}
+        actions={<AddButton label="Record payment" ownerOnly />}
       />
       <StatGrid
         stats={[

@@ -9,10 +9,10 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; centralized backend API/auth/tenancy contracts `[PENDING CLARIFICATION]` before API-backed features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** FE-06 Branch Management & API Integration (`feature/branch-management`) — implemented and verified with unit tests (`19/19`), TypeScript, ESLint, production build, and route smoke check
-- **Current Phase:** Feature development — Branch Management module complete (awaiting local seeded credentials and Chrome remote debugging for live authenticated E2E verification)
+- **Current Task:** Centralized Permissions & Authorization (`feature/centralized-permissions`) — implemented and verified with unit tests (`27/27`), TypeScript, ESLint, and production build
+- **Current Phase:** Feature development — Centralized Permissions & Authorization complete (live owner/admin/restricted-member E2E verification blocked on missing test credentials/fixtures)
 - **Human Approval Required:** NO
-- **Blocked:** YES (Live authenticated E2E verification against `http://localhost:4000/v1` with seeded accounts is blocked because local test credentials are not present in this workspace and Chrome `DevToolsActivePort` is unavailable)
+- **Blocked:** YES (Live authenticated E2E verification against `http://localhost:4000/v1` with owner, administrator, and restricted-member accounts is blocked because valid authenticated test fixtures/credentials are not present in this workspace)
 
 ## Foundation
 
@@ -31,11 +31,12 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 | Sidebar Trial Status Banner | Completed (Verified) | `feature/auth-login-activation` | `features/sidebar-trial-banner.md` | `features/subscriptions/` layer + `SidebarTrialBanner` + shared query with `TrialWelcomeModal` |
 | Institute Context & Switching (FE-05) | Implemented (Live Multi-Institute E2E Blocked) | `feature/institute-context` | `features/institute-context.md` | Centralized `features/institutes/`, `lib/http.ts` tenant enforcement, subscription cache isolation, real `InstituteSwitcher`; 14 unit tests + build pass |
 | Branch Management & API Integration (FE-06) | Implemented (Live Seeded E2E Blocked) | `feature/branch-management` | `features/branch-management.md` | All 8 branch APIs + `me/authorization`, `/branches` route & sidebar nav, pagination/filtering, details/form/lifecycle dialogs; 5 branch + 14 institute unit tests + build pass |
+| Centralized Permissions & Authorization | Implemented (Live Fixture E2E Blocked) | `feature/centralized-permissions` | `features/centralized-permissions.md` | Reusable helpers + `useAuthorization`, `RouteAuthorizationGuard`, gated sidebar/QuickCreate/QuickActions/Settings/AddButton, switch cache purge & revalidation, centralized branch perms; 27 unit tests + build pass |
 | CRM UI Shell & Mock Pages | Preliminary Prototype | `feature/crm-dashboard-ui` | None (`features/*`) | Outside setup stages; worked on individually during feature development |
 
 ## Current Focus
 
-Branch Management (`features/branches/`), self-authorization (`GET /institutes/:instituteId/me/authorization` in `features/institutes/`), and `/branches` (plus sidebar navigation) are implemented on `feature/branch-management`. Live backend verification with seeded single/multi-institute and restricted member accounts remains blocked until local credentials and Chrome remote debugging are available.
+Centralized Permissions & Authorization (`features/institutes/authorization.ts`, `useAuthorization`, `RouteAuthorizationGuard`, gated `config/navigation.ts`, sidebar, `QuickCreate`, `QuickActions`, `SettingsSections`, `AddButton`, and centralized branch permission checks) is implemented on `feature/centralized-permissions`. Live backend verification with owner, administrator, and restricted-member accounts remains blocked until valid authenticated test fixtures/credentials are provided.
 
 ## Next
 

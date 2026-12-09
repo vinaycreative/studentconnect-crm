@@ -25,7 +25,9 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { settingsNavItem } from "@/config/navigation"
 import { useAuth, useLogout } from "@/features/auth"
+import { useAuthorization } from "@/features/institutes"
 import type { CurrentUser } from "@/lib/data/institute"
 
 type DisplayUser = {
@@ -68,7 +70,9 @@ function UserSummary({ user }: { user: DisplayUser }) {
 export function NavUser({ user }: { user: CurrentUser }) {
   const { isMobile } = useSidebar()
   const { account } = useAuth()
+  const { isReady, canAccess } = useAuthorization()
   const logoutMutation = useLogout()
+  const canViewSettings = isReady && canAccess(settingsNavItem.access)
 
   const displayUser: DisplayUser = account
     ? {
@@ -116,10 +120,12 @@ export function NavUser({ user }: { user: CurrentUser }) {
                 <UserRoundIcon />
                 Account
               </DropdownMenuItem>
-              <DropdownMenuItem render={<Link href="/settings" />}>
-                <SettingsIcon />
-                Settings
-              </DropdownMenuItem>
+              {canViewSettings ? (
+                <DropdownMenuItem render={<Link href="/settings" />}>
+                  <SettingsIcon />
+                  Settings
+                </DropdownMenuItem>
+              ) : null}
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem

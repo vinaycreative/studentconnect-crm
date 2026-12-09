@@ -26,7 +26,7 @@ export default async function CoursesPage() {
       <PageHeader
         title="Courses & Subjects"
         description="Courses, streams and the subjects taught in each."
-        actions={<AddButton label="Add course" />}
+        actions={<AddButton label="Add course" permission="academic.courses.manage" />}
       />
       <StatGrid
         stats={[
