@@ -291,7 +291,7 @@ Never commit product code directly to main.
 
 ### Commit Format
 
-A successful prompt ends with a commit when repository changes were made. Do not create a misleading completion commit after failed verification.
+Do not commit or push changes automatically after finishing code or fixes. Leave repository changes uncommitted so the developer can review and test them first, and only commit after explicit user review and approval. Do not create a misleading completion commit after failed verification.
 
 ```text
 <type>(<scope>): <summary>
@@ -338,7 +338,7 @@ Verify applicable states, navigation, data/API behavior, edge cases, theme, resp
 
 ### Complete
 
-Update relevant project memory automatically and commit successful changes.
+Update relevant project memory automatically and wait for user review before committing changes.
 
 ## 7. Verification Failure & Recovery
 
@@ -430,7 +430,7 @@ Never silently bypass this gate.
 - Feature documentation updated
 - Verification evidence recorded
 - State/changelog/decisions updated when required
-- Successful commit made
+- Ready for user review (commit only after explicit user approval)
 
 ## 12. Session Protocol
 
@@ -463,7 +463,7 @@ CHANGELOG if meaningful
  ↓
 DECISIONS if required
  ↓
-COMMIT successful changes
+PRESENT FOR USER REVIEW (commit only when approved)
 ```
 
 ## Golden Rules
