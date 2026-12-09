@@ -10,6 +10,7 @@ import {
   SettingsIcon,
   ShieldCheckIcon,
   UserRoundIcon,
+  UserCheckIcon,
   UsersIcon,
   WalletIcon,
   type LucideIcon,
@@ -120,6 +121,14 @@ export const navGroups: NavGroup[] = [
             "academic.professor_assignments.read",
             "academic.professor_assignments.manage",
           ],
+        },
+      },
+      {
+        title: "Members & Invitations",
+        href: "/members",
+        icon: UserCheckIcon,
+        access: {
+          anyPermissions: ["members.read", "members.manage", "members.invite"],
         },
       },
       {

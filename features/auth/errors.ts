@@ -234,3 +234,90 @@ export function getResetPasswordErrorMessage(error: unknown): string {
       return error.message || "Couldn't reset your password. Please try again."
   }
 }
+
+export function getInvitationInspectErrorMessage(error: unknown): string {
+  if (!(error instanceof HttpError)) {
+    return "Couldn't verify this invitation link. Please try again."
+  }
+
+  if (error.code === "CONFIG_ERROR") {
+    return CONFIG_ERROR_MESSAGE
+  }
+
+  if (error.status === null) {
+    return "Unable to reach the server. Check your connection and try again."
+  }
+
+  if (error.status === 429) {
+    return "Too many verification attempts. Please wait a few minutes and try again."
+  }
+
+  switch (error.code) {
+    case "INVITATION_EXPIRED":
+      return "This invitation link has expired. Ask an institute administrator to send a new invitation."
+    case "INVITATION_REVOKED":
+      return "This invitation was revoked by an institute administrator."
+    case "INVITATION_ALREADY_ACCEPTED":
+      return "This invitation has already been accepted. Sign in to access the institute."
+    case "INVITATION_NO_LONGER_ELIGIBLE":
+      return "This member is no longer eligible to accept the invitation."
+    case "MEMBER_ALREADY_LINKED":
+      return "This member profile is already linked to a CRM account."
+    case "INVALID_INVITATION_TOKEN":
+    case "INVITATION_NOT_FOUND":
+    case "VALIDATION_ERROR":
+      return "This invitation link is invalid or incomplete."
+    default:
+      return error.message || "Couldn't verify this invitation link."
+  }
+}
+
+export function getInvitationAcceptErrorMessage(error: unknown): string {
+  if (!(error instanceof HttpError)) {
+    return "Couldn't accept this invitation. Please try again."
+  }
+
+  if (error.code === "CONFIG_ERROR") {
+    return CONFIG_ERROR_MESSAGE
+  }
+
+  if (error.status === null) {
+    return "Unable to reach the server. Check your connection and try again."
+  }
+
+  if (error.status === 429) {
+    return "Too many attempts. Please wait a few minutes and try again."
+  }
+
+  switch (error.code) {
+    case "INVITATION_EXPIRED":
+      return "This invitation link has expired. Ask an institute administrator to send a new invitation."
+    case "INVITATION_REVOKED":
+      return "This invitation was revoked by an institute administrator."
+    case "INVITATION_ALREADY_ACCEPTED":
+      return "This invitation has already been accepted."
+    case "INVALID_INVITATION_TOKEN":
+    case "INVITATION_NOT_FOUND":
+      return "This invitation link is invalid or has already been used."
+    case "INVITATION_NO_LONGER_ELIGIBLE":
+      return "This member is no longer eligible to accept the invitation."
+    case "MEMBER_ALREADY_LINKED":
+      return "This member is already linked to another account."
+    case "AUTH_ALREADY_MEMBER":
+      return "Your account is already a member of this institute."
+    case "ACCOUNT_EXISTS_LOGIN_REQUIRED":
+      return "An account with this email already exists. Sign in with that account to accept the invitation."
+    case "INVITATION_EMAIL_MISMATCH":
+      return "You are signed in with a different email than the one invited. Sign out and sign in with the invited email address."
+    case "IDENTIFIER_NOT_VERIFIED":
+      return "Your account email must be verified before accepting this invitation."
+    case "ACCOUNT_DISABLED":
+      return "Your authentication account has been disabled."
+    case "VALIDATION_ERROR":
+      return (
+        error.message || "Please check your details and try again."
+      )
+    default:
+      return error.message || "Couldn't accept this invitation. Please try again."
+  }
+}

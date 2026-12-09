@@ -9,6 +9,7 @@ import {
   MapPinIcon,
   ShieldAlertIcon,
   ShieldCheckIcon,
+  UserCheckIcon,
   type LucideIcon,
 } from "lucide-react"
 
@@ -38,6 +39,15 @@ const sections: SettingsSection[] = [
     icon: MapPinIcon,
     href: "/branches",
     access: { anyPermissions: ["branches.read", "branches.manage"] },
+  },
+  {
+    title: "Members & invitations",
+    description: "Manage institute members, roles, branch access, and CRM invitations.",
+    icon: UserCheckIcon,
+    href: "/members",
+    access: {
+      anyPermissions: ["members.read", "members.manage", "members.invite"],
+    },
   },
   {
     title: "Roles & permissions",

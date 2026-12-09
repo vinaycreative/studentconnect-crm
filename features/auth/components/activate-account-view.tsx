@@ -19,10 +19,12 @@ import { ACTIVATION_REDIRECT_SECONDS, AUTH_ROUTES } from "../constants"
 import { getActivationStatusErrorMessage } from "../errors"
 import { useActivationStatus } from "../hooks/use-activation-status"
 import { useAuth } from "../hooks/use-auth"
+import { isInvitationToken } from "../schema"
 import type { ActivateInstituteResult } from "../types"
 import { ActivateAccountForm } from "./activate-account-form"
 import { AuthHeading } from "./auth-heading"
 import { brandButtonClass, outlineButtonClass } from "./auth-styles"
+import { InvitationAcceptanceView } from "./invitation-acceptance-view"
 import { ResendActivationForm } from "./resend-activation-form"
 
 type ActivateAccountViewProps = {
@@ -31,8 +33,16 @@ type ActivateAccountViewProps = {
 
 type ViewState = "loading" | "form" | "expired" | "already_activated" | "invalid" | "error" | "activated"
 
-/** Activation & set-password page: handles token state, password setup, and resend. */
+/** Activation & set-password page: routes sc_inv_ invitation tokens to invitation acceptance. */
 export function ActivateAccountView({ token }: ActivateAccountViewProps) {
+  if (isInvitationToken(token)) {
+    return <InvitationAcceptanceView token={token!} />
+  }
+
+  return <OwnerActivationView token={token} />
+}
+
+function OwnerActivationView({ token }: ActivateAccountViewProps) {
   const [overrideState, setOverrideState] = useState<ViewState | null>(null)
   const activationStatus = useActivationStatus(token)
   const { isAuthenticated } = useAuth()

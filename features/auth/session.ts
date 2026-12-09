@@ -2,6 +2,7 @@ import { HttpError, configureHttpAuth } from "@/lib/http"
 import { getQueryClient } from "@/lib/query-client"
 
 import {
+  acceptInvitation as apiAcceptInvitation,
   activateAccount as apiActivateAccount,
   getCurrentAccount,
   login as apiLogin,
@@ -14,6 +15,8 @@ import { isTerminalSessionError } from "./errors"
 import { authQueryKeys } from "./query-keys"
 import { useAuthStore } from "./store"
 import type {
+  AcceptInvitationRequest,
+  AcceptInvitationResult,
   ActivateInstituteRequest,
   ActivateInstituteResult,
   AuthSession,
@@ -458,6 +461,17 @@ export async function performActivateAccount(
   ensureAuthChannel()
   const result = await apiActivateAccount(request)
   establishAuthenticatedSession(result)
+  return result
+}
+
+export async function performAcceptInvitation(
+  request: AcceptInvitationRequest
+): Promise<AcceptInvitationResult> {
+  ensureAuthChannel()
+  const result = await apiAcceptInvitation(request)
+  if (result.flow === "create_account") {
+    establishAuthenticatedSession(result)
+  }
   return result
 }
 

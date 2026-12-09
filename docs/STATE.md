@@ -9,10 +9,10 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; centralized backend API/auth/tenancy contracts `[PENDING CLARIFICATION]` before API-backed features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** FE-09 Roles & Permissions Management (`feature/roles-permissions`) — implemented and verified with unit tests (`32/32`), TypeScript, ESLint, production build, and live browser testing for the multi-institute owner account
-- **Current Phase:** Feature development — FE-09 Roles & Permissions Management complete (non-owner administrator/restricted-member E2E verification pending non-owner test credentials)
+- **Current Task:** FE-10 Members & Invitations Management (`feature/roles-permissions`) — implemented and verified with unit tests (`38/38`), TypeScript, ESLint, production build, and live unauthenticated browser checks (`/activate`, `/`); authenticated & invitation-token E2E pending local credentials and email/token delivery
+- **Current Phase:** Feature development — FE-10 Members & Invitations Management implemented (live seeded-account & invitation acceptance E2E blocked on missing credentials / local SMTP token delivery)
 - **Human Approval Required:** NO
-- **Blocked:** PARTIAL (Live owner & multi-institute switching verified against `http://localhost:4000/v1`; non-owner admin and restricted-member E2E checks remain blocked until non-owner credentials are supplied)
+- **Blocked:** PARTIAL (Unauthenticated `/institutes/invitations/inspect` and `/` login banner verified live against `http://localhost:4000/v1`; authenticated member/invitation mutations, owner/unauthorized checks, and both invitation acceptance flows remain blocked until local credentials and invitation tokens/SMTP are supplied)
 
 ## Foundation
 
@@ -33,11 +33,12 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 | Branch Management & API Integration (FE-06) | Implemented (Live Seeded E2E Blocked) | `feature/branch-management` | `features/branch-management.md` | All 8 branch APIs + `me/authorization`, `/branches` route & sidebar nav, pagination/filtering, details/form/lifecycle dialogs; 5 branch + 14 institute unit tests + build pass |
 | Centralized Permissions & Authorization | Implemented (Live Fixture E2E Blocked) | `feature/centralized-permissions` | `features/centralized-permissions.md` | Reusable helpers + `useAuthorization`, `RouteAuthorizationGuard`, gated sidebar/QuickCreate/QuickActions/Settings/AddButton, switch cache purge & revalidation, centralized branch perms; 27 unit tests + build pass |
 | Roles & Permissions Management (FE-09) | Implemented (Live Seeded E2E Blocked) | `feature/roles-permissions` | `features/roles-permissions.md` | All 7 permissions/roles APIs, `/roles` route & sidebar/Settings nav, grouped catalog & module/individual selection, system & Admin role protection, authorization refetch after mutations; 32 unit tests + build pass |
+| Members & Invitations Management (FE-10) | Implemented (Auth & Email E2E Blocked) | `feature/roles-permissions` | `features/members-invitations.md` | All member & invitation APIs + `permissions.md` member role/branch endpoints, `/members` route & sidebar/Settings nav, `/activate` `sc_inv_` inspect/accept (`create_account` & `link_existing_account`) + login token preservation; 38 unit tests + build pass |
 | CRM UI Shell & Mock Pages | Preliminary Prototype | `feature/crm-dashboard-ui` | None (`features/*`) | Outside setup stages; worked on individually during feature development |
 
 ## Current Focus
 
-FE-09 Roles & Permissions Management (`features/roles/`, `/roles`, `components/ui/checkbox.tsx`, sidebar & Settings links, and post-mutation authorization invalidation + refetch) is implemented and live-verified for the multi-institute owner account on `feature/roles-permissions`. Non-owner administrator and restricted-member live checks await non-owner credentials.
+FE-10 Members & Invitations Management (`features/members/`, `/members`, `config/navigation.ts`, `features/settings/settings-sections.tsx`, and `sc_inv_` invitation inspection/acceptance + login token preservation in `features/auth/`) is implemented and verified via unit tests, typecheck, lint, production build, and unauthenticated live browser checks. Live authenticated CRM and invitation acceptance verification await local credentials and invitation token/SMTP access.
 
 ## Next
 

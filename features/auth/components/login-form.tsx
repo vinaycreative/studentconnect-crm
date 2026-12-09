@@ -35,6 +35,7 @@ import { useAuth } from "../hooks/use-auth"
 import { useLogin } from "../hooks/use-login"
 import {
   EMAIL_MAX_LENGTH,
+  isInvitationToken,
   loginSchema,
   toE164MobileNumber,
   type LoginMethod,
@@ -69,7 +70,25 @@ const AUTH_PUBLIC_PATHS = new Set<string>([
   AUTH_ROUTES.resetPassword,
 ])
 
-function getSafeRedirectTarget(nextPath?: string): string {
+export function isInvitationNextPath(nextPath?: string): boolean {
+  if (!nextPath || !nextPath.startsWith("/") || nextPath.startsWith("//")) {
+    return false
+  }
+  const [pathname, query = ""] = nextPath.split("?")
+  if (
+    pathname !== AUTH_ROUTES.activate &&
+    pathname !== AUTH_ROUTES.activateAccount
+  ) {
+    return false
+  }
+  const params = new URLSearchParams(query)
+  return isInvitationToken(params.get("token"))
+}
+
+export function getSafeRedirectTarget(nextPath?: string): string {
+  if (isInvitationNextPath(nextPath)) {
+    return nextPath!
+  }
   if (
     nextPath &&
     nextPath.startsWith("/") &&
@@ -102,6 +121,7 @@ export function LoginForm({
   const [isRedirecting, setIsRedirecting] = useState(false)
 
   const redirectTarget = getSafeRedirectTarget(nextPath)
+  const isInvitationLogin = isInvitationNextPath(nextPath)
 
   useEffect(() => {
     if (isAuthenticated && account) {
@@ -192,6 +212,17 @@ export function LoginForm({
               <AlertTitle>Account activated</AlertTitle>
               <AlertDescription>
                 Sign in with your new password to continue.
+              </AlertDescription>
+            </Alert>
+          ) : null}
+
+          {isInvitationLogin && !justActivated && !justReset && !loginMutation.isError ? (
+            <Alert className={cn(authAlertClass, "border-brand/30 bg-brand/5")}>
+              <MailIcon className="text-brand!" />
+              <AlertTitle>Accept institute invitation</AlertTitle>
+              <AlertDescription>
+                Sign in with your invited email address to complete linking your
+                account.
               </AlertDescription>
             </Alert>
           ) : null}

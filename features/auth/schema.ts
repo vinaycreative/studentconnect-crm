@@ -434,3 +434,96 @@ export const passwordResetStatusSchema = z.enum([
 export const passwordResetStatusResultSchema = z.object({
   status: passwordResetStatusSchema,
 })
+
+// ---------------------------------------------------------------------------
+// Member & invitation DTO schemas (docs/api/members.md)
+// ---------------------------------------------------------------------------
+
+export const INVITATION_TOKEN_PREFIX = "sc_inv_"
+
+export function isInvitationToken(token: string | null | undefined): boolean {
+  return Boolean(token && token.trim().startsWith(INVITATION_TOKEN_PREFIX))
+}
+
+export const roleStatusSchema = z.enum(["active", "inactive", "archived"])
+
+export const invitationStatusSchema = z.enum([
+  "pending",
+  "accepted",
+  "revoked",
+  "expired",
+])
+
+export const instituteMemberRoleSummarySchema = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  system_key: z.string().nullable(),
+  status: roleStatusSchema,
+})
+
+export const instituteMemberInvitationSchema = z.object({
+  id: z.string().uuid(),
+  institute_id: z.string().uuid(),
+  member_id: z.string().uuid(),
+  email: z.string(),
+  status: invitationStatusSchema,
+  invited_by_member_id: z.string().uuid(),
+  sent_at: z.string(),
+  expires_at: z.string(),
+  accepted_at: z.string().nullable(),
+  accepted_auth_id: z.string().uuid().nullable(),
+  revoked_at: z.string().nullable(),
+  revoked_by_member_id: z.string().uuid().nullable(),
+  created_at: z.string(),
+  updated_at: z.string(),
+})
+
+export const instituteMemberDetailSchema = instituteMemberSchema.extend({
+  is_owner: z.boolean(),
+  has_crm_access: z.boolean(),
+  roles: z.array(instituteMemberRoleSummarySchema),
+  assigned_branch_ids: z.array(z.string().uuid()),
+  latest_invitation: instituteMemberInvitationSchema.nullable(),
+})
+
+export const invitationFlowSchema = z.enum([
+  "create_account",
+  "link_existing_account",
+])
+
+export const inspectInvitationResultSchema = z.object({
+  invitation: z.object({
+    id: z.string().uuid(),
+    institute_id: z.string().uuid(),
+    institute_name: z.string(),
+    member_id: z.string().uuid(),
+    member_first_name: z.string(),
+    member_last_name: z.string().nullable(),
+    email: z.string(),
+    status: z.literal("pending"),
+    expires_at: z.string(),
+  }),
+  account_exists: z.boolean(),
+  flow: invitationFlowSchema,
+})
+
+export const acceptInvitationNewAccountResultSchema = tokenBundleSchema.extend({
+  flow: z.literal("create_account"),
+  account: authAccountSchema,
+  institute: instituteSchema,
+  member: instituteMemberDetailSchema,
+  invitation: instituteMemberInvitationSchema,
+})
+
+export const acceptInvitationExistingAccountResultSchema = z.object({
+  flow: z.literal("link_existing_account"),
+  account: authAccountSchema,
+  institute: instituteSchema,
+  member: instituteMemberDetailSchema,
+  invitation: instituteMemberInvitationSchema,
+})
+
+export const acceptInvitationResultSchema = z.discriminatedUnion("flow", [
+  acceptInvitationNewAccountResultSchema,
+  acceptInvitationExistingAccountResultSchema,
+])

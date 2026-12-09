@@ -2,10 +2,13 @@ import { env } from "@/lib/env"
 import { HttpError, http } from "@/lib/http"
 
 import {
+  acceptInvitationExistingAccountResultSchema,
+  acceptInvitationNewAccountResultSchema,
   activateInstituteResultSchema,
   activationStatusResultSchema,
   apiDataEnvelopeSchema,
   forgotPasswordResultSchema,
+  inspectInvitationResultSchema,
   passwordResetStatusResultSchema,
   loginResultSchema,
   meResultSchema,
@@ -18,12 +21,15 @@ import {
   tokenBundleSchema,
 } from "./schema"
 import type {
+  AcceptInvitationRequest,
+  AcceptInvitationResult,
   ActivateInstituteRequest,
   ActivateInstituteResult,
   ActivationStatusResult,
   ForgotPasswordResult,
   ForgotPasswordValues,
   AuthAccount,
+  InvitationInspectionResult,
   LoginRequest,
   LoginResult,
   RefreshRequest,
@@ -213,4 +219,51 @@ export async function getPasswordResetStatus(
   )
 
   return apiDataEnvelopeSchema(passwordResetStatusResultSchema).parse(data).data
+}
+
+export async function inspectInvitation(
+  token: string,
+): Promise<InvitationInspectionResult> {
+  assertApiConfigured()
+
+  const { data } = await http.post(
+    "/institutes/invitations/inspect",
+    { token: token.trim() },
+    { skipAuth: true, skipAuthRefresh: true },
+  )
+
+  return apiDataEnvelopeSchema(inspectInvitationResultSchema).parse(data).data
+}
+
+export async function acceptInvitation(
+  request: AcceptInvitationRequest,
+): Promise<AcceptInvitationResult> {
+  assertApiConfigured()
+
+  const trimmedToken = request.token.trim()
+
+  if (request.flow === "create_account") {
+    const { data } = await http.post(
+      "/institutes/invitations/accept",
+      {
+        token: trimmedToken,
+        password: request.password,
+      },
+      { skipAuth: true, skipAuthRefresh: true },
+    )
+
+    return apiDataEnvelopeSchema(acceptInvitationNewAccountResultSchema).parse(
+      data,
+    ).data
+  }
+
+  const { data } = await http.post(
+    "/institutes/invitations/accept",
+    { token: trimmedToken },
+    { instituteScoped: false },
+  )
+
+  return apiDataEnvelopeSchema(
+    acceptInvitationExistingAccountResultSchema,
+  ).parse(data).data
 }

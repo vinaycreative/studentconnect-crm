@@ -1,6 +1,9 @@
 import type { z } from "zod"
 
 import type {
+  acceptInvitationExistingAccountResultSchema,
+  acceptInvitationNewAccountResultSchema,
+  acceptInvitationResultSchema,
   activateAccountSchema,
   activateInstituteResultSchema,
   activationStatusResultSchema,
@@ -8,6 +11,12 @@ import type {
   authAccountSchema,
   authSessionSchema,
   forgotPasswordResultSchema,
+  inspectInvitationResultSchema,
+  instituteMemberDetailSchema,
+  instituteMemberInvitationSchema,
+  instituteMemberRoleSummarySchema,
+  invitationFlowSchema,
+  invitationStatusSchema,
   passwordResetStatusResultSchema,
   passwordResetStatusSchema,
   instituteAccessStateSchema,
@@ -27,6 +36,7 @@ import type {
   resendActivationSchema,
   resetPasswordResultSchema,
   resetPasswordSchema,
+  roleStatusSchema,
   tokenBundleSchema,
 } from "./schema"
 
@@ -84,6 +94,38 @@ export type ForgotPasswordResult = z.infer<typeof forgotPasswordResultSchema>
 export type ResetPasswordResult = z.infer<typeof resetPasswordResultSchema>
 export type PasswordResetStatus = z.infer<typeof passwordResetStatusSchema>
 export type PasswordResetStatusResult = z.infer<typeof passwordResetStatusResultSchema>
+
+export type RoleStatus = z.infer<typeof roleStatusSchema>
+export type InvitationStatus = z.infer<typeof invitationStatusSchema>
+export type InstituteMemberRoleSummary = z.infer<
+  typeof instituteMemberRoleSummarySchema
+>
+export type InstituteMemberInvitation = z.infer<
+  typeof instituteMemberInvitationSchema
+>
+export type InstituteMemberDetail = z.infer<typeof instituteMemberDetailSchema>
+export type InvitationFlow = z.infer<typeof invitationFlowSchema>
+export type InvitationInspectionResult = z.infer<
+  typeof inspectInvitationResultSchema
+>
+export type AcceptInvitationNewAccountResult = z.infer<
+  typeof acceptInvitationNewAccountResultSchema
+>
+export type AcceptInvitationExistingAccountResult = z.infer<
+  typeof acceptInvitationExistingAccountResultSchema
+>
+export type AcceptInvitationResult = z.infer<typeof acceptInvitationResultSchema>
+
+export type AcceptInvitationRequest =
+  | {
+      flow: "create_account"
+      token: string
+      password: string
+    }
+  | {
+      flow: "link_existing_account"
+      token: string
+    }
 
 export type LoginRequest = {
   identifier: string
