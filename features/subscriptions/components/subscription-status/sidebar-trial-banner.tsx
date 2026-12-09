@@ -13,6 +13,8 @@ import {
 } from "@/components/ui/sidebar"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useAuth } from "@/features/auth"
+import { useInstituteStore } from "@/features/institutes/store"
+import { cn } from "@/lib/utils"
 
 import { useCurrentSubscription } from "../../hooks/use-current-subscription"
 import {
@@ -32,6 +34,7 @@ function SidebarTrialBannerSkeleton() {
         <Skeleton className="h-5 w-16 rounded-full" />
       </div>
       <Skeleton className="mt-2 h-3.5 w-28 rounded-md" />
+      <Skeleton className="mt-1 h-3 w-24 rounded-md" />
       <Skeleton className="mt-2.5 h-7 w-full rounded-lg" />
     </div>
   )
@@ -44,14 +47,30 @@ function SidebarTrialBannerSkeleton() {
 export function SidebarTrialBanner() {
   const { isAuthenticated, account } = useAuth()
   const { setOpenMobile } = useSidebar()
+  const activeInstitute = useInstituteStore((state) => state.activeInstitute)
+  const membership = useInstituteStore((state) => state.membership)
+  const isSwitching = useInstituteStore((state) => state.isSwitching)
   const subscriptionQuery = useCurrentSubscription()
 
   if (!isAuthenticated || !account?.id) {
     return null
   }
 
+  // Non-owners and unsubscribed/expired/cancelled institutes never show the trial banner;
+  // skipping the skeleton avoids sidebar height jumps during institute switching.
+  if (membership && !membership.is_owner) {
+    return null
+  }
+  const workspaceSubStatus = activeInstitute?.workspace_state?.subscription_status
+  if (
+    workspaceSubStatus &&
+    workspaceSubStatus !== "active"
+  ) {
+    return null
+  }
+
   if (subscriptionQuery.isPending) {
-    return <SidebarTrialBannerSkeleton />
+    return isSwitching ? null : <SidebarTrialBannerSkeleton />
   }
 
   if (subscriptionQuery.isError) {
@@ -76,7 +95,12 @@ export function SidebarTrialBanner() {
 
   return (
     <>
-      <div className="rounded-xl border border-sidebar-border bg-card/90 p-3 shadow-xs ring-1 ring-foreground/5 collapsed:hidden dark:bg-sidebar-accent/50">
+      <div
+        className={cn(
+          "rounded-xl border border-sidebar-border bg-card/90 p-3 shadow-xs ring-1 ring-foreground/5 transition-opacity duration-150 collapsed:hidden dark:bg-sidebar-accent/50",
+          isSwitching && "pointer-events-none opacity-60"
+        )}
+      >
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
             <SparklesIcon className="size-3.5 shrink-0 text-brand" />

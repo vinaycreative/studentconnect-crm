@@ -11,9 +11,11 @@ export type InstituteStoreState = {
   initStatus: InstituteInitStatus
   accessibleInstitutes: InstituteWithMembership[]
   activeInstituteId: string | null
+  outgoingInstituteId: string | null
   activeInstitute: InstituteWithMembership | null
   membership: MembershipSummary | null
   isSwitching: boolean
+  isRedirectingToDashboard: boolean
   pendingInstituteId: string | null
   error: string | null
   /** Monotonic counter incremented on every switch start, commit, or clear. */
@@ -54,6 +56,7 @@ export type InstituteStoreState = {
   }) => void
   setSelectedBranchId: (branchId: string | null) => void
   setPermissions: (permissions: readonly string[]) => void
+  setRedirectingToDashboard: (redirecting: boolean) => void
   resetInstituteScopedClientState: () => void
   resetAll: () => void
 }
@@ -63,9 +66,11 @@ export const useInstituteStore = create<InstituteStoreState>()((set) => ({
   initStatus: "idle",
   accessibleInstitutes: [],
   activeInstituteId: null,
+  outgoingInstituteId: null,
   activeInstitute: null,
   membership: null,
   isSwitching: false,
+  isRedirectingToDashboard: false,
   pendingInstituteId: null,
   error: null,
   instituteEpoch: 0,
@@ -77,6 +82,7 @@ export const useInstituteStore = create<InstituteStoreState>()((set) => ({
       initializedForAccountId: accountId,
       initStatus: "discovering",
       activeInstituteId: null,
+      outgoingInstituteId: null,
       activeInstitute: null,
       membership: null,
       isSwitching: false,
@@ -93,6 +99,7 @@ export const useInstituteStore = create<InstituteStoreState>()((set) => ({
       initStatus: "empty",
       accessibleInstitutes,
       activeInstituteId: null,
+      outgoingInstituteId: null,
       activeInstitute: null,
       membership: null,
       isSwitching: false,
@@ -109,6 +116,7 @@ export const useInstituteStore = create<InstituteStoreState>()((set) => ({
       initStatus: "selecting_required",
       accessibleInstitutes,
       activeInstituteId: null,
+      outgoingInstituteId: null,
       activeInstitute: null,
       membership: null,
       isSwitching: false,
@@ -125,6 +133,7 @@ export const useInstituteStore = create<InstituteStoreState>()((set) => ({
       initStatus: "error",
       accessibleInstitutes: accessibleInstitutes ?? state.accessibleInstitutes,
       activeInstituteId: null,
+      outgoingInstituteId: null,
       activeInstitute: null,
       membership: null,
       isSwitching: false,
@@ -138,6 +147,7 @@ export const useInstituteStore = create<InstituteStoreState>()((set) => ({
   beginSwitch: (targetInstituteId) =>
     set((state) => ({
       initStatus: state.activeInstituteId ? state.initStatus : "switching",
+      outgoingInstituteId: state.activeInstituteId,
       isSwitching: true,
       pendingInstituteId: targetInstituteId,
       error: null,
@@ -176,9 +186,11 @@ export const useInstituteStore = create<InstituteStoreState>()((set) => ({
     set((state) => ({
       initStatus: prevInstituteId ? prevInitStatus : prevInitStatus === "discovering" || prevInitStatus === "switching" ? "selecting_required" : prevInitStatus,
       activeInstituteId: prevInstituteId,
+      outgoingInstituteId: null,
       activeInstitute: prevInstitute,
       membership: prevMembership,
       isSwitching: false,
+      isRedirectingToDashboard: false,
       pendingInstituteId: null,
       error,
       instituteEpoch: state.instituteEpoch + 1,
@@ -187,6 +199,14 @@ export const useInstituteStore = create<InstituteStoreState>()((set) => ({
   setSelectedBranchId: (selectedBranchId) => set({ selectedBranchId }),
 
   setPermissions: (permissions) => set({ permissions }),
+
+  setRedirectingToDashboard: (isRedirectingToDashboard) =>
+    set((state) => ({
+      isRedirectingToDashboard,
+      outgoingInstituteId: isRedirectingToDashboard
+        ? state.outgoingInstituteId
+        : null,
+    })),
 
   resetInstituteScopedClientState: () =>
     set({
@@ -200,9 +220,11 @@ export const useInstituteStore = create<InstituteStoreState>()((set) => ({
       initStatus: "idle",
       accessibleInstitutes: [],
       activeInstituteId: null,
+      outgoingInstituteId: null,
       activeInstitute: null,
       membership: null,
       isSwitching: false,
+      isRedirectingToDashboard: false,
       pendingInstituteId: null,
       error: null,
       instituteEpoch: state.instituteEpoch + 1,

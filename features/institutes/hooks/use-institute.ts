@@ -1,7 +1,7 @@
 "use client"
 
-import { useCallback } from "react"
-import { useRouter } from "next/navigation"
+import { startTransition, useCallback } from "react"
+import { usePathname, useRouter } from "next/navigation"
 import { toast } from "sonner"
 
 import { AUTH_ROUTES } from "@/features/auth/constants"
@@ -19,6 +19,7 @@ ensureInstituteLifecycleWired()
 
 export function useInstitute() {
   const router = useRouter()
+  const pathname = usePathname()
   const { account, isAuthenticated } = useAuth()
 
   const initializedForAccountId = useInstituteStore(
@@ -34,12 +35,18 @@ export function useInstitute() {
   const activeInstitute = useInstituteStore((state) => state.activeInstitute)
   const membership = useInstituteStore((state) => state.membership)
   const isSwitching = useInstituteStore((state) => state.isSwitching)
+  const isRedirectingToDashboard = useInstituteStore(
+    (state) => state.isRedirectingToDashboard
+  )
   const pendingInstituteId = useInstituteStore(
     (state) => state.pendingInstituteId
   )
   const error = useInstituteStore((state) => state.error)
   const selectedBranchId = useInstituteStore((state) => state.selectedBranchId)
   const permissions = useInstituteStore((state) => state.permissions)
+  const setRedirectingToDashboard = useInstituteStore(
+    (state) => state.setRedirectingToDashboard
+  )
 
   const switchInstitute = useCallback(
     async (
@@ -48,28 +55,42 @@ export function useInstitute() {
     ) => {
       const returnToDashboard = options?.returnToDashboard ?? true
       const showToast = options?.showToast ?? true
+      const needsRedirect =
+        returnToDashboard && pathname !== AUTH_ROUTES.home
+
+      if (needsRedirect) {
+        router.prefetch(AUTH_ROUTES.home)
+      }
 
       try {
         const outcome = await switchToInstitute(targetInstituteId)
         if (!outcome.switched) {
+          setRedirectingToDashboard(false)
           return outcome
+        }
+
+        if (needsRedirect) {
+          setRedirectingToDashboard(true)
+          startTransition(() => {
+            router.replace(AUTH_ROUTES.home)
+          })
+        } else {
+          setRedirectingToDashboard(false)
         }
 
         if (showToast && outcome.institute) {
           toast.success(`Switched to ${outcome.institute.name}`)
         }
-        if (returnToDashboard) {
-          router.replace(AUTH_ROUTES.home)
-        }
         return outcome
       } catch (err) {
+        setRedirectingToDashboard(false)
         if (showToast) {
           toast.error(getInstituteSwitchErrorMessage(err))
         }
         throw err
       }
     },
-    [router]
+    [pathname, router, setRedirectingToDashboard]
   )
 
   const accountId = account?.id ?? null
@@ -97,6 +118,7 @@ export function useInstitute() {
     instituteId: activeInstituteId,
     membership,
     isSwitching,
+    isRedirectingToDashboard,
     pendingInstituteId,
     error,
     selectedBranchId,

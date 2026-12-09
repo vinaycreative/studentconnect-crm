@@ -17,11 +17,9 @@ export default function CrmLayout({ children }: LayoutProps<"/">) {
           <AppSidebar />
           {/* Collapsed, the panel runs under the floating icon rail: the header
               line reaches back to the logo and the content steps right. */}
-          <SidebarInset className="min-h-0 overflow-clip">
+          <SidebarInset className="relative min-h-0 overflow-clip">
             <AppHeader />
-            <main className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain p-4 transition-[padding] duration-200 ease-linear *:shrink-0 md:p-6 page-collapsed:pl-20">
-              <InstituteScopedContent>{children}</InstituteScopedContent>
-            </main>
+            <InstituteScopedContent>{children}</InstituteScopedContent>
           </SidebarInset>
         </SidebarProvider>
       </InstituteGuard>

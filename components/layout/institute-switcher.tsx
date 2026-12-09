@@ -1,6 +1,8 @@
 "use client"
 
+import { useEffect } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import {
   CheckIcon,
   ChevronsUpDownIcon,
@@ -22,6 +24,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { AUTH_ROUTES } from "@/features/auth/constants"
 import {
   getInstituteInitials,
   isSelectableInstitute,
@@ -39,6 +42,7 @@ function LogoTile() {
 }
 
 export function InstituteSwitcher() {
+  const router = useRouter()
   const { isMobile, state } = useSidebar()
   const {
     accessibleInstitutes,
@@ -48,6 +52,12 @@ export function InstituteSwitcher() {
     pendingInstituteId,
     switchInstitute,
   } = useInstitute()
+
+  useEffect(() => {
+    if (accessibleInstitutes.length > 1) {
+      router.prefetch(AUTH_ROUTES.home)
+    }
+  }, [accessibleInstitutes.length, router])
 
   const currentName = activeInstitute?.name ?? "Select institute"
 
@@ -71,7 +81,13 @@ export function InstituteSwitcher() {
   return (
     <SidebarMenu>
       <SidebarMenuItem>
-        <DropdownMenu>
+        <DropdownMenu
+          onOpenChange={(open) => {
+            if (open && accessibleInstitutes.length > 1) {
+              router.prefetch(AUTH_ROUTES.home)
+            }
+          }}
+        >
           <DropdownMenuTrigger
             render={
               <SidebarMenuButton
@@ -88,9 +104,9 @@ export function InstituteSwitcher() {
               </span>
             </div>
             {isSwitching ? (
-              <Loader2Icon className="ml-auto animate-spin text-muted-foreground" />
+              <Loader2Icon className="ml-auto size-4 shrink-0 animate-spin text-muted-foreground" />
             ) : (
-              <ChevronsUpDownIcon className="ml-auto text-muted-foreground transition-colors group-hover/menu-button:text-foreground" />
+              <ChevronsUpDownIcon className="ml-auto size-4 shrink-0 text-muted-foreground transition-colors group-hover/menu-button:text-foreground" />
             )}
           </DropdownMenuTrigger>
           <DropdownMenuContent
