@@ -17,6 +17,7 @@ import { DEFAULT_NOTIFICATION_PREFERENCES } from "@/features/members/schema"
 import type { InstituteMemberDetail } from "@/features/members/types"
 import {
   subscriptionQueryKeys,
+  type EffectiveEntitlement,
   type ResourceUsageMetric,
 } from "@/features/subscriptions"
 import {
@@ -28,29 +29,40 @@ import {
 
 import {
   archiveProfessor,
+  assignProfessorSubject,
   createProfessor,
   deactivateProfessor,
   getProfessorDetails,
+  getProfessorSubjects,
+  listProfessorSubjects,
   listProfessors,
   reactivateProfessor,
+  removeProfessorSubject,
   updateProfessor,
 } from "./api"
 import {
   getProfessorErrorCode,
   getProfessorErrorMessage,
+  getProfessorExpertiseErrorMessage,
   isProfessorPermissionError,
 } from "./errors"
-import { refreshProfessorRelatedQueries } from "./hooks/use-professor-mutations"
+import {
+  refreshProfessorExpertiseQueries,
+  refreshProfessorRelatedQueries,
+} from "./hooks/use-professor-mutations"
 import { professorQueryKeys } from "./keys"
 import { resolveProfessorCapabilities } from "./permissions"
 import {
+  assignProfessorSubjectPayloadSchema,
   buildUpdateProfessorPatch,
   createProfessorPayloadSchema,
   instituteProfessorDetailSchema,
   isValidExperienceMonthsString,
+  listProfessorSubjectsParamsSchema,
   listProfessorsParamsSchema,
   professorExistingMemberFormSchema,
   professorNewMemberFormSchema,
+  professorSubjectMappingSchema,
   toCreateProfessorExistingMemberPayload,
   toCreateProfessorNewMemberPayload,
 } from "./schema"
@@ -66,6 +78,8 @@ const ROLE_ID = "77777777-7777-4777-8777-777777777777"
 const BRANCH_1_ID = "88888888-8888-4888-8888-888888888888"
 const BRANCH_2_ID = "99999999-9999-4999-8999-999999999999"
 const AUTH_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+const SUBJECT_1_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+const SUBJECT_2_ID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
 
 function makeProfessor(
   overrides?: Partial<InstituteProfessorDetail>,
@@ -718,9 +732,10 @@ describe("FE-12 Professors Management", () => {
       professor,
     )
     assert.deepEqual(invalidated[0], professorQueryKeys.root(INST_A_ID))
-    assert.deepEqual(invalidated[1], employeeQueryKeys.root(INST_A_ID))
-    assert.deepEqual(invalidated[2], memberQueryKeys.root(INST_A_ID))
-    assert.deepEqual(invalidated[3], subscriptionQueryKeys.all)
+    assert.deepEqual(invalidated[1], professorQueryKeys.expertiseRoot(INST_A_ID))
+    assert.deepEqual(invalidated[2], employeeQueryKeys.root(INST_A_ID))
+    assert.deepEqual(invalidated[3], memberQueryKeys.root(INST_A_ID))
+    assert.deepEqual(invalidated[4], subscriptionQueryKeys.all)
 
     // Employee updates also invalidate professor queries
     invalidated.length = 0
@@ -787,5 +802,490 @@ describe("FE-12 Professors Management", () => {
       code: "MEMBER_NOT_ACTIVE",
     })
     assert.match(getProfessorErrorMessage(inactiveMemberErr), /active/i)
+  })
+})
+
+describe("FE-18 Professor Subject Expertise", () => {
+  afterEach(() => {
+    http.defaults.adapter = undefined
+    configureHttpAuth(null)
+    configureHttpInstitute(null)
+  })
+
+  it("validates strict expertise payloads, filter params, and nullable global mapping professor", () => {
+    assert.throws(() =>
+      assignProfessorSubjectPayloadSchema.parse({
+        subject_id: SUBJECT_1_ID,
+        branch_id: BRANCH_1_ID,
+      }),
+    )
+    assert.throws(() =>
+      listProfessorSubjectsParamsSchema.parse({
+        professor_id: PROFESSOR_ID,
+        branch_id: BRANCH_1_ID,
+      }),
+    )
+    assert.throws(() =>
+      listProfessorSubjectsParamsSchema.parse({
+        search: "math",
+      }),
+    )
+
+    const parsedParams = listProfessorSubjectsParamsSchema.parse({
+      professor_id: PROFESSOR_ID,
+      subject_id: SUBJECT_1_ID,
+      limit: 20,
+      offset: 40,
+    })
+    assert.equal(parsedParams.professor_id, PROFESSOR_ID)
+    assert.equal(parsedParams.subject_id, SUBJECT_1_ID)
+    assert.equal(parsedParams.limit, 20)
+    assert.equal(parsedParams.offset, 40)
+
+    const nullableMapping = professorSubjectMappingSchema.parse({
+      institute_id: INST_A_ID,
+      professor_id: PROFESSOR_ID,
+      subject_id: SUBJECT_1_ID,
+      professor: null,
+      subject: {
+        id: SUBJECT_1_ID,
+        code: "SUB-001",
+        name: "Physics",
+        description: null,
+        status: "inactive",
+      },
+    })
+    assert.equal(nullableMapping.professor, null)
+    assert.equal(nullableMapping.subject.status, "inactive")
+  })
+
+  it("calls all four documented professor subject expertise endpoints with institute context", async () => {
+    const calls: Array<{
+      method: string
+      url: string
+      params?: Record<string, unknown>
+      data?: unknown
+      headers?: Record<string, unknown>
+    }> = []
+
+    const adapter: AxiosAdapter = async (config) => {
+      const method = (config.method ?? "get").toUpperCase()
+      const url = config.url ?? ""
+      calls.push({
+        method,
+        url,
+        params: config.params as Record<string, unknown> | undefined,
+        data: config.data ? JSON.parse(String(config.data)) : undefined,
+        headers: config.headers as Record<string, unknown> | undefined,
+      })
+
+      let payload: unknown
+      if (url.endsWith("/professor-subjects") && method === "GET") {
+        payload = {
+          data: {
+            professor_subjects: [
+              {
+                institute_id: INST_A_ID,
+                professor_id: PROFESSOR_ID,
+                subject_id: SUBJECT_1_ID,
+                professor: {
+                  id: PROFESSOR_ID,
+                  professor_code: "PROF-0001",
+                  member_id: MEMBER_PROF_ID,
+                  first_name: "Asha",
+                  last_name: "Patil",
+                  status: "active",
+                },
+                subject: {
+                  id: SUBJECT_1_ID,
+                  code: "SUB-001",
+                  name: "Physics",
+                  description: "Mechanics and optics",
+                  status: "active",
+                },
+              },
+            ],
+          },
+          pagination: { total: 1, limit: 20, offset: 0 },
+        }
+      } else if (
+        url.endsWith(`/professors/${PROFESSOR_ID}/subjects`) &&
+        method === "GET"
+      ) {
+        payload = {
+          data: {
+            professor_id: PROFESSOR_ID,
+            subjects: [
+              {
+                subject_id: SUBJECT_1_ID,
+                code: "SUB-001",
+                name: "Physics",
+                description: null,
+                status: "active",
+              },
+              {
+                subject_id: SUBJECT_2_ID,
+                code: "SUB-002",
+                name: "Chemistry",
+                description: "Organic chemistry",
+                status: "inactive",
+              },
+            ],
+          },
+        }
+      } else if (
+        url.endsWith(`/professors/${PROFESSOR_ID}/subjects`) &&
+        method === "POST"
+      ) {
+        payload = {
+          data: {
+            professor_id: PROFESSOR_ID,
+            subject: {
+              subject_id: SUBJECT_2_ID,
+              code: "SUB-002",
+              name: "Chemistry",
+              description: "Organic chemistry",
+              status: "active",
+            },
+            subjects: [
+              {
+                subject_id: SUBJECT_1_ID,
+                code: "SUB-001",
+                name: "Physics",
+                description: null,
+                status: "active",
+              },
+              {
+                subject_id: SUBJECT_2_ID,
+                code: "SUB-002",
+                name: "Chemistry",
+                description: "Organic chemistry",
+                status: "active",
+              },
+            ],
+          },
+        }
+      } else if (
+        url.endsWith(`/professors/${PROFESSOR_ID}/subjects/${SUBJECT_1_ID}`) &&
+        method === "DELETE"
+      ) {
+        payload = {
+          data: {
+            professor_id: PROFESSOR_ID,
+            removed_subject_id: SUBJECT_1_ID,
+            subjects: [
+              {
+                subject_id: SUBJECT_2_ID,
+                code: "SUB-002",
+                name: "Chemistry",
+                description: "Organic chemistry",
+                status: "active",
+              },
+            ],
+          },
+        }
+      }
+
+      const response: AxiosResponse = {
+        data: payload,
+        status: method === "POST" ? 201 : 200,
+        statusText: method === "POST" ? "Created" : "OK",
+        headers: {},
+        config,
+      }
+      return response
+    }
+
+    http.defaults.adapter = adapter
+    configureHttpAuth({
+      getAccessToken: () => "scoped-token",
+      refreshAccessToken: async () => "scoped-token",
+    })
+    configureHttpInstitute({
+      getActiveInstituteId: () => INST_A_ID,
+      isTransitioning: () => false,
+      getInstituteEpoch: () => 1,
+      getRequestSignal: () => undefined,
+    })
+
+    const mappings = await listProfessorSubjects(INST_A_ID, {
+      professor_id: PROFESSOR_ID,
+      subject_id: SUBJECT_1_ID,
+      limit: 20,
+      offset: 0,
+    })
+    assert.equal(mappings.data.professor_subjects.length, 1)
+    assert.equal(mappings.pagination.total, 1)
+
+    const scoped = await getProfessorSubjects(INST_A_ID, PROFESSOR_ID)
+    assert.equal(scoped.subjects.length, 2)
+    assert.equal(scoped.subjects[1].status, "inactive")
+
+    const assigned = await assignProfessorSubject(INST_A_ID, PROFESSOR_ID, {
+      subject_id: SUBJECT_2_ID,
+    })
+    assert.equal(assigned.subject.subject_id, SUBJECT_2_ID)
+    assert.equal(assigned.subjects.length, 2)
+
+    const removed = await removeProfessorSubject(
+      INST_A_ID,
+      PROFESSOR_ID,
+      SUBJECT_1_ID,
+    )
+    assert.equal(removed.removed_subject_id, SUBJECT_1_ID)
+    assert.equal(removed.subjects.length, 1)
+
+    assert.equal(calls.length, 4)
+    assert.equal(calls[0].url, `/institutes/${INST_A_ID}/professor-subjects`)
+    assert.deepEqual(calls[0].params, {
+      professor_id: PROFESSOR_ID,
+      subject_id: SUBJECT_1_ID,
+      limit: 20,
+      offset: 0,
+    })
+    assert.equal(
+      calls[1].url,
+      `/institutes/${INST_A_ID}/professors/${PROFESSOR_ID}/subjects`,
+    )
+    assert.equal(
+      calls[2].url,
+      `/institutes/${INST_A_ID}/professors/${PROFESSOR_ID}/subjects`,
+    )
+    assert.deepEqual(calls[2].data, { subject_id: SUBJECT_2_ID })
+    assert.equal(
+      calls[3].url,
+      `/institutes/${INST_A_ID}/professors/${PROFESSOR_ID}/subjects/${SUBJECT_1_ID}`,
+    )
+    for (const call of calls) {
+      assert.equal(call.headers?.["X-Institute-Id"], INST_A_ID)
+    }
+  })
+
+  it("enforces academic.professor_assignments permissions, academic.enabled, and professor lifecycle without requiring all-branch scope", () => {
+    const activeProfessor = makeProfessor({ status: "active" })
+    const inactiveProfessor = makeProfessor({ status: "inactive" })
+    const archivedProfessor = makeProfessor({ status: "archived" })
+
+    // Read-only expertise member (even without academic.enabled or subscription)
+    const readOnlyCaps = resolveProfessorCapabilities({
+      auth: makeAuth({
+        effective_permissions: ["academic.professor_assignments.read"],
+        branch_access: {
+          branch_access_type: "selected",
+          is_all_branches: false,
+          branch_ids: [BRANCH_1_ID],
+          branches: [],
+        },
+      }),
+      institute: makeInstitute({
+        workspace_state: {
+          subscription_status: "expired",
+          crm_dashboard_access: true,
+          business_operations_enabled: false,
+        },
+      }),
+      academicEntitlement: {
+        feature_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        feature_key: "academic.enabled",
+        feature_name: "Academic Management",
+        feature_type: "boolean",
+        entitlement_scope: "institute",
+        unit: null,
+        is_enabled: false,
+        limit_value: null,
+        unlimited: true,
+        source: "plan",
+      } satisfies EffectiveEntitlement,
+      hasResolvedEntitlements: true,
+    })
+    assert.equal(readOnlyCaps.canReadExpertise, true)
+    assert.equal(readOnlyCaps.canManageExpertise, false)
+    assert.equal(readOnlyCaps.canMutateExpertise, false)
+    assert.equal(readOnlyCaps.canAssignProfessorExpertise(activeProfessor), false)
+    assert.equal(readOnlyCaps.canRemoveProfessorExpertise(activeProfessor), false)
+
+    // Selected-branch expertise manager with academic.enabled = true is allowed client-side (backend enforces scope)
+    const selectedBranchManagerCaps = resolveProfessorCapabilities({
+      auth: makeAuth({
+        effective_permissions: [
+          "professors.read",
+          "academic.professor_assignments.manage",
+          "academic.subjects.read",
+        ],
+        branch_access: {
+          branch_access_type: "selected",
+          is_all_branches: false,
+          branch_ids: [BRANCH_1_ID],
+          branches: [],
+        },
+      }),
+      institute: makeInstitute(),
+      academicEntitlement: {
+        feature_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        feature_key: "academic.enabled",
+        feature_name: "Academic Management",
+        feature_type: "boolean",
+        entitlement_scope: "institute",
+        unit: null,
+        is_enabled: true,
+        limit_value: null,
+        unlimited: true,
+        source: "plan",
+      } satisfies EffectiveEntitlement,
+      hasResolvedEntitlements: true,
+    })
+    assert.equal(selectedBranchManagerCaps.hasAllBranchScope, false)
+    assert.equal(selectedBranchManagerCaps.canMutateExpertise, true)
+    assert.equal(
+      selectedBranchManagerCaps.canAssignProfessorExpertise(activeProfessor),
+      true,
+    )
+    assert.equal(
+      selectedBranchManagerCaps.canAssignProfessorExpertise(inactiveProfessor),
+      false,
+    )
+    assert.equal(
+      selectedBranchManagerCaps.canAssignProfessorExpertise(archivedProfessor),
+      false,
+    )
+    assert.equal(
+      selectedBranchManagerCaps.canRemoveProfessorExpertise(activeProfessor),
+      true,
+    )
+    assert.equal(
+      selectedBranchManagerCaps.canRemoveProfessorExpertise(archivedProfessor),
+      false,
+    )
+
+    // Disabled academic.enabled blocks expertise mutations while keeping reads
+    const disabledAcademicCaps = resolveProfessorCapabilities({
+      auth: makeAuth({ is_owner: true }),
+      institute: makeInstitute(),
+      academicEntitlement: {
+        feature_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        feature_key: "academic.enabled",
+        feature_name: "Academic Management",
+        feature_type: "boolean",
+        entitlement_scope: "institute",
+        unit: null,
+        is_enabled: false,
+        limit_value: null,
+        unlimited: true,
+        source: "plan",
+      } satisfies EffectiveEntitlement,
+      hasResolvedEntitlements: true,
+    })
+    assert.equal(disabledAcademicCaps.canReadExpertise, true)
+    assert.equal(disabledAcademicCaps.canMutateExpertise, false)
+    assert.match(
+      disabledAcademicCaps.expertiseMutationsBlockedReason ?? "",
+      /academic\.enabled/i,
+    )
+  })
+
+  it("isolates expertise caches by institute and syncs/invalidates queries after mutations", async () => {
+    const keyA = professorQueryKeys.expertiseList(INST_A_ID, {
+      subject_id: SUBJECT_1_ID,
+    })
+    const keyB = professorQueryKeys.expertiseList(INST_B_ID, {
+      subject_id: SUBJECT_1_ID,
+    })
+    assert.equal(isQueryForOtherInstitute(keyA, INST_A_ID), false)
+    assert.equal(isQueryForOtherInstitute(keyA, INST_B_ID), true)
+    assert.equal(isQueryForOtherInstitute(keyB, INST_A_ID), true)
+
+    const queryClient = new QueryClient()
+    const invalidated: unknown[] = []
+    const origInvalidate = queryClient.invalidateQueries.bind(queryClient)
+    queryClient.invalidateQueries = async (filters) => {
+      invalidated.push(filters?.queryKey)
+      return origInvalidate(filters)
+    }
+
+    const updatedExpertise = {
+      professor_id: PROFESSOR_ID,
+      subjects: [
+        {
+          subject_id: SUBJECT_1_ID,
+          code: "SUB-001",
+          name: "Physics",
+          description: null,
+          status: "active" as const,
+        },
+      ],
+    }
+
+    await refreshProfessorExpertiseQueries(queryClient, INST_A_ID, {
+      professorId: PROFESSOR_ID,
+      updatedExpertise,
+    })
+
+    assert.deepEqual(
+      queryClient.getQueryData(
+        professorQueryKeys.subjects(INST_A_ID, PROFESSOR_ID),
+      ),
+      updatedExpertise,
+    )
+    assert.deepEqual(invalidated[0], professorQueryKeys.expertiseRoot(INST_A_ID))
+    assert.deepEqual(
+      invalidated[1],
+      professorQueryKeys.subjects(INST_A_ID, PROFESSOR_ID),
+    )
+  })
+
+  it("maps documented professor subject expertise error codes cleanly", () => {
+    const duplicateErr = new HttpError("Already assigned", {
+      status: 409,
+      code: "PROFESSOR_SUBJECT_ALREADY_ASSIGNED",
+    })
+    assert.match(
+      getProfessorExpertiseErrorMessage(duplicateErr),
+      /already assigned/i,
+    )
+
+    const mappingNotFoundErr = new HttpError("Not found", {
+      status: 404,
+      code: "PROFESSOR_SUBJECT_NOT_FOUND",
+    })
+    assert.match(
+      getProfessorExpertiseErrorMessage(mappingNotFoundErr),
+      /association was not found/i,
+    )
+
+    const subjectNotFoundErr = new HttpError("Subject missing", {
+      status: 404,
+      code: "SUBJECT_NOT_FOUND",
+    })
+    assert.match(
+      getProfessorExpertiseErrorMessage(subjectNotFoundErr),
+      /subject was not found/i,
+    )
+
+    const subjectNotActiveErr = new HttpError("Inactive subject", {
+      status: 409,
+      code: "SUBJECT_NOT_ACTIVE",
+    })
+    assert.match(
+      getProfessorExpertiseErrorMessage(subjectNotActiveErr),
+      /only active subjects/i,
+    )
+
+    const professorNotFoundErr = new HttpError("Prof missing", {
+      status: 404,
+      code: "PROFESSOR_NOT_FOUND",
+    })
+    assert.match(
+      getProfessorExpertiseErrorMessage(professorNotFoundErr),
+      /professor profile was not found/i,
+    )
+
+    const entitlementDisabledErr = new HttpError("Academic disabled", {
+      status: 403,
+      code: "ENTITLEMENT_DISABLED",
+    })
+    assert.match(
+      getProfessorExpertiseErrorMessage(entitlementDisabledErr),
+      /academic\.enabled/i,
+    )
   })
 })

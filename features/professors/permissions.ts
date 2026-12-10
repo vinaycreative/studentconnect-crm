@@ -18,10 +18,14 @@ import type {
 import type { InstituteProfessorDetail, StaffMemberSummary } from "./types"
 
 export const PROFESSOR_FEATURE_KEY = "professors.limit"
+export const ACADEMIC_ENABLED_FEATURE_KEY = "academic.enabled"
 
 export type ProfessorCapabilities = {
   canRead: boolean
   canManage: boolean
+  canReadExpertise: boolean
+  canManageExpertise: boolean
+  canReadSubjects: boolean
   canReadMembers: boolean
   canManageMembers: boolean
   canReadRoles: boolean
@@ -33,10 +37,13 @@ export type ProfessorCapabilities = {
   isInstituteActive: boolean
   isBusinessOperationsEnabled: boolean
   isProfessorEntitlementEnabled: boolean
+  isAcademicEntitlementEnabled: boolean
   isProfessorLimitReached: boolean
   canCreateProfessor: boolean
+  canMutateExpertise: boolean
   createBlockedReason: string | null
   mutationsBlockedReason: string | null
+  expertiseMutationsBlockedReason: string | null
   isOwnerProtectedTarget: (
     member: Pick<StaffMemberSummary, "is_owner">,
   ) => boolean
@@ -45,6 +52,12 @@ export type ProfessorCapabilities = {
   canReactivateProfessor: (professor: InstituteProfessorDetail) => boolean
   canArchiveProfessor: (professor: InstituteProfessorDetail) => boolean
   canEditMemberPersonalInfo: (professor: InstituteProfessorDetail) => boolean
+  canAssignProfessorExpertise: (
+    professor: Pick<InstituteProfessorDetail, "status">,
+  ) => boolean
+  canRemoveProfessorExpertise: (
+    professor?: Pick<InstituteProfessorDetail, "status"> | null,
+  ) => boolean
   canDelegateRole: (role: InstituteRoleWithPermissions) => boolean
   canAssignBranch: (branchId: string) => boolean
   isBranchInScope: (branchId: string) => boolean
@@ -55,8 +68,17 @@ export function resolveProfessorCapabilities(options: {
   institute: InstituteWithMembership | null | undefined
   professorEntitlement?: EffectiveEntitlement | null
   professorUsageMetric?: ResourceUsageMetric | null
+  academicEntitlement?: EffectiveEntitlement | null
+  hasResolvedEntitlements?: boolean
 }): ProfessorCapabilities {
-  const { auth, institute, professorEntitlement, professorUsageMetric } = options
+  const {
+    auth,
+    institute,
+    professorEntitlement,
+    professorUsageMetric,
+    academicEntitlement,
+    hasResolvedEntitlements,
+  } = options
 
   const isOwner = isInstituteOwner(auth)
   const canRead = hasAnyPermission(auth, [
@@ -64,6 +86,18 @@ export function resolveProfessorCapabilities(options: {
     "professors.manage",
   ])
   const canManage = hasPermission(auth, "professors.manage")
+  const canReadExpertise = hasAnyPermission(auth, [
+    "academic.professor_assignments.read",
+    "academic.professor_assignments.manage",
+  ])
+  const canManageExpertise = hasPermission(
+    auth,
+    "academic.professor_assignments.manage",
+  )
+  const canReadSubjects = hasAnyPermission(auth, [
+    "academic.subjects.read",
+    "academic.subjects.manage",
+  ])
 
   const canReadMembers = hasAnyPermission(auth, [
     "members.read",
@@ -134,6 +168,34 @@ export function resolveProfessorCapabilities(options: {
     isBusinessOperationsEnabled &&
     isProfessorEntitlementEnabled
 
+  const isAcademicEntitlementEnabled =
+    academicEntitlement !== undefined && academicEntitlement !== null
+      ? academicEntitlement.is_enabled
+      : hasResolvedEntitlements
+        ? false
+        : true
+
+  let expertiseMutationsBlockedReason: string | null = null
+  if (!canManageExpertise) {
+    expertiseMutationsBlockedReason =
+      "You have read-only subject expertise access. Contact an administrator for academic.professor_assignments.manage permission."
+  } else if (!isInstituteActive) {
+    expertiseMutationsBlockedReason =
+      "Subject expertise changes are unavailable until this institute is active."
+  } else if (!isBusinessOperationsEnabled) {
+    expertiseMutationsBlockedReason =
+      "An active subscription or trial is required to manage professor subject expertise."
+  } else if (!isAcademicEntitlementEnabled) {
+    expertiseMutationsBlockedReason =
+      "Academic management (academic.enabled) is disabled on your current subscription plan."
+  }
+
+  const canMutateExpertise =
+    canManageExpertise &&
+    isInstituteActive &&
+    isBusinessOperationsEnabled &&
+    isAcademicEntitlementEnabled
+
   const canMutateMembers =
     canManageMembers && isInstituteActive && isBusinessOperationsEnabled
 
@@ -169,6 +231,14 @@ export function resolveProfessorCapabilities(options: {
     professor.member.status !== "archived" &&
     !isOwnerProtectedTarget(professor.member)
 
+  const canAssignProfessorExpertise = (
+    professor: Pick<InstituteProfessorDetail, "status">,
+  ) => canMutateExpertise && professor.status === "active"
+
+  const canRemoveProfessorExpertise = (
+    professor?: Pick<InstituteProfessorDetail, "status"> | null,
+  ) => canMutateExpertise && (professor ? professor.status !== "archived" : true)
+
   const canDelegateRole = (role: InstituteRoleWithPermissions) => {
     if (role.status !== "active") {
       return false
@@ -186,6 +256,9 @@ export function resolveProfessorCapabilities(options: {
   return {
     canRead,
     canManage,
+    canReadExpertise,
+    canManageExpertise,
+    canReadSubjects,
     canReadMembers,
     canManageMembers,
     canReadRoles,
@@ -197,16 +270,21 @@ export function resolveProfessorCapabilities(options: {
     isInstituteActive,
     isBusinessOperationsEnabled,
     isProfessorEntitlementEnabled,
+    isAcademicEntitlementEnabled,
     isProfessorLimitReached,
     canCreateProfessor,
+    canMutateExpertise,
     createBlockedReason,
     mutationsBlockedReason,
+    expertiseMutationsBlockedReason,
     isOwnerProtectedTarget,
     canEditProfessor,
     canDeactivateProfessor,
     canReactivateProfessor,
     canArchiveProfessor,
     canEditMemberPersonalInfo,
+    canAssignProfessorExpertise,
+    canRemoveProfessorExpertise,
     canDelegateRole,
     canAssignBranch: isBranchInScope,
     isBranchInScope,

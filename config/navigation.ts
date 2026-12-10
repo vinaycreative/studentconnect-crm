@@ -125,7 +125,12 @@ export const navGroups: NavGroup[] = [
         href: "/professors",
         icon: UserRoundIcon,
         access: {
-          anyPermissions: ["professors.read", "professors.manage"],
+          anyPermissions: [
+            "professors.read",
+            "professors.manage",
+            "academic.professor_assignments.read",
+            "academic.professor_assignments.manage",
+          ],
         },
       },
       {

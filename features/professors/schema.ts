@@ -17,6 +17,7 @@ import {
   memberFormSchema,
   toCreateMemberPayload,
 } from "@/features/members/schema"
+import { academicSubjectStatusSchema } from "@/features/subjects/schema"
 
 import type {
   CreateProfessorInput,
@@ -29,6 +30,8 @@ import type {
 
 export const PROFESSOR_DEFAULT_PAGE_LIMIT = 20
 export const PROFESSOR_MAX_PAGE_LIMIT = 100
+export const PROFESSOR_SUBJECTS_DEFAULT_PAGE_LIMIT = 20
+export const PROFESSOR_SUBJECTS_MAX_PAGE_LIMIT = 100
 export const PROFESSOR_SEARCH_MAX_LENGTH = 120
 export const PROFESSOR_QUALIFICATIONS_MAX_LENGTH = 500
 export const PROFESSOR_BIO_MAX_LENGTH = 2000
@@ -316,7 +319,93 @@ export function buildUpdateProfessorPatch(
   }
 }
 
+// ---------------------------------------------------------------------------
+// Professor subject expertise contracts
+// ---------------------------------------------------------------------------
+
+export const academicProfessorSummarySchema = z.object({
+  id: z.string().uuid(),
+  professor_code: z.string(),
+  member_id: z.string().uuid(),
+  first_name: z.string(),
+  last_name: z.string().nullable(),
+  status: professorStatusSchema,
+})
+
+export const professorSubjectItemSchema = z.object({
+  subject_id: z.string().uuid(),
+  code: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+  status: academicSubjectStatusSchema,
+})
+
+export const professorSubjectMappingSchema = z.object({
+  institute_id: z.string().uuid(),
+  professor_id: z.string().uuid(),
+  subject_id: z.string().uuid(),
+  professor: academicProfessorSummarySchema.nullable(),
+  subject: z.object({
+    id: z.string().uuid(),
+    code: z.string(),
+    name: z.string(),
+    description: z.string().nullable(),
+    status: academicSubjectStatusSchema,
+  }),
+})
+
+export const listProfessorSubjectsParamsSchema = z
+  .object({
+    professor_id: z.string().uuid().optional(),
+    subject_id: z.string().uuid().optional(),
+    limit: z
+      .number()
+      .int()
+      .min(1)
+      .max(PROFESSOR_SUBJECTS_MAX_PAGE_LIMIT)
+      .optional(),
+    offset: z.number().int().min(0).optional(),
+  })
+  .strict()
+
+export const professorSubjectsListResponseSchema = z.object({
+  data: z.object({
+    professor_subjects: z.array(professorSubjectMappingSchema),
+  }),
+  pagination: professorPaginationSchema,
+})
+
+export const getProfessorExpertiseResponseSchema = z.object({
+  data: z.object({
+    professor_id: z.string().uuid(),
+    subjects: z.array(professorSubjectItemSchema),
+  }),
+})
+
+export const assignProfessorSubjectPayloadSchema = z
+  .object({
+    subject_id: z.string().uuid(),
+  })
+  .strict()
+
+export const assignProfessorSubjectResponseSchema = z.object({
+  data: z.object({
+    professor_id: z.string().uuid(),
+    subject: professorSubjectItemSchema,
+    subjects: z.array(professorSubjectItemSchema),
+  }),
+})
+
+export const removeProfessorSubjectResponseSchema = z.object({
+  data: z.object({
+    professor_id: z.string().uuid(),
+    removed_subject_id: z.string().uuid(),
+    subjects: z.array(professorSubjectItemSchema),
+  }),
+})
+
 export {
+  academicSubjectStatusSchema,
   branchAccessTypeSchema,
   employeeStatusSchema,
   employmentTypeSchema,

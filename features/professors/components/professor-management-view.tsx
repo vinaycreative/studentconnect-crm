@@ -4,6 +4,7 @@ import { useMemo, useState } from "react"
 import Link from "next/link"
 import {
   ArchiveIcon,
+  BookOpenIcon,
   BriefcaseIcon,
   Building2Icon,
   ChevronLeftIcon,
@@ -20,6 +21,7 @@ import {
   ShieldAlertIcon,
   UserCogIcon,
   UserRoundCheckIcon,
+  UsersIcon,
   XIcon,
 } from "lucide-react"
 import { toast } from "sonner"
@@ -82,8 +84,10 @@ import {
 } from "@/features/subscriptions"
 
 import { getProfessorErrorMessage, isProfessorPermissionError } from "../errors"
+import { useProfessorSubjectMappings } from "../hooks/use-professor-expertise"
 import { useProfessorsList } from "../hooks/use-professors"
 import {
+  ACADEMIC_ENABLED_FEATURE_KEY,
   PROFESSOR_FEATURE_KEY,
   resolveProfessorCapabilities,
 } from "../permissions"
@@ -95,13 +99,18 @@ import {
   parseTeachingExperienceMonthsInput,
 } from "../schema"
 import type {
+  AcademicProfessorSummary,
   InstituteProfessorDetail,
   ListProfessorsParams,
   ProfessorEmployeeFilter,
   ProfessorLifecycleAction,
   ProfessorStatusFilter,
 } from "../types"
-import { ProfessorDetailsSheet } from "./professor-details-sheet"
+import {
+  ProfessorDetailsSheet,
+  type ProfessorDetailsTab,
+} from "./professor-details-sheet"
+import { ProfessorExpertiseMappingsSection } from "./professor-expertise-mappings-section"
 import { ProfessorFormSheet } from "./professor-form-sheet"
 import { ProfessorLifecycleDialog } from "./professor-lifecycle-dialog"
 import {
@@ -236,10 +245,17 @@ export function ProfessorManagementView() {
     error: authError,
     refetch: refetchAuth,
   } = useAuthorization()
-  const { getEntitlement } = useInstituteEntitlements()
+  const {
+    getEntitlement,
+    isLoading: isEntitlementsLoading,
+    isError: isEntitlementsError,
+  } = useInstituteEntitlements()
   const currentSubscriptionQuery = useCurrentSubscription()
   const usageQuery = useSubscriptionUsage()
 
+  const [requestedTab, setRequestedTab] = useState<"professors" | "expertise">(
+    "professors",
+  )
   const [searchInput, setSearchInput] = useState("")
   const [appliedSearch, setAppliedSearch] = useState("")
   const [statusFilter, setStatusFilter] =
@@ -250,9 +266,15 @@ export function ProfessorManagementView() {
   const [limit, setLimit] = useState<number>(PROFESSOR_DEFAULT_PAGE_LIMIT)
   const [offset, setOffset] = useState<number>(0)
 
-  const [detailsProfessorId, setDetailsProfessorId] = useState<string | null>(
-    null,
-  )
+  const [detailsState, setDetailsState] = useState<{
+    professorId: string | null
+    initialTab: ProfessorDetailsTab
+    fallbackSummary: AcademicProfessorSummary | null
+  }>({
+    professorId: null,
+    initialTab: "profile",
+    fallbackSummary: null,
+  })
   const [formState, setFormState] = useState<{
     open: boolean
     mode: "create" | "edit"
@@ -268,6 +290,9 @@ export function ProfessorManagementView() {
   >(null)
 
   const professorEntitlement = getEntitlement(PROFESSOR_FEATURE_KEY)
+  const academicEntitlement = getEntitlement(ACADEMIC_ENABLED_FEATURE_KEY)
+  const hasResolvedEntitlements =
+    !isEntitlementsLoading && !isEntitlementsError
   const usageReport =
     usageQuery.data ?? currentSubscriptionQuery.data?.usage ?? null
   const professorUsageMetric = selectInstituteUsageMetric(
@@ -283,13 +308,29 @@ export function ProfessorManagementView() {
         institute: activeInstitute,
         professorEntitlement,
         professorUsageMetric,
+        academicEntitlement,
+        hasResolvedEntitlements,
       }),
     [
+      academicEntitlement,
       activeInstitute,
       authorization,
+      hasResolvedEntitlements,
       professorEntitlement,
       professorUsageMetric,
     ],
+  )
+
+  const activeTab =
+    requestedTab === "expertise" && capabilities.canReadExpertise
+      ? "expertise"
+      : !capabilities.canRead && capabilities.canReadExpertise
+        ? "expertise"
+        : "professors"
+
+  const expertiseSummaryQuery = useProfessorSubjectMappings(
+    { limit: 1, offset: 0 },
+    { enabled: isAuthReady && capabilities.canReadExpertise },
   )
 
   const memberCapabilities = useMemo(
@@ -446,7 +487,11 @@ export function ProfessorManagementView() {
       )
       return
     }
-    setDetailsProfessorId(null)
+    setDetailsState({
+      professorId: null,
+      initialTab: "profile",
+      fallbackSummary: null,
+    })
     setEditPersonalMemberId(professor.member_id)
   }
 
@@ -512,7 +557,7 @@ export function ProfessorManagementView() {
             </Button>
           </AlertDescription>
         </Alert>
-      ) : !capabilities.canRead ? (
+      ) : !capabilities.canRead && !capabilities.canReadExpertise ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center gap-3 py-12 text-center">
             <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
@@ -524,8 +569,9 @@ export function ProfessorManagementView() {
               </h2>
               <p className="text-sm text-muted-foreground">
                 Your current role in {activeInstitute?.name ?? "this institute"}{" "}
-                does not include <code>professors.read</code> or{" "}
-                <code>professors.manage</code> permission.
+                does not include <code>professors.read</code>,{" "}
+                <code>professors.manage</code>, or{" "}
+                <code>academic.professor_assignments.read</code> permission.
               </p>
             </div>
             <Button
@@ -539,66 +585,152 @@ export function ProfessorManagementView() {
         </Card>
       ) : (
         <>
-          {capabilities.mutationsBlockedReason ? (
+          {activeTab === "professors" && capabilities.canRead ? (
+            <>
+              {capabilities.mutationsBlockedReason ? (
+                <Alert>
+                  <CircleAlertIcon />
+                  <AlertTitle>
+                    {capabilities.canManage
+                      ? "Professor changes unavailable"
+                      : "Read-only professor access"}
+                  </AlertTitle>
+                  <AlertDescription>
+                    {capabilities.mutationsBlockedReason}
+                  </AlertDescription>
+                </Alert>
+              ) : capabilities.canManage && capabilities.createBlockedReason ? (
+                <Alert>
+                  <CircleAlertIcon />
+                  <AlertTitle>Professor creation restricted</AlertTitle>
+                  <AlertDescription>
+                    {capabilities.createBlockedReason}
+                  </AlertDescription>
+                </Alert>
+              ) : null}
+
+              <StatGrid
+                stats={[
+                  {
+                    label: "Matching professors",
+                    value: professorsQuery.isPending ? "—" : pagination.total,
+                    icon: GraduationCapIcon,
+                    hint: selectedStatusLabel,
+                  },
+                  {
+                    label: "External professors",
+                    value: professorsQuery.isPending
+                      ? "—"
+                      : externalProfessorCountOnPage,
+                    icon: UserRoundCheckIcon,
+                    hint: "On current page (no employee profile)",
+                  },
+                  {
+                    label: "Linked employees",
+                    value: professorsQuery.isPending
+                      ? "—"
+                      : linkedEmployeeCountOnPage,
+                    icon: BriefcaseIcon,
+                    hint: "On current page (with employee profile)",
+                  },
+                  {
+                    label: "Branch filter",
+                    value: activeBranchLabel,
+                    icon: Building2Icon,
+                    hint: selectedBranchId
+                      ? "Filtered by selected branch"
+                      : capabilities.hasAllBranchScope
+                        ? "Full institute visibility"
+                        : "Scoped to your branches",
+                  },
+                ]}
+              />
+            </>
+          ) : activeTab === "expertise" &&
+            capabilities.expertiseMutationsBlockedReason ? (
             <Alert>
               <CircleAlertIcon />
               <AlertTitle>
-                {capabilities.canManage
-                  ? "Professor changes unavailable"
-                  : "Read-only professor access"}
+                {capabilities.canManageExpertise
+                  ? "Subject expertise changes unavailable"
+                  : "Read-only subject expertise access"}
               </AlertTitle>
               <AlertDescription>
-                {capabilities.mutationsBlockedReason}
-              </AlertDescription>
-            </Alert>
-          ) : capabilities.canManage && capabilities.createBlockedReason ? (
-            <Alert>
-              <CircleAlertIcon />
-              <AlertTitle>Professor creation restricted</AlertTitle>
-              <AlertDescription>
-                {capabilities.createBlockedReason}
+                {capabilities.expertiseMutationsBlockedReason}
               </AlertDescription>
             </Alert>
           ) : null}
 
-          <StatGrid
-            stats={[
-              {
-                label: "Matching professors",
-                value: professorsQuery.isPending ? "—" : pagination.total,
-                icon: GraduationCapIcon,
-                hint: selectedStatusLabel,
-              },
-              {
-                label: "External professors",
-                value: professorsQuery.isPending
-                  ? "—"
-                  : externalProfessorCountOnPage,
-                icon: UserRoundCheckIcon,
-                hint: "On current page (no employee profile)",
-              },
-              {
-                label: "Linked employees",
-                value: professorsQuery.isPending
-                  ? "—"
-                  : linkedEmployeeCountOnPage,
-                icon: BriefcaseIcon,
-                hint: "On current page (with employee profile)",
-              },
-              {
-                label: "Branch filter",
-                value: activeBranchLabel,
-                icon: Building2Icon,
-                hint: selectedBranchId
-                  ? "Filtered by selected branch"
-                  : capabilities.hasAllBranchScope
-                    ? "Full institute visibility"
-                    : "Scoped to your branches",
-              },
-            ]}
-          />
+          <div
+            role="tablist"
+            aria-label="Professors and subject expertise views"
+            className="inline-flex w-fit items-center gap-1 rounded-lg border bg-muted/50 p-1"
+          >
+            {capabilities.canRead ? (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "professors"}
+                onClick={() => setRequestedTab("professors")}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                  activeTab === "professors"
+                    ? "bg-background text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <UsersIcon className="size-3.5" />
+                Professors
+                {!professorsQuery.isPending ? (
+                  <Badge
+                    variant="secondary"
+                    className="ml-1 text-[11px] tabular-nums"
+                  >
+                    {pagination.total}
+                  </Badge>
+                ) : null}
+              </button>
+            ) : null}
+            {capabilities.canReadExpertise ? (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "expertise"}
+                onClick={() => setRequestedTab("expertise")}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                  activeTab === "expertise"
+                    ? "bg-background text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <BookOpenIcon className="size-3.5" />
+                Subject Expertise
+                {!expertiseSummaryQuery.isPending &&
+                expertiseSummaryQuery.data ? (
+                  <Badge
+                    variant="secondary"
+                    className="ml-1 text-[11px] tabular-nums"
+                  >
+                    {expertiseSummaryQuery.data.pagination.total}
+                  </Badge>
+                ) : null}
+              </button>
+            ) : null}
+          </div>
 
-          <SectionCard
+          {activeTab === "expertise" && capabilities.canReadExpertise ? (
+            <ProfessorExpertiseMappingsSection
+              isAuthReady={isAuthReady}
+              capabilities={capabilities}
+              onOpenProfessorExpertise={(professorId, professorSummary) =>
+                setDetailsState({
+                  professorId,
+                  initialTab: "expertise",
+                  fallbackSummary: professorSummary,
+                })
+              }
+            />
+          ) : (
+            <SectionCard
             title="Institute professors"
             description="Professor status is independent of employee status, member status, and CRM login access."
             action={
@@ -969,7 +1101,11 @@ export function ProfessorManagementView() {
                                     <button
                                       type="button"
                                       onClick={() =>
-                                        setDetailsProfessorId(professor.id)
+                                        setDetailsState({
+                                          professorId: professor.id,
+                                          initialTab: "profile",
+                                          fallbackSummary: null,
+                                        })
                                       }
                                       className="rounded-xs text-left font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                     >
@@ -1038,7 +1174,11 @@ export function ProfessorManagementView() {
                                     size="icon-sm"
                                     aria-label={`View ${formatMemberFullName(professor.member)} details`}
                                     onClick={() =>
-                                      setDetailsProfessorId(professor.id)
+                                      setDetailsState({
+                                        professorId: professor.id,
+                                        initialTab: "profile",
+                                        fallbackSummary: null,
+                                      })
                                     }
                                   >
                                     <EyeIcon />
@@ -1063,12 +1203,30 @@ export function ProfessorManagementView() {
                                       <DropdownMenuGroup>
                                         <DropdownMenuItem
                                           onClick={() =>
-                                            setDetailsProfessorId(professor.id)
+                                            setDetailsState({
+                                              professorId: professor.id,
+                                              initialTab: "profile",
+                                              fallbackSummary: null,
+                                            })
                                           }
                                         >
                                           <EyeIcon />
                                           View details
                                         </DropdownMenuItem>
+                                        {capabilities.canReadExpertise ? (
+                                          <DropdownMenuItem
+                                            onClick={() =>
+                                              setDetailsState({
+                                                professorId: professor.id,
+                                                initialTab: "expertise",
+                                                fallbackSummary: null,
+                                              })
+                                            }
+                                          >
+                                            <BookOpenIcon />
+                                            Subject expertise
+                                          </DropdownMenuItem>
+                                        ) : null}
                                         {canEditProf ? (
                                           <DropdownMenuItem
                                             onClick={() =>
@@ -1207,15 +1365,22 @@ export function ProfessorManagementView() {
               )}
             </div>
           </SectionCard>
+          )}
         </>
       )}
 
       <ProfessorDetailsSheet
-        professorId={detailsProfessorId}
-        open={Boolean(detailsProfessorId)}
+        professorId={detailsState.professorId}
+        open={Boolean(detailsState.professorId)}
+        initialTab={detailsState.initialTab}
+        fallbackProfessorSummary={detailsState.fallbackSummary}
         onOpenChange={(open) => {
           if (!open) {
-            setDetailsProfessorId(null)
+            setDetailsState({
+              professorId: null,
+              initialTab: "profile",
+              fallbackSummary: null,
+            })
           }
         }}
         availableBranches={availableBranches}

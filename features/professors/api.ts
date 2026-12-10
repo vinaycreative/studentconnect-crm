@@ -4,17 +4,29 @@ import { env } from "@/lib/env"
 import { HttpError, http } from "@/lib/http"
 
 import {
+  assignProfessorSubjectPayloadSchema,
+  assignProfessorSubjectResponseSchema,
   createProfessorPayloadSchema,
+  getProfessorExpertiseResponseSchema,
+  listProfessorSubjectsParamsSchema,
   listProfessorsParamsSchema,
   professorDetailResponseSchema,
+  professorSubjectsListResponseSchema,
   professorsListResponseSchema,
+  removeProfessorSubjectResponseSchema,
   updateProfessorPayloadSchema,
 } from "./schema"
 import type {
+  AssignProfessorSubjectInput,
+  AssignProfessorSubjectResult,
   CreateProfessorInput,
+  GetProfessorExpertiseResult,
   InstituteProfessorDetail,
+  ListProfessorSubjectsParams,
   ListProfessorsParams,
+  ProfessorSubjectsListResult,
   ProfessorsListResult,
+  RemoveProfessorSubjectResult,
   UpdateProfessorInput,
 } from "./types"
 
@@ -174,4 +186,88 @@ export async function archiveProfessor(
   )
 
   return professorDetailResponseSchema.parse(data).data.professor
+}
+
+export async function listProfessorSubjects(
+  instituteId: string,
+  params?: ListProfessorSubjectsParams,
+  options?: { signal?: AbortSignal },
+): Promise<ProfessorSubjectsListResult> {
+  assertApiConfigured()
+
+  const validatedInstituteId = uuidSchema.parse(instituteId)
+  const validatedParams = params
+    ? listProfessorSubjectsParamsSchema.parse(params)
+    : undefined
+
+  const { data } = await http.get(
+    `/institutes/${validatedInstituteId}/professor-subjects`,
+    {
+      params: validatedParams,
+      signal: options?.signal,
+      instituteId: validatedInstituteId,
+    },
+  )
+
+  return professorSubjectsListResponseSchema.parse(data)
+}
+
+export async function getProfessorSubjects(
+  instituteId: string,
+  professorId: string,
+  options?: { signal?: AbortSignal },
+): Promise<GetProfessorExpertiseResult> {
+  assertApiConfigured()
+
+  const validatedInstituteId = uuidSchema.parse(instituteId)
+  const validatedProfessorId = uuidSchema.parse(professorId)
+
+  const { data } = await http.get(
+    `/institutes/${validatedInstituteId}/professors/${validatedProfessorId}/subjects`,
+    {
+      signal: options?.signal,
+      instituteId: validatedInstituteId,
+    },
+  )
+
+  return getProfessorExpertiseResponseSchema.parse(data).data
+}
+
+export async function assignProfessorSubject(
+  instituteId: string,
+  professorId: string,
+  input: AssignProfessorSubjectInput,
+): Promise<AssignProfessorSubjectResult> {
+  assertApiConfigured()
+
+  const validatedInstituteId = uuidSchema.parse(instituteId)
+  const validatedProfessorId = uuidSchema.parse(professorId)
+  const payload = assignProfessorSubjectPayloadSchema.parse(input)
+
+  const { data } = await http.post(
+    `/institutes/${validatedInstituteId}/professors/${validatedProfessorId}/subjects`,
+    payload,
+    { instituteId: validatedInstituteId },
+  )
+
+  return assignProfessorSubjectResponseSchema.parse(data).data
+}
+
+export async function removeProfessorSubject(
+  instituteId: string,
+  professorId: string,
+  subjectId: string,
+): Promise<RemoveProfessorSubjectResult> {
+  assertApiConfigured()
+
+  const validatedInstituteId = uuidSchema.parse(instituteId)
+  const validatedProfessorId = uuidSchema.parse(professorId)
+  const validatedSubjectId = uuidSchema.parse(subjectId)
+
+  const { data } = await http.delete(
+    `/institutes/${validatedInstituteId}/professors/${validatedProfessorId}/subjects/${validatedSubjectId}`,
+    { instituteId: validatedInstituteId },
+  )
+
+  return removeProfessorSubjectResponseSchema.parse(data).data
 }

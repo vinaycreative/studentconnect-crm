@@ -14,14 +14,18 @@ import { HttpError } from "@/lib/http"
 
 import {
   archiveProfessor,
+  assignProfessorSubject,
   createProfessor,
   deactivateProfessor,
   reactivateProfessor,
+  removeProfessorSubject,
   updateProfessor,
 } from "../api"
 import { professorQueryKeys } from "../keys"
 import type {
+  AssignProfessorSubjectInput,
   CreateProfessorInput,
+  GetProfessorExpertiseResult,
   InstituteProfessorDetail,
   UpdateProfessorInput,
 } from "../types"
@@ -61,6 +65,9 @@ export async function refreshProfessorRelatedQueries(
       queryKey: professorQueryKeys.root(instituteId),
     }),
     queryClient.invalidateQueries({
+      queryKey: professorQueryKeys.expertiseRoot(instituteId),
+    }),
+    queryClient.invalidateQueries({
       queryKey: employeeQueryKeys.root(instituteId),
     }),
     queryClient.invalidateQueries({
@@ -72,6 +79,44 @@ export async function refreshProfessorRelatedQueries(
     invalidations.push(
       queryClient.invalidateQueries({
         queryKey: subscriptionQueryKeys.all,
+      }),
+    )
+  }
+
+  await Promise.all(invalidations)
+}
+
+export async function refreshProfessorExpertiseQueries(
+  queryClient: QueryClient,
+  instituteId: string,
+  options?: {
+    professorId?: string
+    updatedExpertise?: GetProfessorExpertiseResult
+  },
+): Promise<void> {
+  if (options?.updatedExpertise) {
+    queryClient.setQueryData<GetProfessorExpertiseResult>(
+      professorQueryKeys.subjects(
+        instituteId,
+        options.updatedExpertise.professor_id,
+      ),
+      options.updatedExpertise,
+    )
+  }
+
+  const targetProfessorId =
+    options?.updatedExpertise?.professor_id ?? options?.professorId
+
+  const invalidations: Array<Promise<void>> = [
+    queryClient.invalidateQueries({
+      queryKey: professorQueryKeys.expertiseRoot(instituteId),
+    }),
+  ]
+
+  if (targetProfessorId) {
+    invalidations.push(
+      queryClient.invalidateQueries({
+        queryKey: professorQueryKeys.subjects(instituteId, targetProfessorId),
       }),
     )
   }
@@ -161,6 +206,60 @@ export function useArchiveProfessor() {
       refreshProfessorRelatedQueries(queryClient, professor.institute_id, {
         updatedProfessor: professor,
         refreshSubscriptions: true,
+      }),
+  })
+}
+
+export function useAssignProfessorSubject() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({
+      professorId,
+      input,
+    }: {
+      professorId: string
+      input: AssignProfessorSubjectInput
+    }) => {
+      const instituteId = requireActiveInstituteId()
+      return assignProfessorSubject(instituteId, professorId, input).then(
+        (result) => ({ instituteId, result }),
+      )
+    },
+    onSuccess: ({ instituteId, result }) =>
+      refreshProfessorExpertiseQueries(queryClient, instituteId, {
+        professorId: result.professor_id,
+        updatedExpertise: {
+          professor_id: result.professor_id,
+          subjects: result.subjects,
+        },
+      }),
+  })
+}
+
+export function useRemoveProfessorSubject() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({
+      professorId,
+      subjectId,
+    }: {
+      professorId: string
+      subjectId: string
+    }) => {
+      const instituteId = requireActiveInstituteId()
+      return removeProfessorSubject(instituteId, professorId, subjectId).then(
+        (result) => ({ instituteId, result }),
+      )
+    },
+    onSuccess: ({ instituteId, result }) =>
+      refreshProfessorExpertiseQueries(queryClient, instituteId, {
+        professorId: result.professor_id,
+        updatedExpertise: {
+          professor_id: result.professor_id,
+          subjects: result.subjects,
+        },
       }),
   })
 }

@@ -111,8 +111,103 @@ export function getProfessorErrorMessage(
       return "Archived members cannot receive or reactivate a professor profile."
     case "MEMBER_NOT_ACTIVE":
       return "The linked member must be active before reactivating this professor profile."
+    case "PROFESSOR_SUBJECT_ALREADY_ASSIGNED":
+      return "This subject expertise is already assigned to the professor."
+    case "PROFESSOR_SUBJECT_NOT_FOUND":
+      return "This subject expertise association was not found."
+    case "SUBJECT_NOT_FOUND":
+      return "The selected subject was not found in this institute."
+    case "SUBJECT_NOT_ACTIVE":
+      return "Only active subjects can be assigned as professor expertise."
+    case "SUBJECT_ARCHIVED":
+      return "Archived subjects cannot be assigned or modified."
+    case "PROFESSOR_NOT_ACTIVE":
+      return "Only active professors can be modified for subject expertise."
     case "CONFLICT":
       return error.message || "This request conflicts with existing data."
+    default:
+      return error.message || fallback
+  }
+}
+
+export function getProfessorExpertiseErrorMessage(
+  error: unknown,
+  fallback = "Unable to complete subject expertise action.",
+): string {
+  if (!(error instanceof HttpError)) {
+    if (error instanceof Error && error.message) {
+      return error.message
+    }
+    return fallback
+  }
+
+  if (error.code === "CONFIG_ERROR") {
+    return "API base URL is not configured (NEXT_PUBLIC_API_BASE_URL)."
+  }
+
+  if (error.code === "INSTITUTE_CONTEXT_TRANSITIONING") {
+    return "Institute context is switching. Please try again in a moment."
+  }
+
+  if (error.code === "INSTITUTE_CONTEXT_MISSING") {
+    return "Select an active institute first."
+  }
+
+  if (error.code === "INSTITUTE_CONTEXT_MISMATCH") {
+    return "The selected institute does not match this request."
+  }
+
+  if (error.status === null) {
+    return "Unable to reach the server. Check your connection and try again."
+  }
+
+  switch (error.code) {
+    case "VALIDATION_ERROR":
+      return (
+        error.message ||
+        "Please check the selected subject or filter values and try again."
+      )
+    case "INSTITUTE_CONTEXT_REQUIRED":
+      return "An active institute context is required."
+    case "CONFLICTING_INSTITUTE_CONTEXT":
+      return "The active institute context does not match this request."
+    case "UNAUTHENTICATED":
+      return "Your session has expired. Sign in again to continue."
+    case "INSTITUTE_ACCESS_DENIED":
+      return "You do not have active access to this institute."
+    case "CROSS_TENANT_ACCESS_DENIED":
+      return "Your session token is scoped to a different institute."
+    case "PERMISSION_DENIED":
+      return "You don't have permission to access or manage professor subject expertise."
+    case "BRANCH_ACCESS_DENIED":
+      return "This professor is outside your authorized branch scope."
+    case "SUBSCRIPTION_REQUIRED":
+      return "An active subscription or trial is required for subject expertise changes."
+    case "ENTITLEMENT_DISABLED":
+      return "Academic management (academic.enabled) is not enabled on your current subscription plan."
+    case "PROFESSOR_NOT_FOUND":
+      return "This professor profile was not found or is outside your accessible scope."
+    case "SUBJECT_NOT_FOUND":
+      return "The selected subject was not found in this institute."
+    case "PROFESSOR_SUBJECT_NOT_FOUND":
+      return "This subject expertise association was not found."
+    case "INSTITUTE_NOT_ACTIVE":
+      return "The institute must be active to manage professor subject expertise."
+    case "PROFESSOR_SUBJECT_ALREADY_ASSIGNED":
+      return "This subject expertise is already assigned to the professor."
+    case "PROFESSOR_NOT_ACTIVE":
+      return "Only active professors can be modified for subject expertise."
+    case "PROFESSOR_ARCHIVED":
+      return "Archived professor profiles cannot be modified."
+    case "SUBJECT_NOT_ACTIVE":
+      return "Only active subjects can be assigned as professor expertise."
+    case "SUBJECT_ARCHIVED":
+      return "Archived subjects cannot be assigned or modified."
+    case "CONFLICT":
+      return (
+        error.message ||
+        "This subject expertise request conflicts with existing data."
+      )
     default:
       return error.message || fallback
   }

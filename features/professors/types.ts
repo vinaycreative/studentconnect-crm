@@ -14,13 +14,26 @@ import type {
 } from "@/features/members/types"
 
 import type {
+  AcademicSubjectStatus,
+} from "@/features/subjects/types"
+
+import type {
+  academicProfessorSummarySchema,
+  assignProfessorSubjectPayloadSchema,
+  assignProfessorSubjectResponseSchema,
+  getProfessorExpertiseResponseSchema,
   instituteProfessorDetailSchema,
   linkedEmployeeSummarySchema,
+  listProfessorSubjectsParamsSchema,
   listProfessorsParamsSchema,
   professorExistingMemberFormSchema,
   professorNewMemberFormSchema,
   professorPaginationSchema,
   professorProfileFormSchema,
+  professorSubjectItemSchema,
+  professorSubjectMappingSchema,
+  professorSubjectsListResponseSchema,
+  removeProfessorSubjectResponseSchema,
 } from "./schema"
 
 export type LinkedEmployeeSummary = z.infer<typeof linkedEmployeeSummarySchema>
@@ -73,7 +86,34 @@ export type ProfessorStatusFilter =
 
 export type ProfessorEmployeeFilter = "all" | "employees" | "external"
 
+export type AcademicProfessorSummary = z.infer<
+  typeof academicProfessorSummarySchema
+>
+export type ProfessorSubjectItem = z.infer<typeof professorSubjectItemSchema>
+export type ProfessorSubjectMapping = z.infer<
+  typeof professorSubjectMappingSchema
+>
+export type ListProfessorSubjectsParams = z.infer<
+  typeof listProfessorSubjectsParamsSchema
+>
+export type ProfessorSubjectsListResult = z.infer<
+  typeof professorSubjectsListResponseSchema
+>
+export type GetProfessorExpertiseResult = z.infer<
+  typeof getProfessorExpertiseResponseSchema
+>["data"]
+export type AssignProfessorSubjectInput = z.infer<
+  typeof assignProfessorSubjectPayloadSchema
+>
+export type AssignProfessorSubjectResult = z.infer<
+  typeof assignProfessorSubjectResponseSchema
+>["data"]
+export type RemoveProfessorSubjectResult = z.infer<
+  typeof removeProfessorSubjectResponseSchema
+>["data"]
+
 export type {
+  AcademicSubjectStatus,
   BranchAccessType,
   EmployeeStatus,
   EmploymentType,
