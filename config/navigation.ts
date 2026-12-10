@@ -5,6 +5,7 @@ import {
   DoorOpenIcon,
   GraduationCapIcon,
   LayoutDashboardIcon,
+  LibraryIcon,
   MapPinIcon,
   MessageSquareTextIcon,
   SettingsIcon,
@@ -73,6 +74,17 @@ export const navGroups: NavGroup[] = [
           anyPermissions: [
             "academic.courses.read",
             "academic.courses.manage",
+            "academic.subjects.read",
+            "academic.subjects.manage",
+          ],
+        },
+      },
+      {
+        title: "Subjects",
+        href: "/subjects",
+        icon: LibraryIcon,
+        access: {
+          anyPermissions: [
             "academic.subjects.read",
             "academic.subjects.manage",
           ],

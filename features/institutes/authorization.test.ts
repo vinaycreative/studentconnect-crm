@@ -303,6 +303,7 @@ describe("Centralized Permissions & Authorization", () => {
       "/dashboard",
       "/branches",
       "/courses",
+      "/subjects",
       "/batches",
       "/sessions",
       "/classrooms",
@@ -333,6 +334,7 @@ describe("Centralized Permissions & Authorization", () => {
     )
     for (const href of [
       "/courses",
+      "/subjects",
       "/batches",
       "/sessions",
       "/classrooms",
