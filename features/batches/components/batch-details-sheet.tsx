@@ -27,6 +27,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
+import { BatchAssignedProfessorsSection } from "@/features/assignments"
 
 import { getBatchErrorMessage } from "../errors"
 import { useBatchDetails } from "../hooks/use-batch-details"
@@ -221,6 +222,10 @@ export function BatchDetailsSheet({
                   </div>
                 </div>
               </div>
+
+              <Separator />
+
+              <BatchAssignedProfessorsSection batchId={batch.id} />
 
               <Separator />
 

@@ -1,0 +1,20 @@
+import { z } from "zod"
+export const ASSIGNMENT_DEFAULT_PAGE_LIMIT = 20
+export const ASSIGNMENT_MAX_PAGE_LIMIT = 100
+export const ASSIGNMENT_STATUSES = ["active", "inactive", "completed", "cancelled"] as const
+export const assignmentStatusSchema = z.enum(ASSIGNMENT_STATUSES)
+export const assignmentDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD")
+const professorSchema = z.object({ id: z.string().uuid(), professor_code: z.string(), member_id: z.string().uuid(), first_name: z.string(), last_name: z.string().nullable(), status: z.enum(["active", "inactive", "archived"]) }).nullable()
+const batchSchema = z.object({ id: z.string().uuid(), branch_id: z.string().uuid(), course_id: z.string().uuid(), code: z.string(), name: z.string(), status: z.enum(["upcoming", "active", "completed", "cancelled", "archived"]) })
+const subjectSchema = z.object({ id: z.string().uuid(), code: z.string(), name: z.string(), status: z.enum(["active", "inactive", "archived"]) }).nullable()
+export const professorAssignmentSchema = z.object({ id: z.string().uuid(), institute_id: z.string().uuid(), professor_id: z.string().uuid(), batch_id: z.string().uuid(), subject_id: z.string().uuid().nullable(), start_date: assignmentDateSchema, end_date: assignmentDateSchema.nullable(), status: assignmentStatusSchema, created_at: z.string(), updated_at: z.string(), professor: professorSchema, batch: batchSchema, subject: subjectSchema })
+export const assignmentPaginationSchema = z.object({ total: z.number().int().nonnegative(), limit: z.number().int().positive(), offset: z.number().int().nonnegative() })
+export const professorAssignmentsListResponseSchema = z.object({ data: z.object({ assignments: z.array(professorAssignmentSchema) }), pagination: assignmentPaginationSchema })
+export const professorScopedAssignmentsResponseSchema = z.object({ data: z.object({ professor_id: z.string().uuid(), assignments: z.array(professorAssignmentSchema) }), pagination: assignmentPaginationSchema })
+export const batchScopedAssignmentsResponseSchema = z.object({ data: z.object({ batch_id: z.string().uuid(), assignments: z.array(professorAssignmentSchema) }), pagination: assignmentPaginationSchema })
+export const professorAssignmentResponseSchema = z.object({ data: z.object({ assignment: professorAssignmentSchema }) })
+export const listProfessorAssignmentsParamsSchema = z.object({ professor_id: z.string().uuid().optional(), batch_id: z.string().uuid().optional(), branch_id: z.string().uuid().optional(), course_id: z.string().uuid().optional(), subject_id: z.string().uuid().optional(), status: assignmentStatusSchema.optional(), effective_on: assignmentDateSchema.optional(), limit: z.number().int().min(1).max(ASSIGNMENT_MAX_PAGE_LIMIT).optional(), offset: z.number().int().min(0).optional() }).strict()
+export const createProfessorAssignmentPayloadSchema = z.object({ professor_id: z.string().uuid(), batch_id: z.string().uuid(), subject_id: z.string().uuid().nullable().optional(), start_date: assignmentDateSchema, end_date: assignmentDateSchema.nullable().optional(), status: z.enum(["active", "inactive"]).optional() }).strict().refine((v) => !v.end_date || v.end_date >= v.start_date, { path: ["end_date"], message: "End date must be on or after start date" })
+export const updateProfessorAssignmentPayloadSchema = z.object({ subject_id: z.string().uuid().nullable().optional(), start_date: assignmentDateSchema.optional(), end_date: assignmentDateSchema.nullable().optional() }).strict().refine((v) => Object.keys(v).length > 0, "At least one field must be updated")
+export const completeProfessorAssignmentPayloadSchema = z.object({ end_date: assignmentDateSchema.nullable().optional() }).strict()
+export const assignmentFormSchema = z.object({ professor_id: z.string().uuid("Select a professor"), batch_id: z.string().uuid("Select a batch"), subject_id: z.string().uuid().or(z.literal("")), start_date: assignmentDateSchema, end_date: assignmentDateSchema.or(z.literal("")) }).refine((v) => !v.end_date || v.end_date >= v.start_date, { path: ["end_date"], message: "End date must be on or after start date" })

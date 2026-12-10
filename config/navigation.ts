@@ -97,6 +97,17 @@ export const navGroups: NavGroup[] = [
         },
       },
       {
+        title: "Professor Assignments",
+        href: "/professor-assignments",
+        icon: UserRoundIcon,
+        access: {
+          anyPermissions: [
+            "academic.professor_assignments.read",
+            "academic.professor_assignments.manage",
+          ],
+        },
+      },
+      {
         title: "Sessions",
         href: "/sessions",
         icon: CalendarRangeIcon,

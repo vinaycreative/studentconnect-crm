@@ -31,6 +31,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
+import { ProfessorAssignmentsSection } from "@/features/assignments"
 import {
   EmployeeStatusBadge,
   formatEmployeeDate,
@@ -705,6 +706,10 @@ function ProfessorDetailsBody({
                 </div>
               </>
             ) : null}
+
+            <Separator />
+
+            <ProfessorAssignmentsSection professorId={professor.id} />
 
             <Separator />
 

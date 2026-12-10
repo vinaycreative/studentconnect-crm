@@ -1,0 +1,13 @@
+export type ProfessorAssignmentStatus = "active" | "inactive" | "completed" | "cancelled"
+export type AssignmentProfessorSummary = { id: string; professor_code: string; member_id: string; first_name: string; last_name: string | null; status: "active" | "inactive" | "archived" }
+export type AssignmentBatchSummary = { id: string; branch_id: string; course_id: string; code: string; name: string; status: "upcoming" | "active" | "completed" | "cancelled" | "archived" }
+export type AssignmentSubjectSummary = { id: string; code: string; name: string; status: "active" | "inactive" | "archived" }
+export type ProfessorAssignment = { id: string; institute_id: string; professor_id: string; batch_id: string; subject_id: string | null; start_date: string; end_date: string | null; status: ProfessorAssignmentStatus; created_at: string; updated_at: string; professor: AssignmentProfessorSummary | null; batch: AssignmentBatchSummary | null; subject: AssignmentSubjectSummary | null }
+export type ListProfessorAssignmentsParams = { professor_id?: string; batch_id?: string; branch_id?: string; course_id?: string; subject_id?: string; status?: ProfessorAssignmentStatus; effective_on?: string; limit?: number; offset?: number }
+export type ProfessorAssignmentsListResult = { data: { assignments: ProfessorAssignment[] }; pagination: { total: number; limit: number; offset: number } }
+export type ProfessorScopedAssignmentsResult = { data: { professor_id: string; assignments: ProfessorAssignment[] }; pagination: { total: number; limit: number; offset: number } }
+export type BatchScopedAssignmentsResult = { data: { batch_id: string; assignments: ProfessorAssignment[] }; pagination: { total: number; limit: number; offset: number } }
+export type CreateProfessorAssignmentInput = { professor_id: string; batch_id: string; subject_id?: string | null; start_date: string; end_date?: string | null; status?: "active" | "inactive" }
+export type UpdateProfessorAssignmentInput = { subject_id?: string | null; start_date?: string; end_date?: string | null }
+export type ProfessorAssignmentFormValues = { professor_id: string; batch_id: string; subject_id: string; start_date: string; end_date: string }
+export type ProfessorAssignmentLifecycleAction = "deactivate" | "reactivate" | "complete" | "cancel"
