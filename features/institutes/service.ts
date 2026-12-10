@@ -560,9 +560,61 @@ export function createInstituteCoordinator(deps: InstituteCoordinatorDeps) {
     }
   }
 
+  async function refreshAccessibleInstitutes(options?: {
+    expectedInstituteId?: string
+    signal?: AbortSignal
+  }): Promise<InstituteWithMembership[]> {
+    const authState = deps.getAuthState()
+    const store = deps.getStore()
+    if (authState.status !== "authenticated") {
+      return []
+    }
+
+    await deps.waitForRefresh()
+
+    let institutes = await deps.fetchInstitutes({ signal: options?.signal })
+
+    if (
+      options?.expectedInstituteId &&
+      !institutes.some((item) => item.id === options.expectedInstituteId) &&
+      deps.getAuthState().selectedInstituteId !== null
+    ) {
+      const prevInstituteId =
+        deps.getStore().activeInstituteId ??
+        deps.getAuthState().selectedInstituteId
+
+      deps.clearAuthInstituteScope()
+      const unscopedToken = await deps.refreshAuthToken({
+        suppressExpiredNotification: true,
+      })
+
+      if (unscopedToken && deps.getAuthState().status === "authenticated") {
+        institutes = await deps.fetchInstitutes({ signal: options?.signal })
+
+        if (prevInstituteId && !deps.getStore().isSwitching) {
+          const rescope = await deps.switchInstituteRequest(prevInstituteId, {
+            signal: options?.signal,
+          })
+          deps.applySwitchSession({
+            accessToken: rescope.access_token,
+            expiresIn: rescope.expires_in,
+            instituteId: rescope.institute_id,
+          })
+        }
+      }
+    }
+
+    if (deps.getAuthState().status === "authenticated") {
+      store.setAccessibleInstitutes(institutes)
+    }
+
+    return institutes
+  }
+
   return {
     initializeInstituteContext,
     switchToInstitute,
+    refreshAccessibleInstitutes,
     clearInstituteContext,
     handleDeniedInstituteScope,
     registerStateResetter,
@@ -624,6 +676,8 @@ ensureInstituteLifecycleWired()
 export const initializeInstituteContext =
   instituteCoordinator.initializeInstituteContext
 export const switchToInstitute = instituteCoordinator.switchToInstitute
+export const refreshAccessibleInstitutes =
+  instituteCoordinator.refreshAccessibleInstitutes
 export const clearInstituteContext = instituteCoordinator.clearInstituteContext
 export const registerInstituteStateResetter =
   instituteCoordinator.registerStateResetter

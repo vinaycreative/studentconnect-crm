@@ -1,11 +1,14 @@
 "use client"
 
+import { useState } from "react"
 import Link from "next/link"
 import {
   CheckIcon,
   ChevronsUpDownIcon,
   GraduationCapIcon,
   Loader2Icon,
+  LockIcon,
+  PlusIcon,
 } from "lucide-react"
 
 import {
@@ -14,6 +17,7 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import {
@@ -23,9 +27,12 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 import {
+  CreateInstituteSheet,
   getInstituteInitials,
   isSelectableInstitute,
+  useAdditionalInstituteEligibility,
   useInstitute,
+  type AdditionalInstituteEligibility,
 } from "@/features/institutes"
 
 /** Brand tile: a light sweep and a small tilt on hover. */
@@ -38,8 +45,46 @@ function LogoTile() {
   )
 }
 
+function getCreateInstituteSubtitle(
+  eligibility: AdditionalInstituteEligibility
+): string {
+  if (eligibility.isChecking && !eligibility.onboardingStatus) {
+    return "Checking eligibility…"
+  }
+  if (eligibility.isError && !eligibility.onboardingStatus) {
+    return "Retry eligibility check"
+  }
+
+  const metric = eligibility.institutesLimitMetric
+  if (eligibility.canCreate) {
+    if (metric) {
+      if (metric.unlimited) {
+        return "Unlimited institutes"
+      }
+      if (metric.used !== null && metric.limit_value !== null) {
+        return `${metric.used} / ${metric.limit_value} used`
+      }
+    }
+    return "Add another institute"
+  }
+
+  switch (eligibility.restrictionReason) {
+    case "onboarding_incomplete":
+      return "Setup required first"
+    case "quota_exhausted":
+      return metric && metric.used !== null && metric.limit_value !== null
+        ? `Limit reached (${metric.used}/${metric.limit_value})`
+        : "Institute limit reached"
+    case "subscription_restricted":
+      return "Subscription required"
+    default:
+      return "Creation restricted"
+  }
+}
+
 export function InstituteSwitcher() {
   const { isMobile, state } = useSidebar()
+  const [createOpen, setCreateOpen] = useState(false)
   const {
     accessibleInstitutes,
     activeInstitute,
@@ -48,8 +93,12 @@ export function InstituteSwitcher() {
     pendingInstituteId,
     switchInstitute,
   } = useInstitute()
+  const eligibility = useAdditionalInstituteEligibility()
 
   const currentName = activeInstitute?.name ?? "Select institute"
+  const createSubtitle = getCreateInstituteSubtitle(eligibility)
+  const isRestricted =
+    Boolean(eligibility.onboardingStatus) && !eligibility.canCreate
 
   // Collapsed: just the logo (the arrow on the menu bubble opens the sidebar).
   if (state === "collapsed" && !isMobile) {
@@ -71,7 +120,13 @@ export function InstituteSwitcher() {
   return (
     <SidebarMenu>
       <SidebarMenuItem>
-        <DropdownMenu>
+        <DropdownMenu
+          onOpenChange={(open) => {
+            if (open && !eligibility.isChecking) {
+              void eligibility.refetch()
+            }
+          }}
+        >
           <DropdownMenuTrigger
             render={
               <SidebarMenuButton
@@ -140,8 +195,38 @@ export function InstituteSwitcher() {
                 })
               )}
             </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuItem
+                disabled={isSwitching}
+                className="gap-2 p-2"
+                onClick={() => setCreateOpen(true)}
+              >
+                <div className="flex size-6 shrink-0 items-center justify-center rounded-md border border-dashed bg-background text-muted-foreground">
+                  {eligibility.isChecking && !eligibility.onboardingStatus ? (
+                    <Loader2Icon className="size-3.5 animate-spin" />
+                  ) : isRestricted ? (
+                    <LockIcon className="size-3.5" />
+                  ) : (
+                    <PlusIcon className="size-3.5" />
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-medium">Create institute</div>
+                  <div className="truncate text-[11px] text-muted-foreground">
+                    {createSubtitle}
+                  </div>
+                </div>
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
+
+        <CreateInstituteSheet
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+          eligibility={eligibility}
+        />
       </SidebarMenuItem>
     </SidebarMenu>
   )

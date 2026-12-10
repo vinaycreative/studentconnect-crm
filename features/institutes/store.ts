@@ -45,6 +45,7 @@ export type InstituteStoreState = {
     membership: MembershipSummary
     institutes?: InstituteWithMembership[]
   }) => void
+  setAccessibleInstitutes: (institutes: InstituteWithMembership[]) => void
   updateActiveInstitute: (institute: InstituteWithMembership) => void
   rollbackSwitch: (input: {
     prevInstituteId: string | null
@@ -165,6 +166,15 @@ export const useInstituteStore = create<InstituteStoreState>()((set) => ({
       instituteEpoch: state.instituteEpoch + 1,
       selectedBranchId: null,
       permissions: [],
+    })),
+
+  setAccessibleInstitutes: (institutes) =>
+    set((state) => ({
+      accessibleInstitutes: institutes,
+      activeInstitute: state.activeInstituteId
+        ? (institutes.find((item) => item.id === state.activeInstituteId) ??
+          state.activeInstitute)
+        : state.activeInstitute,
     })),
 
   updateActiveInstitute: (institute) =>

@@ -10,11 +10,15 @@ import type {
 export type BranchAccessType = z.infer<typeof branchAccessTypeSchema>
 
 import type {
+  additionalInstituteResultSchema,
   branchSummarySchema,
+  createAdditionalInstituteFormSchema,
+  createAdditionalInstituteInputSchema,
   institutePaginationSchema,
   institutePermissionSchema,
   instituteRoleWithPermissionsSchema,
   listInstitutesResultSchema,
+  onboardingStatusResultSchema,
   selfAuthorizationResultSchema,
   switchInstituteMembershipSchema,
   switchInstituteResultSchema,
@@ -39,6 +43,18 @@ export type InstituteRoleWithPermissions = z.infer<
 export type BranchSummary = z.infer<typeof branchSummarySchema>
 export type SelfAuthorizationResult = z.infer<
   typeof selfAuthorizationResultSchema
+>
+export type OnboardingStatusResult = z.infer<
+  typeof onboardingStatusResultSchema
+>
+export type AdditionalInstituteResult = z.infer<
+  typeof additionalInstituteResultSchema
+>
+export type CreateAdditionalInstituteInput = z.input<
+  typeof createAdditionalInstituteInputSchema
+>
+export type CreateAdditionalInstituteFormValues = z.infer<
+  typeof createAdditionalInstituteFormSchema
 >
 
 export type ListInstitutesParams = {

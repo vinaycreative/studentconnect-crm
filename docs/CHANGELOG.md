@@ -14,6 +14,27 @@ Never edit old entries.
 - Reference decisions.
 - Note known bugs or gaps explicitly.
 
+## additional-institutes — 2026-12-10
+
+**Feature**
+
+- `docs/features/additional-institutes.md`
+
+**Built**
+
+- Extended `features/institutes/` (`keys.ts`, `schema.ts`, `types.ts`, `errors.ts`, `api.ts`, `store.ts`, `service.ts`, `index.ts`) with account-level `GET /institutes/onboarding/status`, `POST /institutes`, `refreshAccessibleInstitutes` (including unscoped-token discovery fallback), strict form/payload validation, and documented error-code mapping.
+- Added `useOnboardingStatus`, `useAdditionalInstituteEligibility` (using `can_create_additional_institute` and owner-level `institutes.limit` context without deriving quota from accessible institute counts), `useCreateAdditionalInstitute`, and `CreateInstituteSheet`.
+- Integrated eligibility display, restriction handling, institute creation, list refresh, and post-creation switching into `components/layout/institute-switcher.tsx`.
+- Added unit tests in `features/institutes/additional-institutes.test.ts` (83/83 passing across 14 suites).
+
+**Decisions**
+
+- None (implemented per FE-21 requirements and `docs/api/additional-institutes.md`, `docs/api/institutes.md`, `docs/api/authentication.md`, `docs/api/permissions.md`).
+
+**Known gaps**
+
+- Live authenticated verification against `http://localhost:4000/v1` (eligible creation, restricted creation, exhausted quotas, duplicate slug handling, and switching to the newly created institute) is blocked pending local test account credentials.
+
 ## academic-sessions — 2026-12-10
 
 **Feature**

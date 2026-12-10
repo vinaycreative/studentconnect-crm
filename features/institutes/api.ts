@@ -3,15 +3,21 @@ import { HttpError, http } from "@/lib/http"
 
 import { INSTITUTES_DISCOVERY_PAGE_LIMIT } from "./constants"
 import {
+  createAdditionalInstituteDataEnvelopeSchema,
+  createAdditionalInstituteInputSchema,
   instituteUuidSchema,
   listInstitutesResultSchema,
+  onboardingStatusDataEnvelopeSchema,
   selfAuthorizationDataEnvelopeSchema,
   switchInstituteDataEnvelopeSchema,
 } from "./schema"
 import type {
+  AdditionalInstituteResult,
+  CreateAdditionalInstituteInput,
   InstituteWithMembership,
   ListInstitutesParams,
   ListInstitutesResult,
+  OnboardingStatusResult,
   SelfAuthorizationResult,
   SwitchInstituteResult,
 } from "./types"
@@ -117,4 +123,32 @@ export async function getSelfAuthorization(
   )
 
   return selfAuthorizationDataEnvelopeSchema.parse(data).data
+}
+
+export async function getOnboardingStatus(options?: {
+  signal?: AbortSignal
+}): Promise<OnboardingStatusResult> {
+  assertApiConfigured()
+
+  const { data } = await http.get("/institutes/onboarding/status", {
+    signal: options?.signal,
+    instituteScoped: false,
+  })
+
+  return onboardingStatusDataEnvelopeSchema.parse(data).data
+}
+
+export async function createAdditionalInstituteApi(
+  input: CreateAdditionalInstituteInput,
+  options?: { signal?: AbortSignal }
+): Promise<AdditionalInstituteResult> {
+  assertApiConfigured()
+
+  const payload = createAdditionalInstituteInputSchema.parse(input)
+  const { data } = await http.post("/institutes", payload, {
+    signal: options?.signal,
+    instituteScoped: false,
+  })
+
+  return createAdditionalInstituteDataEnvelopeSchema.parse(data).data
 }
