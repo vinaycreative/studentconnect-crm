@@ -14,6 +14,28 @@ Never edit old entries.
 - Reference decisions.
 - Note known bugs or gaps explicitly.
 
+## academic-sessions — 2026-12-10
+
+**Feature**
+
+- `docs/features/academic-sessions.md`
+
+**Built**
+
+- Built `features/sessions/` (`types.ts`, `schema.ts`, `keys.ts`, `errors.ts`, `permissions.ts`, `api.ts`, `hooks/*`, `components/*`, `sessions.test.ts`, `index.ts`) integrating all seven documented academic session APIs (`GET /academic-sessions`, `GET /academic-sessions/:sessionId`, `POST /academic-sessions`, `PATCH /academic-sessions/:sessionId`, `POST /academic-sessions/:sessionId/activate|complete|archive`).
+- Wired `app/(crm)/sessions/page.tsx` to `AcademicSessionManagementView` and removed unused prototype `features/sessions/session-columns.tsx`.
+- Implemented server-side search, status/`include_archived`, start/end date range filters, and `limit`/`offset` pagination without global branch filters, supporting overlapping sessions, server-authoritative statuses (`upcoming`, `active`, `completed`, `archived`), and `SESSION_NAME_CONFLICT` field-level form error handling.
+- Enforced `academic.sessions.read` / `academic.sessions.manage`, all-branch mutation authorization (`is_owner` or `branch_access_type: "all"`), and `academic.enabled` subscription entitlement with post-mutation query invalidation.
+- Added unit tests in `features/sessions/sessions.test.ts` (53/53 passing across 8 feature suites).
+
+**Decisions**
+
+- None (implemented per FE-13 requirements and `docs/api/academic-sessions.md`, `docs/api/permissions.md`).
+
+**Known gaps**
+
+- Live owner E2E verification passed in `agent-browser` across both seeded institutes (`Herossix Demo Institute` and `Herossix Demo Institute 2`) with 0 console/page errors; restricted-member live verification is blocked because no authenticated restricted-member login fixture exists locally (covered by unit tests).
+
 ## professors-management — 2026-12-10
 
 **Feature**
