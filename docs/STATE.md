@@ -9,8 +9,8 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; centralized backend API/auth/tenancy contracts `[PENDING CLARIFICATION]` before API-backed features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** FE-13 Academic Sessions Management (`feature/academic-sessions`) — implemented and verified via unit tests (`53/53` across 8 suites), TypeScript, ESLint, production build, and live owner E2E in `agent-browser` across both local institutes (`Herossix Demo Institute` & `Herossix Demo Institute 2`)
-- **Current Phase:** Feature development — FE-13 Academic Sessions Management verified live (owner E2E passed; restricted-member live fixture unavailable)
+- **Current Task:** FE-16 Classrooms Management (`feature/classrooms-management`) — implemented and verified via unit tests (`68/68` across 11 suites), TypeScript, ESLint, production build, and live owner E2E in `agent-browser` across both local institutes (`Herossix Demo Institute` & `Herossix Demo Institute 2`)
+- **Current Phase:** Feature development — FE-16 Classrooms Management verified live (owner E2E passed; restricted-member live fixture unavailable)
 - **Human Approval Required:** NO
 - **Blocked:** Restricted-member live E2E verification (no authenticated restricted-member fixture exists locally; covered by unit tests)
 
@@ -37,11 +37,14 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 | Employees Management (FE-11) | Verified Live (Owner E2E) | `feature/roles-permissions` | `features/employees-management.md` | All 8 employee APIs, `/staff` route & Settings card, reusable `MemberSelector` & `MemberFormFields`, `selectedBranchId` filter, `employees.limit` quota, nullable `professor_profile`, bidirectional member/employee invalidation; 43 unit tests + build + live owner E2E pass |
 | Professors Management (FE-12) | Verified Live (Owner E2E) | `feature/professors-management` | `features/professors-management.md` | All 7 professor APIs, `/professors` route, reused `MemberSelector`/`MemberFormFields`/`MemberFormSheet`, server-side filters (`search`, `status`, `is_employee`, `branch_id`, `min_experience_months`), nullable `employee_profile`, 0-month preservation, bidirectional professor/employee/member invalidation; 48 unit tests + build + live owner E2E pass |
 | Academic Sessions Management (FE-13) | Verified Live (Owner E2E) | `feature/academic-sessions` | `features/academic-sessions.md` | All 7 academic session APIs, `/sessions` route, institute-wide scope (no global branch filter), server-side search/status/date-range/pagination filters, overlapping sessions, `SESSION_NAME_CONFLICT` field error, backend status display, `academic.enabled` & all-branch mutation enforcement; 53 unit tests + build + live owner E2E pass |
+| Subjects Management (FE-14) | Implemented | `feature/subjects-management` | — | All 7 subject APIs, `/subjects` route, institute-wide catalog, reusable `SubjectSelector`; 58 unit tests + build pass |
+| Courses Management (FE-15) | Implemented | `feature/subjects-management` | — | All 14 course/branch-pricing/subject APIs, `/courses` route; 63 unit tests + build pass |
+| Classrooms Management (FE-16) | Verified Live (Owner E2E) | `feature/classrooms-management` | `features/classrooms.md` | All 7 classroom APIs, `/classrooms` route, branch-scoped auth (`academic.classrooms.*` + `academic.enabled`), selected branch filter, immutable `branch_id` on PATCH, structured amenities & equipment (max 30, case-insensitive unique), lifecycle transitions; 68 unit tests + build + live owner E2E pass |
 | CRM UI Shell & Mock Pages | Preliminary Prototype | `feature/crm-dashboard-ui` | None (`features/*`) | Outside setup stages; worked on individually during feature development |
 
 ## Current Focus
 
-FE-13 Academic Sessions Management (`features/sessions/`, `app/(crm)/sessions/page.tsx`) is implemented and verified via unit tests (`53/53`), typecheck, lint, production build, and live owner E2E checks in `agent-browser` across both seeded institutes (`Herossix Demo Institute` and `Herossix Demo Institute 2`). Restricted-member live testing remains blocked due to missing restricted-member login credentials.
+FE-16 Classrooms Management (`features/classrooms/`, `app/(crm)/classrooms/page.tsx`) is implemented and verified via unit tests (`68/68` across 11 suites), `tsc --noEmit`, `npm run lint`, `npm run build`, and live owner E2E checks in `agent-browser` across both seeded institutes (`Herossix Demo Institute` and `Herossix Demo Institute 2`). Restricted-member live testing remains blocked due to missing restricted-member login credentials.
 
 ## Next
 
