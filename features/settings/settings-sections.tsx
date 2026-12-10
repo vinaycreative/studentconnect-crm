@@ -32,7 +32,8 @@ const sections: SettingsSection[] = [
     title: "Institute profile",
     description: "Name, logo, contact details and branding.",
     icon: Building2Icon,
-    access: { ownerOnly: true },
+    href: "/settings/institute",
+    access: { anyPermissions: ["institute.read", "institute.update"] },
   },
   {
     title: "Branches",
