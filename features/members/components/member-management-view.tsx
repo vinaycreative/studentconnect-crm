@@ -58,7 +58,11 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { useBranchesList } from "@/features/branches/hooks/use-branches"
-import { useAuthorization, useInstitute } from "@/features/institutes"
+import {
+  useAuthorization,
+  useInstitute,
+  useInstituteEntitlements,
+} from "@/features/institutes"
 import { useRolesList } from "@/features/roles/hooks/use-roles"
 
 import { getMemberErrorMessage, isMemberPermissionError } from "../errors"
@@ -280,6 +284,7 @@ function MembersLoadingSkeleton() {
 
 export function MemberManagementView() {
   const { activeInstitute } = useInstitute()
+  const { businessOperationsEnabled } = useInstituteEntitlements()
   const {
     authorization,
     authorizedBranches,
@@ -357,8 +362,9 @@ export function MemberManagementView() {
       resolveMemberCapabilities({
         auth: authorization,
         institute: activeInstitute,
+        businessOperationsEnabled,
       }),
-    [activeInstitute, authorization],
+    [activeInstitute, authorization, businessOperationsEnabled],
   )
 
   const memberListParams = useMemo(

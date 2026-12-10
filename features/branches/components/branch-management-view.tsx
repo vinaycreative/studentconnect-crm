@@ -58,8 +58,7 @@ import {
 } from "@/features/institutes"
 import {
   selectInstituteUsageMetric,
-  useCurrentSubscription,
-  useSubscriptionUsage,
+  useInstituteUsage,
 } from "@/features/subscriptions"
 
 import { getBranchErrorMessage, isBranchPermissionError } from "../errors"
@@ -153,9 +152,13 @@ function BranchesLoadingSkeleton() {
 export function BranchManagementView() {
   const { activeInstitute, instituteId } = useInstitute()
   const authQuery = useSelfAuthorization()
-  const { getEntitlement } = useInstituteEntitlements()
-  const currentSubscriptionQuery = useCurrentSubscription()
-  const usageQuery = useSubscriptionUsage()
+  const {
+    snapshot: entitlementSnapshot,
+    businessOperationsEnabled,
+    hasResolved: hasResolvedEntitlements,
+    getEntitlement,
+  } = useInstituteEntitlements()
+  const usageQuery = useInstituteUsage()
 
   const [statusFilter, setStatusFilter] =
     useState<BranchStatusFilter>("non_archived")
@@ -175,10 +178,9 @@ export function BranchManagementView() {
   }>({ open: false, branch: null, action: null })
 
   const branchEntitlement = getEntitlement(BRANCH_FEATURE_KEY)
-  const usageReport =
-    usageQuery.data ?? currentSubscriptionQuery.data?.usage ?? null
+  const usageSource = usageQuery.data ?? entitlementSnapshot
   const branchUsageMetric = selectInstituteUsageMetric(
-    usageReport,
+    usageSource,
     instituteId,
     BRANCH_FEATURE_KEY
   )
@@ -190,8 +192,17 @@ export function BranchManagementView() {
         institute: activeInstitute,
         branchEntitlement,
         branchUsageMetric,
+        businessOperationsEnabled,
+        hasResolvedEntitlements,
       }),
-    [activeInstitute, authQuery.data, branchEntitlement, branchUsageMetric]
+    [
+      activeInstitute,
+      authQuery.data,
+      branchEntitlement,
+      branchUsageMetric,
+      businessOperationsEnabled,
+      hasResolvedEntitlements,
+    ]
   )
 
   const listParams = useMemo(
@@ -230,20 +241,27 @@ export function BranchManagementView() {
           ? "Unlimited"
           : branchEntitlement?.limit_value != null
             ? `Up to ${branchEntitlement.limit_value}`
-            : "Plan managed",
+            : "Usage unavailable",
         hint: "Subscription branch allowance",
+      }
+    }
+    if (!branchUsageMetric.is_enabled) {
+      return {
+        value: "Disabled",
+        hint: "Disabled on current subscription plan",
       }
     }
     if (branchUsageMetric.unlimited) {
       return {
         value:
-          branchUsageMetric.used !== null
+          branchUsageMetric.tracked && branchUsageMetric.used !== null
             ? `${branchUsageMetric.used} / ∞`
             : "Unlimited",
         hint: "Unlimited branches on current plan",
       }
     }
     if (
+      branchUsageMetric.tracked &&
       branchUsageMetric.used !== null &&
       branchUsageMetric.limit_value !== null
     ) {
@@ -256,8 +274,11 @@ export function BranchManagementView() {
       }
     }
     return {
-      value: "Plan managed",
-      hint: "Subscription branch allowance",
+      value:
+        branchUsageMetric.limit_value !== null
+          ? `Up to ${branchUsageMetric.limit_value}`
+          : "Usage unavailable",
+      hint: "Usage count unavailable",
     }
   }, [branchEntitlement, branchUsageMetric])
 

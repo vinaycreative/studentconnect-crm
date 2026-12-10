@@ -55,17 +55,18 @@ export function hasRolesManagePermission(
 export function resolveRoleCapabilities(options: {
   auth: SelfAuthorizationResult | null | undefined
   institute: InstituteWithMembership | null | undefined
+  businessOperationsEnabled?: boolean
 }): RoleCapabilities {
-  const { auth, institute } = options
+  const { auth, institute, businessOperationsEnabled } = options
 
   const isOwner = isInstituteOwner(auth)
   const canRead = hasRolesReadPermission(auth)
   const canManage = hasRolesManagePermission(auth)
 
   const isInstituteActive = institute ? institute.status === "active" : false
-  const isBusinessOperationsEnabled = Boolean(
-    institute?.workspace_state.business_operations_enabled
-  )
+  const isBusinessOperationsEnabled =
+    businessOperationsEnabled ??
+    Boolean(institute?.workspace_state.business_operations_enabled)
 
   let mutationsBlockedReason: string | null = null
   if (!canManage) {

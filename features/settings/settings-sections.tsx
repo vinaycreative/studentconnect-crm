@@ -6,6 +6,7 @@ import {
   BriefcaseIcon,
   Building2Icon,
   CalendarCogIcon,
+  CreditCardIcon,
   GlobeIcon,
   MapPinIcon,
   ShieldAlertIcon,
@@ -75,6 +76,30 @@ const sections: SettingsSection[] = [
     icon: CalendarCogIcon,
     access: {
       anyPermissions: [
+        "academic.sessions.read",
+        "academic.sessions.manage",
+        "academic.courses.read",
+        "academic.courses.manage",
+      ],
+    },
+  },
+  {
+    title: "Subscription & plans",
+    description: "Review institute entitlements, resource usage, subscription history, and published plans.",
+    icon: CreditCardIcon,
+    href: "/settings/subscription",
+    access: {
+      anyPermissions: [
+        "institute.read",
+        "institute.update",
+        "branches.read",
+        "branches.manage",
+        "roles.manage",
+        "members.read",
+        "members.manage",
+        "members.invite",
+        "employees.read",
+        "employees.manage",
         "academic.sessions.read",
         "academic.sessions.manage",
         "academic.courses.read",

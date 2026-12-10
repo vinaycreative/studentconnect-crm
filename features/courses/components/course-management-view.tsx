@@ -216,6 +216,7 @@ export function CourseManagementView() {
     refetch: refetchAuth,
   } = useAuthorization()
   const {
+    businessOperationsEnabled,
     getEntitlement,
     isLoading: isEntitlementsLoading,
     isError: isEntitlementsError,
@@ -259,11 +260,13 @@ export function CourseManagementView() {
         institute: activeInstitute,
         academicEntitlement,
         hasResolvedEntitlements,
+        businessOperationsEnabled,
       }),
     [
       academicEntitlement,
       activeInstitute,
       authorization,
+      businessOperationsEnabled,
       hasResolvedEntitlements,
     ]
   )

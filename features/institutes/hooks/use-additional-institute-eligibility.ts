@@ -110,10 +110,11 @@ export function useAdditionalInstituteEligibility(options?: {
 }): AdditionalInstituteEligibility {
   const { account } = useAuth()
   const { membership } = useInstitute()
-  const onboardingQuery = useOnboardingStatus(options)
-  const subscriptionQuery = useCurrentSubscription()
-
   const isActiveInstituteOwner = Boolean(membership?.is_owner)
+  const onboardingQuery = useOnboardingStatus(options)
+  const subscriptionQuery = useCurrentSubscription({
+    enabled: (options?.enabled ?? true) && isActiveInstituteOwner,
+  })
 
   const resolved = useMemo(
     () =>

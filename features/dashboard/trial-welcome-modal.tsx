@@ -5,10 +5,12 @@ import { CalendarDaysIcon, CheckIcon, SparklesIcon, XIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/features/auth"
+import { useInstitute } from "@/features/institutes"
 import {
   formatTrialExpiryDate,
   selectSubscriptionStatusViewModel,
   useCurrentSubscription,
+  type EffectiveEntitlement,
 } from "@/features/subscriptions"
 
 const TRIAL_NOTICE_SHOWN_PREFIX = "studentconnect:trial-notice-shown:"
@@ -73,9 +75,24 @@ const trialNoticeStore = {
   },
 }
 
+function formatTrialHighlight(entitlement: EffectiveEntitlement): string {
+  if (entitlement.feature_type === "limit") {
+    const unitLabel = entitlement.unit ?? entitlement.feature_name
+    if (entitlement.unlimited) {
+      return `Unlimited ${unitLabel}`
+    }
+    if (entitlement.limit_value !== null) {
+      return `${entitlement.limit_value} ${unitLabel}`
+    }
+  }
+  return entitlement.feature_name
+}
+
 export function TrialWelcomeModal() {
   const { account, isAuthenticated } = useAuth()
-  const subscriptionQuery = useCurrentSubscription()
+  const { membership, isReady: isInstituteReady } = useInstitute()
+  const isOwner = isInstituteReady && membership?.is_owner === true
+  const subscriptionQuery = useCurrentSubscription({ enabled: isOwner })
   const activeModalAccountId = useSyncExternalStore(
     trialNoticeStore.subscribe,
     trialNoticeStore.getSnapshot,
@@ -85,7 +102,7 @@ export function TrialWelcomeModal() {
   const accountId = account?.id ?? null
   const viewModel = selectSubscriptionStatusViewModel(subscriptionQuery.data)
   const isActiveTrial = Boolean(
-    viewModel?.isActiveTrial && viewModel.trialExpiryDate
+    isOwner && viewModel?.isActiveTrial && viewModel.trialExpiryDate
   )
 
   useEffect(() => {
@@ -103,6 +120,7 @@ export function TrialWelcomeModal() {
   const isOpen = Boolean(
     isAuthenticated &&
       accountId &&
+      isOwner &&
       activeModalAccountId === accountId &&
       viewModel?.isActiveTrial &&
       viewModel.trialExpiryDate
@@ -131,6 +149,16 @@ export function TrialWelcomeModal() {
 
   const trialEndDate =
     formatTrialExpiryDate(viewModel.trialExpiryDate, "long") ?? ""
+  const trialHeading =
+    viewModel.trialDurationDays !== null
+      ? `Your ${viewModel.trialDurationDays}-day trial is active`
+      : viewModel.planName
+        ? `${viewModel.planName} is active`
+        : "Your trial is active"
+
+  const enabledEntitlements = (subscriptionQuery.data?.entitlements ?? [])
+    .filter((item) => item.is_enabled)
+    .slice(0, 4)
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/35 p-4 backdrop-blur-[2px]">
@@ -156,7 +184,7 @@ export function TrialWelcomeModal() {
           </div>
           <div className="space-y-2 pr-8">
             <h2 id="trial-welcome-title" className="text-2xl font-semibold tracking-tight">
-              Your 14-day trial is active
+              {trialHeading}
             </h2>
             <p className="text-sm leading-6 text-muted-foreground">
               Welcome to StudentConnect. Explore your workspace and see how it fits your institute.
@@ -168,12 +196,16 @@ export function TrialWelcomeModal() {
               <CalendarDaysIcon className="size-4 text-primary" />
               Trial access until {trialEndDate}
             </div>
-            <div className="mt-3 grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
-              <span className="flex items-center gap-2"><CheckIcon className="size-4 text-primary" /> 1 branch</span>
-              <span className="flex items-center gap-2"><CheckIcon className="size-4 text-primary" /> 50 students</span>
-              <span className="flex items-center gap-2"><CheckIcon className="size-4 text-primary" /> 2 staff members</span>
-              <span className="flex items-center gap-2"><CheckIcon className="size-4 text-primary" /> Core modules enabled</span>
-            </div>
+            {enabledEntitlements.length > 0 ? (
+              <div className="mt-3 grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
+                {enabledEntitlements.map((item) => (
+                  <span key={item.feature_id} className="flex items-center gap-2">
+                    <CheckIcon className="size-4 shrink-0 text-primary" />
+                    <span className="truncate">{formatTrialHighlight(item)}</span>
+                  </span>
+                ))}
+              </div>
+            ) : null}
           </div>
 
           <Button className="h-10 w-full" onClick={() => trialNoticeStore.close()}>

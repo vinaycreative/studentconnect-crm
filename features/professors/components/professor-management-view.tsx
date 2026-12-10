@@ -79,8 +79,7 @@ import type { BranchSummary } from "@/features/members"
 import { useRolesList } from "@/features/roles/hooks/use-roles"
 import {
   selectInstituteUsageMetric,
-  useCurrentSubscription,
-  useSubscriptionUsage,
+  useInstituteUsage,
 } from "@/features/subscriptions"
 
 import { getProfessorErrorMessage, isProfessorPermissionError } from "../errors"
@@ -246,12 +245,13 @@ export function ProfessorManagementView() {
     refetch: refetchAuth,
   } = useAuthorization()
   const {
+    snapshot: entitlementSnapshot,
+    businessOperationsEnabled,
     getEntitlement,
     isLoading: isEntitlementsLoading,
     isError: isEntitlementsError,
   } = useInstituteEntitlements()
-  const currentSubscriptionQuery = useCurrentSubscription()
-  const usageQuery = useSubscriptionUsage()
+  const usageQuery = useInstituteUsage()
 
   const [requestedTab, setRequestedTab] = useState<"professors" | "expertise">(
     "professors",
@@ -293,10 +293,9 @@ export function ProfessorManagementView() {
   const academicEntitlement = getEntitlement(ACADEMIC_ENABLED_FEATURE_KEY)
   const hasResolvedEntitlements =
     !isEntitlementsLoading && !isEntitlementsError
-  const usageReport =
-    usageQuery.data ?? currentSubscriptionQuery.data?.usage ?? null
+  const usageSource = usageQuery.data ?? entitlementSnapshot
   const professorUsageMetric = selectInstituteUsageMetric(
-    usageReport,
+    usageSource,
     instituteId,
     PROFESSOR_FEATURE_KEY,
   )
@@ -310,11 +309,13 @@ export function ProfessorManagementView() {
         professorUsageMetric,
         academicEntitlement,
         hasResolvedEntitlements,
+        businessOperationsEnabled,
       }),
     [
       academicEntitlement,
       activeInstitute,
       authorization,
+      businessOperationsEnabled,
       hasResolvedEntitlements,
       professorEntitlement,
       professorUsageMetric,

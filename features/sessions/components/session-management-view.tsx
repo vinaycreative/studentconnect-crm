@@ -230,6 +230,7 @@ export function AcademicSessionManagementView() {
     refetch: refetchAuth,
   } = useAuthorization()
   const {
+    businessOperationsEnabled,
     getEntitlement,
     isLoading: isEntitlementsLoading,
     isError: isEntitlementsError,
@@ -269,11 +270,13 @@ export function AcademicSessionManagementView() {
         institute: activeInstitute,
         academicEntitlement,
         hasResolvedEntitlements,
+        businessOperationsEnabled,
       }),
     [
       academicEntitlement,
       activeInstitute,
       authorization,
+      businessOperationsEnabled,
       hasResolvedEntitlements,
     ]
   )

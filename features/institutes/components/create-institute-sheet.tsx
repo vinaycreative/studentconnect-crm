@@ -447,7 +447,13 @@ function CreateInstituteContent({
                   {metric.is_enabled
                     ? metric.unlimited
                       ? "Unlimited"
-                      : `${metric.used ?? 0} / ${metric.limit_value ?? 0} used`
+                      : metric.tracked &&
+                          metric.used !== null &&
+                          metric.limit_value !== null
+                        ? `${metric.used} / ${metric.limit_value} used`
+                        : metric.limit_value !== null
+                          ? `Limit ${metric.limit_value}`
+                          : "Usage unavailable"
                     : "Disabled"}
                 </Badge>
               </div>

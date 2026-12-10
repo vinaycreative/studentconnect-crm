@@ -1,6 +1,8 @@
 import type {
   EffectiveEntitlement,
   EffectiveEntitlementsResult,
+  InstituteEntitlementSnapshot,
+  InstituteUsageReport,
   OwnerSubscriptionOverview,
   OwnerSubscriptionStatus,
   OwnerUsageReport,
@@ -63,7 +65,8 @@ export function selectIsActiveTrial(
   }
   if (
     overview.subscription_status === "expired" ||
-    overview.subscription_status === "cancelled"
+    overview.subscription_status === "cancelled" ||
+    overview.subscription_status === "unsubscribed"
   ) {
     return false
   }
@@ -74,14 +77,7 @@ export function selectIsActiveTrial(
   }
 
   const effectiveStatus = getEffectiveStatus(subscription)
-  if (effectiveStatus !== "trial" && subscription.status !== "trial") {
-    return false
-  }
-  if (
-    effectiveStatus === "expired" ||
-    effectiveStatus === "cancelled" ||
-    effectiveStatus === "superseded"
-  ) {
+  if (effectiveStatus !== "trial") {
     return false
   }
 
@@ -171,6 +167,28 @@ export function selectTrialEndsAt(
 }
 
 /**
+ * Returns the backend-derived total trial duration in whole days (from `starts_at`
+ * to `trial_ends_at`), or null when those timestamps are unavailable.
+ */
+export function selectTrialDurationDays(
+  overview: OwnerSubscriptionOverview | null | undefined
+): number | null {
+  const subscription =
+    overview?.current_subscription ?? overview?.latest_subscription ?? null
+  if (!subscription) {
+    return null
+  }
+
+  const start = parseValidDate(subscription.starts_at)
+  const end = parseValidDate(subscription.trial_ends_at)
+  if (!start || !end || end.getTime() <= start.getTime()) {
+    return null
+  }
+
+  return Math.max(1, Math.round((end.getTime() - start.getTime()) / MS_PER_DAY))
+}
+
+/**
  * Returns whole days remaining in the trial (rounded up so active trials with
  * < 24h left show 1 day left), 0 when expired, or null if no trial date exists.
  */
@@ -217,6 +235,7 @@ export function formatRemainingTrialDays(days: number | null): string | null {
 type EntitlementSourceInput =
   | OwnerSubscriptionOverview
   | EffectiveEntitlementsResult
+  | InstituteEntitlementSnapshot
   | readonly EffectiveEntitlement[]
   | null
   | undefined
@@ -259,14 +278,22 @@ export function selectIsFeatureEnabled(
   return Boolean(selectEntitlement(source, featureKey)?.is_enabled)
 }
 
-type UsageSourceInput =
+type OwnerUsageSourceInput =
   | OwnerSubscriptionOverview
   | OwnerUsageReport
   | null
   | undefined
 
+type InstituteUsageSourceInput =
+  | OwnerSubscriptionOverview
+  | OwnerUsageReport
+  | InstituteEntitlementSnapshot
+  | InstituteUsageReport
+  | null
+  | undefined
+
 function extractUsageReport(
-  source: UsageSourceInput
+  source: OwnerUsageSourceInput
 ): OwnerUsageReport | null {
   if (!source) {
     return null
@@ -276,7 +303,7 @@ function extractUsageReport(
 
 /** Finds an owner-scoped resource usage metric by `feature_key`. */
 export function selectOwnerUsageMetric(
-  source: UsageSourceInput,
+  source: OwnerUsageSourceInput,
   featureKey: string
 ): ResourceUsageMetric | null {
   const report = extractUsageReport(source)
@@ -291,13 +318,32 @@ export function selectOwnerUsageMetric(
 
 /** Finds an institute-scoped resource usage metric by institute UUID and `feature_key`. */
 export function selectInstituteUsageMetric(
-  source: UsageSourceInput,
+  source: InstituteUsageSourceInput,
   instituteId: string | null | undefined,
   featureKey: string
 ): ResourceUsageMetric | null {
-  if (!instituteId) {
+  if (!source || !instituteId) {
     return null
   }
+
+  if ("limits" in source) {
+    if (source.institute_id !== instituteId) {
+      return null
+    }
+    return (
+      source.limits.find((metric) => metric.feature_key === featureKey) ?? null
+    )
+  }
+
+  if ("institute_id" in source) {
+    if (source.institute_id !== instituteId) {
+      return null
+    }
+    return (
+      source.usage.find((metric) => metric.feature_key === featureKey) ?? null
+    )
+  }
+
   const report = extractUsageReport(source)
   if (!report) {
     return null
@@ -332,6 +378,63 @@ export function selectHasRemainingQuota(
   return metric.remaining !== null && metric.remaining > 0
 }
 
+/**
+ * Returns true only when an enabled, non-unlimited metric is explicitly exhausted
+ * (`exceeded === true` or `remaining <= 0`). Missing/untracked metrics return false.
+ */
+export function selectIsQuotaExhausted(
+  metric: ResourceUsageMetric | null | undefined
+): boolean {
+  if (!metric || !metric.is_enabled || metric.unlimited) {
+    return false
+  }
+  if (metric.exceeded) {
+    return true
+  }
+  return metric.remaining !== null && metric.remaining <= 0
+}
+
+/**
+ * Formats a resource usage metric without ever treating missing usage (`null`
+ * or `tracked === false`) as zero consumption.
+ */
+export function formatUsageMetricSummary(
+  metric: ResourceUsageMetric | null | undefined,
+  entitlement?: EffectiveEntitlement | null
+): string {
+  if (!metric) {
+    if (!entitlement) {
+      return "Usage unavailable"
+    }
+    if (!entitlement.is_enabled) {
+      return "Disabled"
+    }
+    if (entitlement.unlimited) {
+      return "Unlimited"
+    }
+    if (entitlement.limit_value !== null) {
+      return `Limit ${entitlement.limit_value} (usage unavailable)`
+    }
+    return "Usage unavailable"
+  }
+
+  if (!metric.is_enabled) {
+    return "Disabled"
+  }
+  if (metric.unlimited) {
+    return metric.used !== null ? `${metric.used} / Unlimited` : "Unlimited"
+  }
+  if (!metric.tracked || metric.used === null) {
+    return metric.limit_value !== null
+      ? `Limit ${metric.limit_value} (usage unavailable)`
+      : "Usage unavailable"
+  }
+  if (metric.limit_value !== null) {
+    return `${metric.used} / ${metric.limit_value} used`
+  }
+  return `${metric.used} used`
+}
+
 export type SubscriptionStatusKind =
   | "trial"
   | "paid"
@@ -349,6 +452,7 @@ export type SubscriptionStatusViewModel = {
   planName: string | null
   trialEndsAt: string | null
   trialExpiryDate: Date | null
+  trialDurationDays: number | null
   remainingTrialDays: number | null
   subscriptionStatus: OwnerSubscriptionStatus
   currentSubscription: Subscription | null
@@ -395,6 +499,7 @@ export function selectSubscriptionStatusViewModel(
     planName: selectPlanName(overview),
     trialEndsAt: selectTrialEndsAt(overview),
     trialExpiryDate: selectTrialExpiryDate(overview),
+    trialDurationDays: selectTrialDurationDays(overview),
     remainingTrialDays: selectRemainingTrialDays(overview, now),
     subscriptionStatus: overview.subscription_status,
     currentSubscription: overview.current_subscription,

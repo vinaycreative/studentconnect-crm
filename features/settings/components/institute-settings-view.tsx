@@ -14,7 +14,12 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
-import { useAuthorization } from "@/features/institutes"
+import {
+  useAuthorization,
+  useInstitute,
+  useInstituteEntitlements,
+} from "@/features/institutes"
+import { getSubscriptionErrorMessage } from "@/features/subscriptions"
 
 import { useInstituteSettings, useUpdateInstituteSettings } from "../hooks/use-institute-settings"
 import { instituteUpdateInputSchema } from "../schema"
@@ -103,9 +108,13 @@ function TextField({ label, value, onChange, disabled, type = "text", maxLength,
 }
 
 export function InstituteSettingsView() {
+  const { activeInstitute } = useInstitute()
   const authorization = useAuthorization()
+  const { businessOperationsEnabled } = useInstituteEntitlements()
   const canRead = authorization.canAccess({ anyPermissions: ["institute.read", "institute.update"] })
-  const canUpdate = authorization.canAccess({ anyPermissions: ["institute.update"] })
+  const hasUpdatePermission = authorization.canAccess({ anyPermissions: ["institute.update"] })
+  const isInstituteActive = activeInstitute?.status === "active"
+  const canUpdate = hasUpdatePermission && isInstituteActive && businessOperationsEnabled
   const query = useInstituteSettings({ enabled: canRead })
   const mutation = useUpdateInstituteSettings()
   const [draft, setDraft] = useState<FormState | null>(null)
@@ -126,7 +135,10 @@ export function InstituteSettingsView() {
       setDraft(next)
       toast.success("Institute settings saved")
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "Couldn’t save institute settings."
+      const message = getSubscriptionErrorMessage(
+        cause,
+        "Couldn’t save institute settings."
+      )
       setError(message); toast.error(message)
     }
   }
@@ -136,9 +148,16 @@ export function InstituteSettingsView() {
   if (query.isError || !form || !initial) return <Alert variant="destructive"><CircleAlertIcon /><AlertDescription className="flex items-center justify-between gap-4">Couldn’t load institute settings. <Button variant="outline" size="sm" onClick={() => void query.refetch()}>Retry</Button></AlertDescription></Alert>
 
   const disabled = !canUpdate || mutation.isPending
+  const readOnlyNotice = !hasUpdatePermission
+    ? "You have read-only access. Ask an institute administrator for institute.update permission to make changes."
+    : !isInstituteActive
+      ? "Institute profile changes are unavailable until this institute is active."
+      : !businessOperationsEnabled
+        ? "An active subscription or trial is required to update institute settings. Existing settings remain readable."
+        : null
   return <div className="space-y-6">
     <PageHeader title="Institute profile & settings" description="Manage institute-wide identity, communication and operating preferences. These settings are independent of the selected branch." />
-    {!canUpdate ? <Alert><CircleAlertIcon /><AlertDescription>You have read-only access. Ask an institute administrator for <code>institute.update</code> permission to make changes.</AlertDescription></Alert> : null}
+    {readOnlyNotice ? <Alert><CircleAlertIcon /><AlertDescription>{readOnlyNotice}</AlertDescription></Alert> : null}
     {error ? <Alert variant="destructive"><CircleAlertIcon /><AlertDescription>{error}</AlertDescription></Alert> : null}
 
     <Card><CardHeader><CardTitle className="flex items-center gap-2"><Building2Icon className="size-4 text-muted-foreground" />General profile</CardTitle><CardDescription>Keep the legal and contact information shown across the institute.</CardDescription></CardHeader><CardContent className="space-y-4"><div className="grid gap-4 md:grid-cols-2"><TextField label="Institute name" value={form.name} onChange={(v) => set("name", v)} disabled={disabled} maxLength={160} /><TextField label="Legal name" value={form.legal_name} onChange={(v) => set("legal_name", v)} disabled={disabled} maxLength={200} /><TextField label="Email" value={form.email} onChange={(v) => set("email", v)} disabled={disabled} type="email" maxLength={320} /><TextField label="Phone" value={form.phone} onChange={(v) => set("phone", v)} disabled={disabled} placeholder="+919876543210" /><TextField label="GSTIN" value={form.gstin} onChange={(v) => set("gstin", v)} disabled={disabled} maxLength={20} /><TextField label="Postal code" value={form.postal_code} onChange={(v) => set("postal_code", v)} disabled={disabled} maxLength={20} /><TextField label="City" value={form.city} onChange={(v) => set("city", v)} disabled={disabled} maxLength={120} /><TextField label="State" value={form.state} onChange={(v) => set("state", v)} disabled={disabled} maxLength={120} /></div><Field><FieldLabel>Description</FieldLabel><Textarea value={form.description} maxLength={1000} disabled={disabled} onChange={(event) => set("description", event.target.value)} /></Field><Field><FieldLabel>Address</FieldLabel><Textarea value={form.address} maxLength={500} disabled={disabled} onChange={(event) => set("address", event.target.value)} /></Field><div className="grid gap-4 md:grid-cols-3"><TextField label="Country code" value={form.country_code} onChange={(v) => set("country_code", v)} disabled={disabled} maxLength={2} /><TextField label="Timezone (IANA)" value={form.timezone} onChange={(v) => set("timezone", v)} disabled={disabled} maxLength={80} /><TextField label="Currency" value={form.currency} onChange={(v) => set("currency", v)} disabled={disabled} maxLength={3} /></div></CardContent></Card>

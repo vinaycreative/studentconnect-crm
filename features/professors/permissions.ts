@@ -70,6 +70,7 @@ export function resolveProfessorCapabilities(options: {
   professorUsageMetric?: ResourceUsageMetric | null
   academicEntitlement?: EffectiveEntitlement | null
   hasResolvedEntitlements?: boolean
+  businessOperationsEnabled?: boolean
 }): ProfessorCapabilities {
   const {
     auth,
@@ -78,6 +79,7 @@ export function resolveProfessorCapabilities(options: {
     professorUsageMetric,
     academicEntitlement,
     hasResolvedEntitlements,
+    businessOperationsEnabled,
   } = options
 
   const isOwner = isInstituteOwner(auth)
@@ -118,9 +120,9 @@ export function resolveProfessorCapabilities(options: {
   const allBranches = hasAllBranchAccess(auth)
 
   const isInstituteActive = institute ? institute.status === "active" : false
-  const isBusinessOperationsEnabled = Boolean(
-    institute?.workspace_state.business_operations_enabled,
-  )
+  const isBusinessOperationsEnabled =
+    businessOperationsEnabled ??
+    Boolean(institute?.workspace_state.business_operations_enabled)
 
   // Only block via professorEntitlement/professorUsageMetric when explicitly present;
   // never infer professor limits from employees.limit (docs/api/professors.md).

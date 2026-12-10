@@ -42,7 +42,7 @@ function SidebarTrialBannerSkeleton() {
 
 /**
  * Persistent sidebar status card shown above NavUser while the owner's
- * 14-day trial is active. Collapses to an icon trigger with tooltip in icon mode.
+ * trial is active. Collapses to an icon trigger with tooltip in icon mode.
  */
 export function SidebarTrialBanner() {
   const { isAuthenticated, account } = useAuth()
@@ -50,22 +50,19 @@ export function SidebarTrialBanner() {
   const activeInstitute = useInstituteStore((state) => state.activeInstitute)
   const membership = useInstituteStore((state) => state.membership)
   const isSwitching = useInstituteStore((state) => state.isSwitching)
-  const subscriptionQuery = useCurrentSubscription()
 
-  if (!isAuthenticated || !account?.id) {
-    return null
-  }
-
-  // Non-owners and unsubscribed/expired/cancelled institutes never show the trial banner;
-  // skipping the skeleton avoids sidebar height jumps during institute switching.
-  if (membership && !membership.is_owner) {
-    return null
-  }
+  const isOwner = membership?.is_owner === true
   const workspaceSubStatus = activeInstitute?.workspace_state?.subscription_status
-  if (
-    workspaceSubStatus &&
-    workspaceSubStatus !== "active"
-  ) {
+  const shouldCheckTrial = Boolean(
+    isAuthenticated &&
+      account?.id &&
+      isOwner &&
+      (!workspaceSubStatus || workspaceSubStatus === "active")
+  )
+
+  const subscriptionQuery = useCurrentSubscription({ enabled: shouldCheckTrial })
+
+  if (!shouldCheckTrial) {
     return null
   }
 
@@ -82,10 +79,14 @@ export function SidebarTrialBanner() {
     return null
   }
 
+  const trialHeading =
+    viewModel.trialDurationDays !== null
+      ? `${viewModel.trialDurationDays}-day trial`
+      : viewModel.planName ?? "Active trial"
   const daysLabel = formatRemainingTrialDays(viewModel.remainingTrialDays)
   const expiryLabel = formatTrialExpiryDate(viewModel.trialExpiryDate, "medium")
   const tooltipSummary = [
-    "14-day trial",
+    trialHeading,
     daysLabel,
     expiryLabel ? `Ends ${expiryLabel}` : null,
     "View plan",
@@ -104,7 +105,7 @@ export function SidebarTrialBanner() {
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
             <SparklesIcon className="size-3.5 shrink-0 text-brand" />
-            <span>14-day trial</span>
+            <span>{trialHeading}</span>
           </span>
           {daysLabel ? (
             <Badge className="bg-emerald-50 text-emerald-700 tabular-nums dark:bg-emerald-950 dark:text-emerald-300">
@@ -132,7 +133,10 @@ export function SidebarTrialBanner() {
           nativeButton={false}
           className="mt-2.5 w-full justify-between rounded-lg text-xs"
           render={
-            <Link href="/settings" onClick={() => setOpenMobile(false)} />
+            <Link
+              href="/settings/subscription"
+              onClick={() => setOpenMobile(false)}
+            />
           }
         >
           <span>View plan</span>
@@ -145,7 +149,12 @@ export function SidebarTrialBanner() {
           <SidebarMenuButton
             tooltip={tooltipSummary}
             className="justify-center text-brand hover:bg-sidebar-accent hover:text-brand"
-            render={<Link href="/settings" aria-label={tooltipSummary} />}
+            render={
+              <Link
+                href="/settings/subscription"
+                aria-label={tooltipSummary}
+              />
+            }
           >
             <SparklesIcon />
             <span className="sr-only">{tooltipSummary}</span>

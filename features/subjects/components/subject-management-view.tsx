@@ -175,6 +175,7 @@ export function SubjectManagementView() {
     refetch: refetchAuth,
   } = useAuthorization()
   const {
+    businessOperationsEnabled,
     getEntitlement,
     isLoading: isEntitlementsLoading,
     isError: isEntitlementsError,
@@ -210,11 +211,13 @@ export function SubjectManagementView() {
         institute: activeInstitute,
         academicEntitlement,
         hasResolvedEntitlements,
+        businessOperationsEnabled,
       }),
     [
       academicEntitlement,
       activeInstitute,
       authorization,
+      businessOperationsEnabled,
       hasResolvedEntitlements,
     ]
   )

@@ -187,6 +187,7 @@ export function ClassroomManagementView() {
     refetch: refetchAuth,
   } = useAuthorization()
   const {
+    businessOperationsEnabled,
     getEntitlement,
     isLoading: isEntitlementsLoading,
     isError: isEntitlementsError,
@@ -253,12 +254,14 @@ export function ClassroomManagementView() {
         academicEntitlement,
         hasResolvedEntitlements,
         accessibleBranches: availableBranches,
+        businessOperationsEnabled,
       }),
     [
       academicEntitlement,
       activeInstitute,
       authorization,
       availableBranches,
+      businessOperationsEnabled,
       hasResolvedEntitlements,
     ]
   )

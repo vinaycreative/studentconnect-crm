@@ -49,8 +49,9 @@ export type MemberCapabilities = {
 export function resolveMemberCapabilities(options: {
   auth: SelfAuthorizationResult | null | undefined
   institute: InstituteWithMembership | null | undefined
+  businessOperationsEnabled?: boolean
 }): MemberCapabilities {
-  const { auth, institute } = options
+  const { auth, institute, businessOperationsEnabled } = options
 
   const isOwner = isInstituteOwner(auth)
   const canRead = hasAnyPermission(auth, [
@@ -73,9 +74,9 @@ export function resolveMemberCapabilities(options: {
   const allBranches = hasAllBranchAccess(auth)
 
   const isInstituteActive = institute ? institute.status === "active" : false
-  const isBusinessOperationsEnabled = Boolean(
-    institute?.workspace_state.business_operations_enabled,
-  )
+  const isBusinessOperationsEnabled =
+    businessOperationsEnabled ??
+    Boolean(institute?.workspace_state.business_operations_enabled)
 
   let memberMutationsBlockedReason: string | null = null
   if (!canManageMembers) {

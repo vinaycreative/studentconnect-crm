@@ -35,21 +35,48 @@ export function shouldRetrySubscriptionQuery(
 
 export function useAuthenticatedSubscriptionQuery<TData>(options: {
   getKey: (accountId: string | null, instituteId: string | null) => QueryKey
-  queryFn: () => Promise<TData>
+  queryFn: (context: {
+    accountId: string
+    instituteId: string
+    signal: AbortSignal
+  }) => Promise<TData>
+  enabled?: boolean
+  ownerOnly?: boolean
 }) {
   const { isAuthenticated, account } = useAuth()
   const accountId = account?.id ?? null
   const activeInstituteId = useInstituteStore((state) => state.activeInstituteId)
+  const membership = useInstituteStore((state) => state.membership)
   const initStatus = useInstituteStore((state) => state.initStatus)
   const isSwitching = useInstituteStore((state) => state.isSwitching)
 
   const isInstituteReady =
     initStatus === "ready" && Boolean(activeInstituteId) && !isSwitching
+  const isOwnerAllowed = options.ownerOnly ? membership?.is_owner === true : true
+  const isEnabled =
+    isAuthenticated &&
+    Boolean(accountId) &&
+    isInstituteReady &&
+    isOwnerAllowed &&
+    (options.enabled ?? true)
 
   return useQuery({
     queryKey: options.getKey(accountId, activeInstituteId),
-    queryFn: options.queryFn,
-    enabled: isAuthenticated && Boolean(accountId) && isInstituteReady,
+    queryFn: ({ signal }) => {
+      if (!accountId || !activeInstituteId) {
+        return Promise.reject(
+          new HttpError("An active institute must be selected.", {
+            code: "INSTITUTE_CONTEXT_MISSING",
+          })
+        )
+      }
+      return options.queryFn({
+        accountId,
+        instituteId: activeInstituteId,
+        signal,
+      })
+    },
+    enabled: isEnabled,
     retry: shouldRetrySubscriptionQuery,
   })
 }

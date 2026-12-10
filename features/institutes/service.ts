@@ -253,13 +253,17 @@ export function createInstituteCoordinator(deps: InstituteCoordinatorDeps) {
 
       runStateResetters()
       purgeOtherInstituteCaches(result.institute_id)
-      // Revalidate authorization for the newly active institute context.
+      // Revalidate authorization and subscription/entitlement state for the newly active institute context.
       deps.getQueryClient().removeQueries({
         queryKey: instituteQueryKeys.scoped(
           result.institute_id,
           "me",
           "authorization"
         ),
+      })
+      deps.getQueryClient().removeQueries({
+        predicate: (query) =>
+          Array.isArray(query.queryKey) && query.queryKey[0] === "subscriptions",
       })
 
       deps.getStore().commitSwitch({

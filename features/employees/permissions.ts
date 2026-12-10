@@ -58,8 +58,17 @@ export function resolveEmployeeCapabilities(options: {
   institute: InstituteWithMembership | null | undefined
   employeeEntitlement?: EffectiveEntitlement | null
   employeeUsageMetric?: ResourceUsageMetric | null
+  businessOperationsEnabled?: boolean
+  hasResolvedEntitlements?: boolean
 }): EmployeeCapabilities {
-  const { auth, institute, employeeEntitlement, employeeUsageMetric } = options
+  const {
+    auth,
+    institute,
+    employeeEntitlement,
+    employeeUsageMetric,
+    businessOperationsEnabled,
+    hasResolvedEntitlements,
+  } = options
 
   const isOwner = isInstituteOwner(auth)
   const canRead = hasAnyPermission(auth, ["employees.read", "employees.manage"])
@@ -84,13 +93,18 @@ export function resolveEmployeeCapabilities(options: {
   const allBranches = hasAllBranchAccess(auth)
 
   const isInstituteActive = institute ? institute.status === "active" : false
-  const isBusinessOperationsEnabled = Boolean(
-    institute?.workspace_state.business_operations_enabled,
-  )
+  const isBusinessOperationsEnabled =
+    businessOperationsEnabled ??
+    Boolean(institute?.workspace_state.business_operations_enabled)
 
   const entitlementFlag =
     employeeUsageMetric?.is_enabled ?? employeeEntitlement?.is_enabled
-  const isEmployeeEntitlementEnabled = entitlementFlag !== false
+  const isEmployeeEntitlementEnabled =
+    entitlementFlag !== undefined
+      ? entitlementFlag
+      : hasResolvedEntitlements
+        ? false
+        : true
 
   const isEmployeeLimitReached = Boolean(
     employeeUsageMetric &&

@@ -51,7 +51,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { useAuthorization, useInstitute } from "@/features/institutes"
+import {
+  useAuthorization,
+  useInstitute,
+  useInstituteEntitlements,
+} from "@/features/institutes"
 
 import { getRoleErrorMessage, isRolePermissionError } from "../errors"
 import { usePermissionsCatalog } from "../hooks/use-permissions-catalog"
@@ -116,6 +120,7 @@ function RolesLoadingSkeleton() {
 
 export function RoleManagementView() {
   const { activeInstitute } = useInstitute()
+  const { businessOperationsEnabled } = useInstituteEntitlements()
   const {
     authorization,
     isLoading: isAuthLoading,
@@ -143,8 +148,9 @@ export function RoleManagementView() {
       resolveRoleCapabilities({
         auth: authorization,
         institute: activeInstitute,
+        businessOperationsEnabled,
       }),
-    [activeInstitute, authorization]
+    [activeInstitute, authorization, businessOperationsEnabled]
   )
 
   const listParams = useMemo<ListRolesParams | undefined>(

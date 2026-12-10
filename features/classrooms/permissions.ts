@@ -54,6 +54,7 @@ export function resolveClassroomCapabilities(options: {
   academicEntitlement?: EffectiveEntitlement | null
   hasResolvedEntitlements?: boolean
   accessibleBranches?: readonly BranchSummary[]
+  businessOperationsEnabled?: boolean
 }): ClassroomCapabilities {
   const {
     auth,
@@ -61,6 +62,7 @@ export function resolveClassroomCapabilities(options: {
     academicEntitlement,
     hasResolvedEntitlements,
     accessibleBranches,
+    businessOperationsEnabled,
   } = options
 
   const isOwner = isInstituteOwner(auth)
@@ -76,9 +78,9 @@ export function resolveClassroomCapabilities(options: {
   const allBranches = hasAllBranchAccess(auth)
 
   const isInstituteActive = institute ? institute.status === "active" : false
-  const isBusinessOperationsEnabled = Boolean(
-    institute?.workspace_state.business_operations_enabled
-  )
+  const isBusinessOperationsEnabled =
+    businessOperationsEnabled ??
+    Boolean(institute?.workspace_state.business_operations_enabled)
 
   // Respect `academic.enabled` whenever the entitlement record or resolved
   // owner entitlement catalog is available; non-owners without subscription

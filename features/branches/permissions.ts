@@ -69,8 +69,17 @@ export function resolveBranchMutationEligibility(options: {
   institute: InstituteWithMembership | null | undefined
   branchEntitlement?: EffectiveEntitlement | null
   branchUsageMetric?: ResourceUsageMetric | null
+  businessOperationsEnabled?: boolean
+  hasResolvedEntitlements?: boolean
 }): BranchCapabilities {
-  const { auth, institute, branchEntitlement, branchUsageMetric } = options
+  const {
+    auth,
+    institute,
+    branchEntitlement,
+    branchUsageMetric,
+    businessOperationsEnabled,
+    hasResolvedEntitlements,
+  } = options
 
   const isOwner = isInstituteOwner(auth)
   const canRead = hasBranchReadPermission(auth)
@@ -78,13 +87,18 @@ export function resolveBranchMutationEligibility(options: {
   const allBranches = hasAllBranchScope(auth)
 
   const isInstituteActive = institute ? institute.status === "active" : false
-  const isBusinessOperationsEnabled = Boolean(
-    institute?.workspace_state.business_operations_enabled
-  )
+  const isBusinessOperationsEnabled =
+    businessOperationsEnabled ??
+    Boolean(institute?.workspace_state.business_operations_enabled)
 
   const entitlementFlag =
     branchUsageMetric?.is_enabled ?? branchEntitlement?.is_enabled
-  const isBranchEntitlementEnabled = entitlementFlag !== false
+  const isBranchEntitlementEnabled =
+    entitlementFlag !== undefined
+      ? entitlementFlag
+      : hasResolvedEntitlements
+        ? false
+        : true
 
   const isBranchLimitReached = Boolean(
     branchUsageMetric &&

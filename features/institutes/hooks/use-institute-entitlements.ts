@@ -4,31 +4,46 @@ import { useCallback, useMemo } from "react"
 
 import {
   selectEntitlement,
+  selectInstituteUsageMetric,
   selectIsFeatureEnabled,
-  selectSubscriptionStatusViewModel,
-  useCurrentSubscription,
-  useSubscriptionEntitlements,
+  useInstituteEntitlementSnapshot,
 } from "@/features/subscriptions"
 
+import { useInstitute } from "./use-institute"
+
 /**
- * Resolves effective subscription entitlements and trial/plan status
- * for the currently active institute using the existing subscription layer.
+ * Resolves the active institute's effective entitlement snapshot via
+ * `GET /institutes/:instituteId/entitlements` (never using the logged-in
+ * member's personal `/subscriptions/*` records).
  */
 export function useInstituteEntitlements() {
-  const entitlementsQuery = useSubscriptionEntitlements()
-  const currentSubscriptionQuery = useCurrentSubscription()
+  const { activeInstitute, instituteId } = useInstitute()
+  const snapshotQuery = useInstituteEntitlementSnapshot()
+
+  const snapshot = useMemo(() => {
+    const data = snapshotQuery.data
+    if (!data || !instituteId || data.institute_id !== instituteId) {
+      return null
+    }
+    return data
+  }, [instituteId, snapshotQuery.data])
 
   const entitlements = useMemo(
-    () =>
-      entitlementsQuery.data?.entitlements ??
-      currentSubscriptionQuery.data?.entitlements ??
-      [],
-    [currentSubscriptionQuery.data?.entitlements, entitlementsQuery.data?.entitlements]
+    () => snapshot?.entitlements ?? [],
+    [snapshot?.entitlements]
   )
 
-  const subscriptionStatus = selectSubscriptionStatusViewModel(
-    currentSubscriptionQuery.data
-  )
+  const usage = useMemo(() => snapshot?.usage ?? [], [snapshot?.usage])
+
+  const businessOperationsEnabled =
+    snapshot?.business_operations_enabled ??
+    activeInstitute?.workspace_state.business_operations_enabled ??
+    false
+
+  const subscriptionStatus =
+    snapshot?.subscription_status ??
+    activeInstitute?.workspace_state.subscription_status ??
+    null
 
   const getEntitlement = useCallback(
     (featureKey: string) => selectEntitlement(entitlements, featureKey),
@@ -40,13 +55,27 @@ export function useInstituteEntitlements() {
     [entitlements]
   )
 
+  const getUsageMetric = useCallback(
+    (featureKey: string) =>
+      selectInstituteUsageMetric(snapshot, instituteId, featureKey),
+    [instituteId, snapshot]
+  )
+
   return {
+    snapshot,
     entitlements,
+    usage,
+    subscription: snapshot?.subscription ?? null,
     subscriptionStatus,
-    isLoading:
-      entitlementsQuery.isPending && currentSubscriptionQuery.isPending,
-    isError: entitlementsQuery.isError && currentSubscriptionQuery.isError,
+    isEffective: snapshot?.is_effective ?? false,
+    businessOperationsEnabled,
+    hasResolved: Boolean(snapshot) && snapshotQuery.isSuccess,
+    isLoading: snapshotQuery.isPending,
+    isError: snapshotQuery.isError,
+    error: snapshotQuery.error ?? null,
+    refetch: snapshotQuery.refetch,
     getEntitlement,
     isFeatureEnabled,
+    getUsageMetric,
   }
 }

@@ -78,8 +78,7 @@ import type { BranchSummary } from "@/features/members"
 import { useRolesList } from "@/features/roles/hooks/use-roles"
 import {
   selectInstituteUsageMetric,
-  useCurrentSubscription,
-  useSubscriptionUsage,
+  useInstituteUsage,
 } from "@/features/subscriptions"
 
 import { getEmployeeErrorMessage, isEmployeePermissionError } from "../errors"
@@ -265,9 +264,13 @@ export function EmployeeManagementView() {
     error: authError,
     refetch: refetchAuth,
   } = useAuthorization()
-  const { getEntitlement } = useInstituteEntitlements()
-  const currentSubscriptionQuery = useCurrentSubscription()
-  const usageQuery = useSubscriptionUsage()
+  const {
+    snapshot: entitlementSnapshot,
+    businessOperationsEnabled,
+    hasResolved: hasResolvedEntitlements,
+    getEntitlement,
+  } = useInstituteEntitlements()
+  const usageQuery = useInstituteUsage()
 
   const [searchInput, setSearchInput] = useState("")
   const [appliedSearch, setAppliedSearch] = useState("")
@@ -300,10 +303,9 @@ export function EmployeeManagementView() {
   >(null)
 
   const employeeEntitlement = getEntitlement(EMPLOYEE_FEATURE_KEY)
-  const usageReport =
-    usageQuery.data ?? currentSubscriptionQuery.data?.usage ?? null
+  const usageSource = usageQuery.data ?? entitlementSnapshot
   const employeeUsageMetric = selectInstituteUsageMetric(
-    usageReport,
+    usageSource,
     instituteId,
     EMPLOYEE_FEATURE_KEY,
   )
@@ -315,8 +317,17 @@ export function EmployeeManagementView() {
         institute: activeInstitute,
         employeeEntitlement,
         employeeUsageMetric,
+        businessOperationsEnabled,
+        hasResolvedEntitlements,
       }),
-    [activeInstitute, authorization, employeeEntitlement, employeeUsageMetric],
+    [
+      activeInstitute,
+      authorization,
+      businessOperationsEnabled,
+      employeeEntitlement,
+      employeeUsageMetric,
+      hasResolvedEntitlements,
+    ],
   )
 
   const memberCapabilities = useMemo(
@@ -427,20 +438,27 @@ export function EmployeeManagementView() {
           ? "Unlimited"
           : employeeEntitlement?.limit_value != null
             ? `Up to ${employeeEntitlement.limit_value}`
-            : "Plan managed",
+            : "Usage unavailable",
         hint: "Per-institute employee allowance",
+      }
+    }
+    if (!employeeUsageMetric.is_enabled) {
+      return {
+        value: "Disabled",
+        hint: "Disabled on current subscription plan",
       }
     }
     if (employeeUsageMetric.unlimited) {
       return {
         value:
-          employeeUsageMetric.used !== null
+          employeeUsageMetric.tracked && employeeUsageMetric.used !== null
             ? `${employeeUsageMetric.used} / ∞`
             : "Unlimited",
         hint: "Unlimited employees on current plan",
       }
     }
     if (
+      employeeUsageMetric.tracked &&
       employeeUsageMetric.used !== null &&
       employeeUsageMetric.limit_value !== null
     ) {
@@ -453,8 +471,11 @@ export function EmployeeManagementView() {
       }
     }
     return {
-      value: "Plan managed",
-      hint: "Per-institute employee allowance",
+      value:
+        employeeUsageMetric.limit_value !== null
+          ? `Up to ${employeeUsageMetric.limit_value}`
+          : "Usage unavailable",
+      hint: "Usage count unavailable",
     }
   }, [employeeEntitlement, employeeUsageMetric])
 

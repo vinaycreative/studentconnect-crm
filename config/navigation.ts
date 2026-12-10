@@ -178,6 +178,8 @@ export const settingsNavItem: NavItem = {
   icon: SettingsIcon,
   access: {
     anyPermissions: [
+      "institute.read",
+      "institute.update",
       "branches.read",
       "branches.manage",
       "roles.manage",

@@ -202,6 +202,7 @@ export function BatchManagementView() {
     refetch: refetchAuth,
   } = useAuthorization()
   const {
+    businessOperationsEnabled,
     getEntitlement,
     isLoading: isEntitlementsLoading,
     isError: isEntitlementsError,
@@ -268,12 +269,14 @@ export function BatchManagementView() {
         academicEntitlement,
         hasResolvedEntitlements,
         accessibleBranches: availableBranches,
+        businessOperationsEnabled,
       }),
     [
       academicEntitlement,
       activeInstitute,
       authorization,
       availableBranches,
+      businessOperationsEnabled,
       hasResolvedEntitlements,
     ]
   )

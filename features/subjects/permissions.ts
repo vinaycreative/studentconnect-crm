@@ -35,9 +35,15 @@ export function resolveSubjectCapabilities(options: {
   institute: InstituteWithMembership | null | undefined
   academicEntitlement?: EffectiveEntitlement | null
   hasResolvedEntitlements?: boolean
+  businessOperationsEnabled?: boolean
 }): SubjectCapabilities {
-  const { auth, institute, academicEntitlement, hasResolvedEntitlements } =
-    options
+  const {
+    auth,
+    institute,
+    academicEntitlement,
+    hasResolvedEntitlements,
+    businessOperationsEnabled,
+  } = options
 
   const isOwner = isInstituteOwner(auth)
   const canRead = hasAnyPermission(auth, [
@@ -48,9 +54,9 @@ export function resolveSubjectCapabilities(options: {
   const allBranches = hasAllBranchAccess(auth)
 
   const isInstituteActive = institute ? institute.status === "active" : false
-  const isBusinessOperationsEnabled = Boolean(
-    institute?.workspace_state.business_operations_enabled
-  )
+  const isBusinessOperationsEnabled =
+    businessOperationsEnabled ??
+    Boolean(institute?.workspace_state.business_operations_enabled)
 
   // Respect `academic.enabled` whenever the entitlement record or resolved
   // owner entitlement catalog is available; non-owners without subscription
