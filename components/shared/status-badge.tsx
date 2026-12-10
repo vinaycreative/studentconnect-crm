@@ -27,6 +27,7 @@ const toneByStatus: Record<string, Tone> = {
   Maintenance: "warning",
   Overdue: "danger",
   Lost: "danger",
+  Cancelled: "danger",
   Completed: "neutral",
   Inactive: "neutral",
   Archived: "neutral",

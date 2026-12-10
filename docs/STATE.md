@@ -9,10 +9,10 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; centralized backend API/auth/tenancy contracts `[PENDING CLARIFICATION]` before API-backed features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** FE-16 Classrooms Management (`feature/classrooms-management`) — implemented and verified via unit tests (`68/68` across 11 suites), TypeScript, ESLint, production build, and live owner E2E in `agent-browser` across both local institutes (`Herossix Demo Institute` & `Herossix Demo Institute 2`)
-- **Current Phase:** Feature development — FE-16 Classrooms Management verified live (owner E2E passed; restricted-member live fixture unavailable)
+- **Current Task:** FE-17 Batches Management (`feature/batches-management`) — implemented and verified via unit tests (`73/73` across 12 suites), TypeScript, ESLint, production build, and live owner E2E in `agent-browser` across both local institutes (`Herossix Demo Institute` & `Herossix Demo Institute 2`)
+- **Current Phase:** Feature development — FE-17 Batches Management verified live (owner E2E passed; restricted-member & occupancy live fixtures unavailable)
 - **Human Approval Required:** NO
-- **Blocked:** Restricted-member live E2E verification (no authenticated restricted-member fixture exists locally; covered by unit tests)
+- **Blocked:** Restricted-member & occupancy live E2E verification (no authenticated restricted-member or enrolled-student occupancy fixture exists locally; covered by unit tests)
 
 ## Foundation
 
@@ -40,11 +40,12 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 | Subjects Management (FE-14) | Implemented | `feature/subjects-management` | — | All 7 subject APIs, `/subjects` route, institute-wide catalog, reusable `SubjectSelector`; 58 unit tests + build pass |
 | Courses Management (FE-15) | Implemented | `feature/subjects-management` | — | All 14 course/branch-pricing/subject APIs, `/courses` route; 63 unit tests + build pass |
 | Classrooms Management (FE-16) | Verified Live (Owner E2E) | `feature/classrooms-management` | `features/classrooms.md` | All 7 classroom APIs, `/classrooms` route, branch-scoped auth (`academic.classrooms.*` + `academic.enabled`), selected branch filter, immutable `branch_id` on PATCH, structured amenities & equipment (max 30, case-insensitive unique), lifecycle transitions; 68 unit tests + build + live owner E2E pass |
+| Batches Management (FE-17) | Verified Live (Owner E2E) | `feature/batches-management` | `features/batches.md` | All 8 batch APIs, `/batches` route, branch-scoped auth (`academic.batches.*` + `academic.enabled`), server-side search/branch/course/session/status/pagination, immutable `branch_id`/`course_id` on PATCH, branch-filtered active course picker, optional assignable sessions, lifecycle transitions (`activate`/`complete`/`cancel`/`archive`), error mapping; 73 unit tests + build + live owner E2E pass |
 | CRM UI Shell & Mock Pages | Preliminary Prototype | `feature/crm-dashboard-ui` | None (`features/*`) | Outside setup stages; worked on individually during feature development |
 
 ## Current Focus
 
-FE-16 Classrooms Management (`features/classrooms/`, `app/(crm)/classrooms/page.tsx`) is implemented and verified via unit tests (`68/68` across 11 suites), `tsc --noEmit`, `npm run lint`, `npm run build`, and live owner E2E checks in `agent-browser` across both seeded institutes (`Herossix Demo Institute` and `Herossix Demo Institute 2`). Restricted-member live testing remains blocked due to missing restricted-member login credentials.
+FE-17 Batches Management (`features/batches/`, `app/(crm)/batches/page.tsx`) is implemented and verified via unit tests (`73/73` across 12 suites), `tsc --noEmit`, `npm run lint`, `npm run build`, and live owner E2E checks in `agent-browser` across both seeded institutes (`Herossix Demo Institute` and `Herossix Demo Institute 2`). Restricted-member and occupancy-conflict live checks remain blocked due to missing local fixtures (covered by unit tests).
 
 ## Next
 
