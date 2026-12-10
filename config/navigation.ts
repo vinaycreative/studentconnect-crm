@@ -67,15 +67,13 @@ export const navGroups: NavGroup[] = [
     label: "Academics",
     items: [
       {
-        title: "Courses & Subjects",
+        title: "Courses",
         href: "/courses",
         icon: BookOpenIcon,
         access: {
           anyPermissions: [
             "academic.courses.read",
             "academic.courses.manage",
-            "academic.subjects.read",
-            "academic.subjects.manage",
           ],
         },
       },
