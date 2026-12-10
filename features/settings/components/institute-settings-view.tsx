@@ -63,6 +63,10 @@ function toForm(institute: { [key: string]: unknown }): FormState {
 
 const cleanNullable = (value: string) => value.trim() || null
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+export function parseReminderDays(value: string): number[] {
+  if (value.trim() === "") return []
+  return value.split(",").map((part) => part.trim() === "" ? Number.NaN : Number(part.trim()))
+}
 
 function buildPayload(form: FormState, initial: FormState): InstituteUpdateInput {
   const payload: Record<string, unknown> = {}
@@ -90,8 +94,8 @@ function buildPayload(form: FormState, initial: FormState): InstituteUpdateInput
   for (const field of ["email_enabled", "sms_enabled", "whatsapp_enabled"] as const) if (form[field] !== initial[field]) communication[field] = form[field]
   for (const field of ["sender_name", "reply_to_email"] as const) if (cleanNullable(form[field]) !== cleanNullable(initial[field])) communication[field] = cleanNullable(form[field])
   const reminders: Record<string, unknown> = {}
-  const reminderDays = form.fee_due_reminder_days_before.split(",").map((value) => Number(value.trim())).filter((value) => Number.isInteger(value))
-  const initialDays = initial.fee_due_reminder_days_before.split(",").map((value) => Number(value.trim())).filter((value) => Number.isInteger(value))
+  const reminderDays = parseReminderDays(form.fee_due_reminder_days_before)
+  const initialDays = parseReminderDays(initial.fee_due_reminder_days_before)
   if (!same(reminderDays, initialDays)) reminders.fee_due_reminder_days_before = reminderDays
   if (form.attendance_absence_alert !== initial.attendance_absence_alert) reminders.attendance_absence_alert = form.attendance_absence_alert
   if (form.exam_schedule_reminder_hours_before !== initial.exam_schedule_reminder_hours_before) reminders.exam_schedule_reminder_hours_before = Number(form.exam_schedule_reminder_hours_before)

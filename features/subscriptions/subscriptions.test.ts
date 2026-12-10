@@ -466,6 +466,27 @@ describe("FE-22 Subscriptions, Entitlements, Usage & Plans", () => {
     assert.equal(selectIsPaidSubscription(paidOverview), true)
     assert.equal(paidVm?.kind, "paid")
     assert.equal(paidVm?.isActiveTrial, false)
+
+    const operationallyActiveTrial = makeOverview({
+      current_subscription: makeSubscription({
+        status: "trial",
+        effective_status: "active",
+        trial_ends_at: "2026-12-11T00:00:00Z",
+      }),
+    })
+    assert.equal(selectIsActiveTrial(operationallyActiveTrial, now), true)
+    assert.equal(selectIsPaidSubscription(operationallyActiveTrial), false)
+
+    const expiredOperationalTrial = makeOverview({
+      subscription_status: "expired",
+      current_subscription: makeSubscription({
+        status: "trial",
+        effective_status: "expired",
+        trial_ends_at: "2026-12-07T00:00:00Z",
+      }),
+    })
+    assert.equal(selectIsActiveTrial(expiredOperationalTrial, now), false)
+    assert.equal(selectIsPaidSubscription(expiredOperationalTrial), false)
   })
 
   it("handles unlimited resources, exhausted quotas, disabled features, and unavailable usage without assuming zero", () => {

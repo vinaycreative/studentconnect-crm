@@ -76,8 +76,12 @@ export function selectIsActiveTrial(
     return false
   }
 
+  // `status` is lifecycle state; `effective_status` is operational state.
+  if (subscription.status !== "trial") {
+    return false
+  }
   const effectiveStatus = getEffectiveStatus(subscription)
-  if (effectiveStatus !== "trial") {
+  if (effectiveStatus !== "trial" && effectiveStatus !== "active") {
     return false
   }
 
@@ -94,6 +98,9 @@ export function selectIsPaidSubscription(
     return false
   }
 
+  if (subscription.status !== "active" && subscription.status !== "past_due") {
+    return false
+  }
   const effectiveStatus = getEffectiveStatus(subscription)
   return effectiveStatus === "active" || effectiveStatus === "past_due"
 }
