@@ -3,6 +3,7 @@
 import Link from "next/link"
 import {
   ChevronsUpDownIcon,
+  Loader2Icon,
   LogOutIcon,
   SettingsIcon,
   UserRoundIcon,
@@ -24,9 +25,26 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { settingsNavItem } from "@/config/navigation"
+import { useAuth, useLogout } from "@/features/auth"
+import { useAuthorization } from "@/features/institutes"
 import type { CurrentUser } from "@/lib/data/institute"
 
-function UserSummary({ user }: { user: CurrentUser }) {
+type DisplayUser = {
+  name: string
+  subtitle: string
+  initials: string
+}
+
+function getAccountInitials(identifier: string | null | undefined): string {
+  if (!identifier) {
+    return "SC"
+  }
+  const letters = identifier.replace(/[^a-zA-Z0-9]/g, "")
+  return (letters.slice(0, 2) || "SC").toUpperCase()
+}
+
+function UserSummary({ user }: { user: DisplayUser }) {
   return (
     <>
       <div className="relative shrink-0">
@@ -41,7 +59,9 @@ function UserSummary({ user }: { user: CurrentUser }) {
       </div>
       <div className="grid flex-1 text-left text-sm leading-tight">
         <span className="truncate font-medium">{user.name}</span>
-        <span className="truncate text-xs text-muted-foreground">{user.email}</span>
+        <span className="truncate text-xs text-muted-foreground">
+          {user.subtitle}
+        </span>
       </div>
     </>
   )
@@ -49,6 +69,25 @@ function UserSummary({ user }: { user: CurrentUser }) {
 
 export function NavUser({ user }: { user: CurrentUser }) {
   const { isMobile } = useSidebar()
+  const { account } = useAuth()
+  const { isReady, canAccess } = useAuthorization()
+  const logoutMutation = useLogout()
+  const canViewSettings = isReady && canAccess(settingsNavItem.access)
+
+  const displayUser: DisplayUser = account
+    ? {
+        name: account.email ?? account.phone ?? "Signed in",
+        subtitle:
+          account.email && account.phone
+            ? account.phone
+            : `Account · ${account.status}`,
+        initials: getAccountInitials(account.email ?? account.phone),
+      }
+    : {
+        name: user.name,
+        subtitle: user.email,
+        initials: user.initials,
+      }
 
   return (
     <SidebarMenu>
@@ -59,7 +98,7 @@ export function NavUser({ user }: { user: CurrentUser }) {
               <SidebarMenuButton size="lg" className="aria-expanded:bg-sidebar-accent" />
             }
           >
-            <UserSummary user={user} />
+            <UserSummary user={displayUser} />
             <ChevronsUpDownIcon className="ml-auto size-4 group-data-[collapsible=icon]:hidden text-muted-foreground transition-colors group-hover/menu-button:text-foreground" />
           </DropdownMenuTrigger>
           <DropdownMenuContent
@@ -71,7 +110,7 @@ export function NavUser({ user }: { user: CurrentUser }) {
             <DropdownMenuGroup>
               <DropdownMenuLabel className="p-0 font-normal">
                 <div className="flex items-center gap-2 px-1 py-1.5">
-                  <UserSummary user={user} />
+                  <UserSummary user={displayUser} />
                 </div>
               </DropdownMenuLabel>
             </DropdownMenuGroup>
@@ -81,15 +120,24 @@ export function NavUser({ user }: { user: CurrentUser }) {
                 <UserRoundIcon />
                 Account
               </DropdownMenuItem>
-              <DropdownMenuItem render={<Link href="/settings" />}>
-                <SettingsIcon />
-                Settings
-              </DropdownMenuItem>
+              {canViewSettings ? (
+                <DropdownMenuItem render={<Link href="/settings" />}>
+                  <SettingsIcon />
+                  Settings
+                </DropdownMenuItem>
+              ) : null}
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>
-              <LogOutIcon />
-              Log out
+            <DropdownMenuItem
+              disabled={logoutMutation.isPending}
+              onClick={() => logoutMutation.mutate()}
+            >
+              {logoutMutation.isPending ? (
+                <Loader2Icon className="animate-spin" />
+              ) : (
+                <LogOutIcon />
+              )}
+              {logoutMutation.isPending ? "Signing out…" : "Log out"}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

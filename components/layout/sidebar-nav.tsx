@@ -7,9 +7,17 @@ import {
   SidebarGroup,
   SidebarGroupLabel,
   SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuSkeleton,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { navGroups, settingsNavItem } from "@/config/navigation"
+import {
+  navGroups,
+  settingsNavItem,
+  type NavGroup,
+  type NavItem,
+} from "@/config/navigation"
+import { useAuthorization, type AccessRequirement } from "@/features/institutes"
 import type { NavBadge } from "@/lib/data/sidebar"
 import { cn } from "@/lib/utils"
 
@@ -22,23 +30,62 @@ const bubbleClasses = cn(
   "dark:collapsed:bg-sidebar-accent",
 )
 
-function filterGroups(query: string) {
+function filterGroups(
+  groups: NavGroup[],
+  query: string,
+  canAccessItem: (item: NavItem) => boolean
+) {
   const q = query.trim().toLowerCase()
-  if (!q) return navGroups
-  return navGroups
+  return groups
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => item.title.toLowerCase().includes(q)),
+      items: group.items.filter(
+        (item) =>
+          canAccessItem(item) &&
+          (!q || item.title.toLowerCase().includes(q))
+      ),
     }))
     .filter((group) => group.items.length > 0)
 }
 
 const SettingsIcon = settingsNavItem.icon
 
+export function SidebarSettingsGroup() {
+  const { isReady, canAccess } = useAuthorization()
+
+  if (!isReady || !canAccess(settingsNavItem.access)) {
+    return null
+  }
+
+  return (
+    <SidebarGroup className="mt-auto collapsed:hidden">
+      <SidebarMenu>
+        <NavLink
+          href={settingsNavItem.href}
+          title={settingsNavItem.title}
+          icon={
+            <SettingsIcon className="duration-500! group-hover/menu-button:rotate-90" />
+          }
+        />
+      </SidebarMenu>
+    </SidebarGroup>
+  )
+}
+
 export function SidebarNav({ badges = {} }: { badges?: Record<string, NavBadge> }) {
   const { toggleSidebar } = useSidebar()
+  const { isLoading, isReady, canAccess } = useAuthorization()
   const [query, setQuery] = useState("")
-  const groups = filterGroups(query)
+
+  const canAccessNavItem = (item: { access?: AccessRequirement }) => {
+    if (!item.access) {
+      return true
+    }
+    return isReady && canAccess(item.access)
+  }
+
+  const groups = filterGroups(navGroups, query, canAccessNavItem)
+  const showSettingsInBubble = canAccessNavItem(settingsNavItem)
   // Counts links across all groups so the entrance animation runs top to bottom.
   let linkIndex = 0
 
@@ -47,7 +94,7 @@ export function SidebarNav({ badges = {} }: { badges?: Record<string, NavBadge> 
       <div className="px-2 pt-1 collapsed:hidden">
         <SidebarSearch value={query} onChange={setQuery} />
       </div>
-      {groups.length === 0 && (
+      {groups.length === 0 && !isLoading && (
         <p className="px-4 py-2 text-xs text-muted-foreground animate-in fade-in">No pages match “{query}”.</p>
       )}
       {/* Collapsed, the menu becomes one floating "bubble" centred in the sidebar. */}
@@ -83,17 +130,34 @@ export function SidebarNav({ badges = {} }: { badges?: Record<string, NavBadge> 
             </SidebarMenu>
           </SidebarGroup>
         ))}
+        {isLoading ? (
+          <SidebarGroup className="collapsed:hidden">
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuSkeleton showIcon />
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuSkeleton showIcon />
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuSkeleton showIcon />
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroup>
+        ) : null}
         {/* Collapsed only: Settings closes the bubble (expanded, it sits at the bottom of the sidebar). */}
-        <SidebarGroup className="hidden collapsed:flex collapsed:p-0">
-          <div className="mx-auto my-1.5 h-px w-4 bg-border" />
-          <SidebarMenu>
-            <NavLink
-              href={settingsNavItem.href}
-              title={settingsNavItem.title}
-              icon={<SettingsIcon className="duration-500! group-hover/menu-button:rotate-90" />}
-            />
-          </SidebarMenu>
-        </SidebarGroup>
+        {showSettingsInBubble ? (
+          <SidebarGroup className="hidden collapsed:flex collapsed:p-0">
+            <div className="mx-auto my-1.5 h-px w-4 bg-border" />
+            <SidebarMenu>
+              <NavLink
+                href={settingsNavItem.href}
+                title={settingsNavItem.title}
+                icon={<SettingsIcon className="duration-500! group-hover/menu-button:rotate-90" />}
+              />
+            </SidebarMenu>
+          </SidebarGroup>
+        ) : null}
       </div>
     </>
   )

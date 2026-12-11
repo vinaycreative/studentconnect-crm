@@ -1,0 +1,177 @@
+# StudentConnect CRM — API Reference
+
+This directory documents the REST APIs consumed by StudentConnect CRM, a multi-tenant SaaS for coaching institutes. Each institute has its own members, branches and operational data. Accounts may access multiple institutes. Subscriptions belong to the primary owner's account.
+
+The API is responsible for authentication, authorization, validation, business rules and persistence. CRM clients use the REST API, not direct database access.
+
+## 1. API documentation index
+
+| Document                               | Contents                                                                                                                            | Contract status                                                                            |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [authentication.md](authentication.md) | Login, token refresh, cookies, current account, logout, account activation and resend activation; request/response types and errors | Detailed                                                                                   |
+| [institutes.md](institutes.md)         | Registration, onboarding status, initial setup, institute discovery, switching, institute DTOs and tenant context                   | Detailed for listed operations; authorization, entitlements and branches are overview only |
+| [subscriptions.md](subscriptions.md)   | Owner subscription status, history, effective entitlements, usage, trial lifecycle and frontend integration rules                  | Detailed for owner read APIs; platform administration is backend-only                     |
+| [branches.md](branches.md)             | Branch listing, creation, updates, lifecycle and branch context rules                                                              | Detailed                                                                                   |
+| [permissions.md](permissions.md)       | Authorization, permission catalog, roles, member roles and branch access                                                           | Detailed                                                                                   |
+| [members.md](members.md)               | Member CRUD, lifecycle and invitations                                                                                             | Detailed                                                                                   |
+| [employees.md](employees.md)           | Employee CRUD, lifecycle and employment fields                                                                                     | Detailed                                                                                   |
+| [professors.md](professors.md)         | Professor CRUD, lifecycle and faculty fields                                                                                       | Detailed                                                                                   |
+| [academic-sessions.md](academic-sessions.md) | Academic session CRUD and lifecycle                                                                                           | Detailed                                                                                   |
+| [subjects.md](subjects.md)             | Subject CRUD and lifecycle                                                                                                         | Detailed                                                                                   |
+| [courses.md](courses.md)               | Course CRUD, branch availability, pricing and subject relationships                                                                 | Detailed                                                                                   |
+| [batches.md](batches.md)               | Batch CRUD, branch/course/session relationships and lifecycle                                                                       | Detailed                                                                                   |
+| [classrooms.md](classrooms.md)         | Classroom CRUD, branch relationship and lifecycle                                                                                  | Detailed                                                                                   |
+| [professor-assignments.md](professor-assignments.md) | Professor expertise and batch teaching assignments                                                    | Detailed                                                                                   |
+
+### Documented endpoints
+
+Paths are relative to the API base URL (`/v1`).
+
+| Method | Endpoint                         | Authentication                           | Success |
+| ------ | -------------------------------- | ---------------------------------------- | ------- |
+| POST   | `/auth/institute/login`          | Public                                   | 200     |
+| POST   | `/auth/institute/refresh`        | Refresh cookie or token                  | 200     |
+| GET    | `/auth/institute/me`             | Bearer                                   | 200     |
+| POST   | `/auth/institute/logout`         | Bearer                                   | 204     |
+| POST   | `/institutes/activate`           | Activation token in body                 | 200     |
+| POST   | `/institutes/resend-activation`  | Public                                   | 200     |
+| POST   | `/institutes/register`           | Public                                   | 201     |
+| GET    | `/institutes/onboarding/status`  | Bearer                                   | 200     |
+| POST   | `/institutes/:instituteId/setup` | Bearer, institute context, primary owner | 200     |
+| GET    | `/institutes`                    | Bearer                                   | 200     |
+| POST   | `/auth/institute/switch`         | Bearer                                   | 200     |
+| GET    | `/subscriptions/current`         | Bearer, primary owner                   | 200     |
+| GET    | `/subscriptions/history`         | Bearer, primary owner                   | 200     |
+| GET    | `/subscriptions/entitlements`    | Bearer, primary owner                   | 200     |
+| GET    | `/subscriptions/usage`            | Bearer, primary owner                   | 200     |
+
+## 2. Module availability
+
+Backend availability and documentation coverage are separate. An available module without a detailed contract is not yet fully documented for frontend integration.
+
+| Module                                               | API status | Documentation                                                          |
+| ---------------------------------------------------- | ---------- | ---------------------------------------------------------------------- |
+| Authentication                                       | Available  | [authentication.md](authentication.md) — listed endpoints              |
+| Registration and activation                          | Available  | [institutes.md](institutes.md), [authentication.md](authentication.md) |
+| Onboarding and institute switching                   | Available  | [institutes.md](institutes.md)                                         |
+| Institute profile and additional institute creation  | Available  | Detailed contract pending                                              |
+| Branch management                                    | Available  | [branches.md](branches.md)                                             |
+| Roles and permissions                                | Available  | [permissions.md](permissions.md)                                       |
+| Members and invitations                              | Available  | [members.md](members.md)                                               |
+| Employees and professors                             | Available  | [employees.md](employees.md), [professors.md](professors.md)           |
+| Subscription plans and entitlements                  | Available  | [subscriptions.md](subscriptions.md) — owner read APIs; plan administration is backend-only |
+| Academic sessions, courses and subjects              | Available  | [academic-sessions.md](academic-sessions.md), [courses.md](courses.md), [subjects.md](subjects.md) |
+| Batches and classrooms                               | Available  | [batches.md](batches.md), [classrooms.md](classrooms.md)               |
+| Professor teaching assignments                       | Available  | [professor-assignments.md](professor-assignments.md)                   |
+| Student enquiries, admissions and student management | Pending    | Not available                                                          |
+| Student finance                                      | Pending    | Not available                                                          |
+| Attendance, examinations and timetable               | Pending    | Not available                                                          |
+| Live SaaS payments and external email delivery       | Pending    | Not available                                                          |
+
+Availability reflects the current CRM API handoff, not production deployment certification. Do not infer undocumented request or response schemas from endpoint names.
+
+## 3. API base URL and connectivity
+
+Frontend environment variable:
+
+```dotenv
+NEXT_PUBLIC_API_BASE_URL=http://localhost:4000/v1
+```
+
+Local frontend origin: `http://localhost:3000`. Backend must include this actual origin in `CORS_ORIGINS`. CORS supports credential-enabled requests when origins are configured.
+
+All paths in these documents are relative to the API base URL (which already includes `/v1`). The health endpoint is an exception:
+
+```http
+GET http://localhost:4000/health
+```
+
+Expected response: HTTP 200, `{"data":{"status":"ok"}}`.
+
+If the backend is running on a teammate's computer, frontend `localhost` is not that computer. Use the reachable API address and configure CORS for the actual frontend origin. Do not expose the database or its credentials. Browser refresh cookies also require compatible deployment origins; see [authentication.md](authentication.md).
+
+## 4. Common request conventions
+
+```http
+Content-Type: application/json
+Authorization: Bearer ACCESS_TOKEN
+X-Institute-Id: INSTITUTE_UUID
+```
+
+Use `Content-Type` for JSON bodies. Include the bearer header only for authenticated calls. Institute context header is optional for institute-scoped routes and must match the route and scoped JWT. Do not attach stale institute context to unrelated authentication or discovery requests.
+
+Use `credentials: "include"` with browser requests so the backend can set and receive HttpOnly refresh cookies. Never expose Supabase service-role keys, database passwords or JWT signing secrets in the frontend.
+
+## 5. Common response contracts
+
+```typescript
+interface ApiResponse<T> {
+  data: T
+}
+
+interface Pagination {
+  total: number
+  limit: number
+  offset: number
+}
+
+interface PaginatedResponse<T> {
+  data: T
+  pagination: Pagination
+}
+
+interface ApiErrorResponse {
+  error: {
+    code: string
+    message: string
+  }
+}
+```
+
+Success example:
+
+```json
+{ "data": { "sent": true } }
+```
+
+Paginated example:
+
+```json
+{
+  "data": { "institutes": [] },
+  "pagination": { "total": 0, "limit": 50, "offset": 0 }
+}
+```
+
+Collection keys vary by resource. Some collections are not paginated. Use limit/offset, not page number. A page beyond the available results can be empty while `total` remains nonzero. Do not calculate total from the current page length.
+
+Error example:
+
+```json
+{ "error": { "code": "VALIDATION_ERROR", "message": "Invalid request data" } }
+```
+
+| HTTP status | Meaning                                                                              |
+| ----------- | ------------------------------------------------------------------------------------ |
+| 200         | Success                                                                              |
+| 201         | Created                                                                              |
+| 204         | Success, no body; do not parse as JSON                                               |
+| 400         | Invalid request / validation error                                                   |
+| 401         | Missing, invalid, expired or revoked authentication; may also be invalid credentials |
+| 403         | Permission, account, tenant or entitlement restriction                               |
+| 404         | Resource not found                                                                   |
+| 409         | Conflict or lifecycle restriction                                                    |
+| 429         | Rate limit or cooldown                                                               |
+| 500         | Internal server error                                                                |
+
+Use `error.code` for programmatic decisions, not message text. Validation errors currently have a generic message, not a guaranteed field-by-field error map. Handle network failures and non-JSON infrastructure responses independently. Backend emits `X-Request-ID` for diagnostics; do not assume cross-origin JavaScript can read it unless the deployment exposes that header.
+
+## 6. Authentication and institute context
+
+Institute CRM bearer tokens are distinct from platform administrator and student authentication tokens. Login and refresh return access tokens; refresh tokens rotate and are also delivered using an HttpOnly cookie. See [authentication.md](authentication.md) for token lifetime, cookie attributes and error handling.
+
+Institute-specific routes use the institute UUID. Route ID, optional `X-Institute-Id` header and scoped access token must agree. See [institutes.md](institutes.md) for switching and tenant context. Authorization and subscription restrictions are enforced by the API.
+
+## 7. Development scenarios
+
+Development accounts are available for setup-pending, active unsubscribed and active academic-enabled institutes. Obtain credentials securely from the API provider. Do not store credentials in this documentation or commit them. External email delivery and actual payment processing are not available in the current handoff.

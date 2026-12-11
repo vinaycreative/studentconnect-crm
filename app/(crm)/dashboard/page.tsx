@@ -10,6 +10,7 @@ import { StatGrid } from "@/components/shared/stat-grid"
 import { PerformanceCard } from "@/features/dashboard/performance-card"
 import { QuickActions } from "@/features/dashboard/quick-actions"
 import { RecentBatches } from "@/features/dashboard/recent-batches"
+import { TrialWelcomeModal } from "@/features/dashboard/trial-welcome-modal"
 import { getBatches } from "@/lib/data/batches"
 import { getDashboardTrends } from "@/lib/data/dashboard"
 import { getEnquiries } from "@/lib/data/enquiries"
@@ -18,6 +19,8 @@ import { getStudents } from "@/lib/data/students"
 import { formatCurrency } from "@/lib/format"
 
 export const metadata = { title: "Dashboard" }
+// Rendered client-side inside AuthGuard/InstituteGuard, so SSR drops this segment during instant validation.
+export const instant = false
 
 export default async function DashboardPage() {
   const [students, batches, enquiries, fees, trends] = await Promise.all([
@@ -33,6 +36,7 @@ export default async function DashboardPage() {
 
   return (
     <>
+      <TrialWelcomeModal />
       <PageHeader
         title="Welcome back"
         description="Here's what's happening at your institute today."

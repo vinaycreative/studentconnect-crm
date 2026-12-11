@@ -24,20 +24,58 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { useAuthorization, type AccessRequirement } from "@/features/institutes"
 
-type CreateAction = { label: string; href: string; icon: LucideIcon }
+type CreateAction = {
+  label: string
+  href: string
+  icon: LucideIcon
+  access: AccessRequirement
+}
 
 // Each opens the page where that record lives; the create forms come later.
 const createActions: CreateAction[] = [
-  { label: "New enquiry", href: "/enquiries", icon: MessageSquarePlusIcon },
-  { label: "Add student", href: "/students", icon: UserPlusIcon },
-  { label: "Record payment", href: "/fees", icon: WalletIcon },
-  { label: "Create batch", href: "/batches", icon: UsersRoundIcon },
+  {
+    label: "New enquiry",
+    href: "/enquiries",
+    icon: MessageSquarePlusIcon,
+    access: { ownerOnly: true },
+  },
+  {
+    label: "Add student",
+    href: "/students",
+    icon: UserPlusIcon,
+    access: { ownerOnly: true },
+  },
+  {
+    label: "Record payment",
+    href: "/fees",
+    icon: WalletIcon,
+    access: { ownerOnly: true },
+  },
+  {
+    label: "Create batch",
+    href: "/batches",
+    icon: UsersRoundIcon,
+    access: { anyPermissions: ["academic.batches.manage"] },
+  },
 ]
 
-/** The sidebar's main call to action: start any common record. Hidden when collapsed. */
+/** The sidebar's main call to action: start any common record. Hidden when collapsed or unauthorized. */
 export function QuickCreate() {
   const { isMobile } = useSidebar()
+  const { isReady, canAccess } = useAuthorization()
+
+  if (!isReady) {
+    return null
+  }
+
+  const permittedActions = createActions.filter((action) =>
+    canAccess(action.access)
+  )
+  if (permittedActions.length === 0) {
+    return null
+  }
 
   return (
     <SidebarMenu className="collapsed:hidden">
@@ -63,7 +101,7 @@ export function QuickCreate() {
           >
             <DropdownMenuGroup>
               <DropdownMenuLabel className="text-xs text-muted-foreground">Create</DropdownMenuLabel>
-              {createActions.map(({ label, href, icon: Icon }) => (
+              {permittedActions.map(({ label, href, icon: Icon }) => (
                 <DropdownMenuItem key={label} render={<Link href={href} />}>
                   <Icon />
                   {label}

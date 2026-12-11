@@ -13,6 +13,8 @@ import { studentColumns } from "@/features/students/student-columns"
 import { getStudents } from "@/lib/data/students"
 
 export const metadata = { title: "Students" }
+// Rendered client-side inside AuthGuard/InstituteGuard, so SSR drops this segment during instant validation.
+export const instant = false
 
 export default async function StudentsPage() {
   const students = await getStudents()
@@ -24,7 +26,7 @@ export default async function StudentsPage() {
       <PageHeader
         title="Students"
         description="Admissions, enrolments and student records."
-        actions={<AddButton label="Add student" />}
+        actions={<AddButton label="Add student" ownerOnly />}
       />
       <StatGrid
         stats={[

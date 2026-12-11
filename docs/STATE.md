@@ -9,10 +9,10 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; centralized backend API/auth/tenancy contracts `[PENDING CLARIFICATION]` before API-backed features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** Stage 3 — Design System (Complete; `PROJECT READY` for UI/design foundation)
-- **Current Phase:** `PROJECT READY` (awaiting first feature + backend API/auth/tenancy specs)
-- **Human Approval Required:** NO (Backend API/auth/tenancy details still needed before API-backed feature work)
-- **Blocked:** NO (for local UI/design verification); YES (for API-backed features until backend contract is specified)
+- **Current Task:** FE-21 Additional Institute Creation (`feature/additional-institutes`) — implemented and verified via unit tests (`83/83` across 14 suites), TypeScript, ESLint, production build, and unauthenticated local endpoint smoke checks; live authenticated integration confirmed working by user
+- **Current Phase:** Feature development — FE-21 Additional Institute Creation implemented (unit & build verified; live authenticated test fixtures unavailable)
+- **Human Approval Required:** NO
+- **Blocked:** Live authenticated verification for FE-21 (eligible creation, restricted creation, exhausted quotas, duplicate slug, and post-creation switch) pending local test account credentials
 
 ## Foundation
 
@@ -27,16 +27,32 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 | Project Understanding (Stage 1) | Completed (Scope) | `feature/crm-dashboard-ui` | `PROJECT.md`, `ARCHITECTURE.md` | `PROJECT.md` populated; backend API/auth specs deferred until feature work |
 | Project / Code Setup (Stage 2) | Completed | `feature/crm-dashboard-ui` | `ARCHITECTURE.md`, `CHANGELOG.md` | Missing foundation libs + HTTP/Query/Toast plumbing configured and verified |
 | Design System (Stage 3) | Completed (UI/Build Verified) | `feature/crm-dashboard-ui` | `DESIGN.md`, `CHANGELOG.md` | `DESIGN.md` aligned (`sidebar-08`), `/` & `/design-system` built; Chrome DevTools unavailable for live click check |
+| Login & Account Activation | In Progress (API-backed auth/password flows) | `feature/auth-login-activation` | `features/auth-login-activation.md` | Auth flows integrated with `docs/api/authentication.md` & `institutes.md` |
+| Sidebar Trial Status Banner | Completed (Verified) | `feature/auth-login-activation` | `features/sidebar-trial-banner.md` | `features/subscriptions/` layer + `SidebarTrialBanner` + shared query with `TrialWelcomeModal` |
+| Institute Context & Switching (FE-05) | Implemented (Live Multi-Institute E2E Blocked) | `feature/institute-context` | `features/institute-context.md` | Centralized `features/institutes/`, `lib/http.ts` tenant enforcement, subscription cache isolation, real `InstituteSwitcher`; 14 unit tests + build pass |
+| Branch Management & API Integration (FE-06) | Implemented (Live Seeded E2E Blocked) | `feature/branch-management` | `features/branch-management.md` | All 8 branch APIs + `me/authorization`, `/branches` route & sidebar nav, pagination/filtering, details/form/lifecycle dialogs; 5 branch + 14 institute unit tests + build pass |
+| Centralized Permissions & Authorization | Implemented (Live Fixture E2E Blocked) | `feature/centralized-permissions` | `features/centralized-permissions.md` | Reusable helpers + `useAuthorization`, `RouteAuthorizationGuard`, gated sidebar/QuickCreate/QuickActions/Settings/AddButton, switch cache purge & revalidation, centralized branch perms; 27 unit tests + build pass |
+| Roles & Permissions Management (FE-09) | Implemented (Live Seeded E2E Blocked) | `feature/roles-permissions` | `features/roles-permissions.md` | All 7 permissions/roles APIs, `/roles` route & sidebar/Settings nav, grouped catalog & module/individual selection, system & Admin role protection, authorization refetch after mutations; 32 unit tests + build pass |
+| Members & Invitations Management (FE-10) | Implemented (Auth & Email E2E Blocked) | `feature/roles-permissions` | `features/members-invitations.md` | All member & invitation APIs + `permissions.md` member role/branch endpoints, `/members` route & sidebar/Settings nav, `/activate` `sc_inv_` inspect/accept (`create_account` & `link_existing_account`) + login token preservation; 38 unit tests + build pass |
+| Employees Management (FE-11) | Verified Live (Owner E2E) | `feature/roles-permissions` | `features/employees-management.md` | All 8 employee APIs, `/staff` route & Settings card, reusable `MemberSelector` & `MemberFormFields`, `selectedBranchId` filter, `employees.limit` quota, nullable `professor_profile`, bidirectional member/employee invalidation; 43 unit tests + build + live owner E2E pass |
+| Professors Management (FE-12) | Verified Live (Owner E2E) | `feature/professors-management` | `features/professors-management.md` | All 7 professor APIs, `/professors` route, reused `MemberSelector`/`MemberFormFields`/`MemberFormSheet`, server-side filters (`search`, `status`, `is_employee`, `branch_id`, `min_experience_months`), nullable `employee_profile`, 0-month preservation, bidirectional professor/employee/member invalidation; 48 unit tests + build + live owner E2E pass |
+| Academic Sessions Management (FE-13) | Verified Live (Owner E2E) | `feature/academic-sessions` | `features/academic-sessions.md` | All 7 academic session APIs, `/sessions` route, institute-wide scope (no global branch filter), server-side search/status/date-range/pagination filters, overlapping sessions, `SESSION_NAME_CONFLICT` field error, backend status display, `academic.enabled` & all-branch mutation enforcement; 53 unit tests + build + live owner E2E pass |
+| Subjects Management (FE-14) | Implemented | `feature/subjects-management` | — | All 7 subject APIs, `/subjects` route, institute-wide catalog, reusable `SubjectSelector`; 58 unit tests + build pass |
+| Courses Management (FE-15) | Implemented | `feature/subjects-management` | — | All 14 course/branch-pricing/subject APIs, `/courses` route; 63 unit tests + build pass |
+| Classrooms Management (FE-16) | Verified Live (Owner E2E) | `feature/classrooms-management` | `features/classrooms.md` | All 7 classroom APIs, `/classrooms` route, branch-scoped auth (`academic.classrooms.*` + `academic.enabled`), selected branch filter, immutable `branch_id` on PATCH, structured amenities & equipment (max 30, case-insensitive unique), lifecycle transitions; 68 unit tests + build + live owner E2E pass |
+| Batches Management (FE-17) | Verified Live (Owner E2E) | `feature/batches-management` | `features/batches.md` | All 8 batch APIs, `/batches` route, branch-scoped auth (`academic.batches.*` + `academic.enabled`), server-side search/branch/course/session/status/pagination, immutable `branch_id`/`course_id` on PATCH, branch-filtered active course picker, optional assignable sessions, lifecycle transitions (`activate`/`complete`/`cancel`/`archive`), error mapping; 73 unit tests + build + live owner E2E pass |
+| Additional Institute Creation (FE-21) | Implemented (Live Integration Verified by User) | `feature/additional-institutes` | `features/additional-institutes.md` | `GET /institutes/onboarding/status`, `POST /institutes`, `GET /institutes` refresh (with scoped-JWT fallback), `can_create_additional_institute` + owner `institutes.limit` eligibility, `CreateInstituteSheet` integrated in `InstituteSwitcher`, post-creation switch flow; 83 unit tests + `tsc` + `lint` + `build` pass |
 | CRM UI Shell & Mock Pages | Preliminary Prototype | `feature/crm-dashboard-ui` | None (`features/*`) | Outside setup stages; worked on individually during feature development |
 
 ## Current Focus
 
-`PROJECT READY` at the UI/foundation level. Ready to begin feature development (starting with confirming backend API/auth/tenant contracts in `ARCHITECTURE.md` and selecting the first feature).
+FE-21 Additional Institute Creation (`features/institutes/`, `components/layout/institute-switcher.tsx`) is implemented and verified via unit tests (`83/83` across 14 suites), `tsc --noEmit`, `npm run lint`, and `npm run build`. Live authenticated verification against `http://localhost:4000/v1` awaits local test account credentials.
 
 ## Next
 
-1. Visually confirm Light/Dark/System switching on `/` and `/design-system` in your browser.
-2. Provide centralized backend API base URL, auth mechanism, and tenant-scoping contract before starting the first API-backed feature.
+1. Review the Login, Register & Activation UI.
+2. Share backend auth contract (endpoints, password rules, session mechanism) → replace placeholders in `features/auth/api.ts` / `schema.ts`, delete `mock-api.ts`.
+3. Build Forgot password and Institute setup screens (currently 404 targets).
 
 ## Do NOT Touch / Already Locked
 

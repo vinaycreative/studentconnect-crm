@@ -14,6 +14,221 @@ Never edit old entries.
 - Reference decisions.
 - Note known bugs or gaps explicitly.
 
+## additional-institutes — 2026-12-10
+
+**Feature**
+
+- `docs/features/additional-institutes.md`
+
+**Built**
+
+- Extended `features/institutes/` (`keys.ts`, `schema.ts`, `types.ts`, `errors.ts`, `api.ts`, `store.ts`, `service.ts`, `index.ts`) with account-level `GET /institutes/onboarding/status`, `POST /institutes`, `refreshAccessibleInstitutes` (including unscoped-token discovery fallback), strict form/payload validation, and documented error-code mapping.
+- Added `useOnboardingStatus`, `useAdditionalInstituteEligibility` (using `can_create_additional_institute` and owner-level `institutes.limit` context without deriving quota from accessible institute counts), `useCreateAdditionalInstitute`, and `CreateInstituteSheet`.
+- Integrated eligibility display, restriction handling, institute creation, list refresh, and post-creation switching into `components/layout/institute-switcher.tsx`.
+- Added unit tests in `features/institutes/additional-institutes.test.ts` (83/83 passing across 14 suites).
+
+**Decisions**
+
+- None (implemented per FE-21 requirements and `docs/api/additional-institutes.md`, `docs/api/institutes.md`, `docs/api/authentication.md`, `docs/api/permissions.md`).
+
+**Known gaps**
+
+- Live authenticated verification against `http://localhost:4000/v1` (eligible creation, restricted creation, exhausted quotas, duplicate slug handling, and switching to the newly created institute) is blocked pending local test account credentials.
+
+## academic-sessions — 2026-12-10
+
+**Feature**
+
+- `docs/features/academic-sessions.md`
+
+**Built**
+
+- Built `features/sessions/` (`types.ts`, `schema.ts`, `keys.ts`, `errors.ts`, `permissions.ts`, `api.ts`, `hooks/*`, `components/*`, `sessions.test.ts`, `index.ts`) integrating all seven documented academic session APIs (`GET /academic-sessions`, `GET /academic-sessions/:sessionId`, `POST /academic-sessions`, `PATCH /academic-sessions/:sessionId`, `POST /academic-sessions/:sessionId/activate|complete|archive`).
+- Wired `app/(crm)/sessions/page.tsx` to `AcademicSessionManagementView` and removed unused prototype `features/sessions/session-columns.tsx`.
+- Implemented server-side search, status/`include_archived`, start/end date range filters, and `limit`/`offset` pagination without global branch filters, supporting overlapping sessions, server-authoritative statuses (`upcoming`, `active`, `completed`, `archived`), and `SESSION_NAME_CONFLICT` field-level form error handling.
+- Enforced `academic.sessions.read` / `academic.sessions.manage`, all-branch mutation authorization (`is_owner` or `branch_access_type: "all"`), and `academic.enabled` subscription entitlement with post-mutation query invalidation.
+- Added unit tests in `features/sessions/sessions.test.ts` (53/53 passing across 8 feature suites).
+
+**Decisions**
+
+- None (implemented per FE-13 requirements and `docs/api/academic-sessions.md`, `docs/api/permissions.md`).
+
+**Known gaps**
+
+- Live owner E2E verification passed in `agent-browser` across both seeded institutes (`Herossix Demo Institute` and `Herossix Demo Institute 2`) with 0 console/page errors; restricted-member live verification is blocked because no authenticated restricted-member login fixture exists locally (covered by unit tests).
+
+## professors-management — 2026-12-10
+
+**Feature**
+
+- `docs/features/professors-management.md`
+
+**Built**
+
+- Built `features/professors/` (`schema.ts`, `types.ts`, `keys.ts`, `errors.ts`, `permissions.ts`, `api.ts`, `hooks/*`, `components/*`, `professors.test.ts`, `index.ts`) integrating all seven documented professor APIs (`GET /professors`, `GET /professors/:professorId`, `POST /professors`, `PATCH /professors/:professorId`, `POST /professors/:professorId/deactivate|reactivate|archive`).
+- Wired `app/(crm)/professors/page.tsx` to `ProfessorManagementView`, narrowed `/professors` navigation access in `config/navigation.ts` to `professors.read` / `professors.manage`, and removed unused `features/professors/professor-columns.tsx`.
+- Reused `MemberSelector`, `MemberPersonalFields`, `MemberBranchAccessFields`, `MemberInitialRolesFields`, `MemberNotificationPreferencesFields`, and `MemberFormSheet` (`PATCH /members/:memberId` for personal details), exported reusable employee status/formatting helpers from `features/employees/index.ts`, and added bidirectional query invalidation across professor, employee, and member mutations.
+- Enforced strict professor-only `PATCH` payloads (`qualifications`, `teaching_experience_months` as JSON integer `0–1200` with `0` preserved, `bio`), `selectedBranchId` branch filtering, `is_employee` / `min_experience_months` filters, independent professor/employee/member/CRM status display, and nullable `employee_profile` rendering.
+- Added unit tests in `features/professors/professors.test.ts` (48/48 passing across 7 feature suites).
+
+**Decisions**
+
+- None (implemented per FE-12 requirements and `docs/api/professors.md`, `docs/api/members.md`, `docs/api/employees.md`, `docs/api/permissions.md`).
+
+**Known gaps**
+
+- Live owner E2E verification passed in `agent-browser` across both seeded institutes (`Herossix Demo Institute` and `Herossix Demo Institute 2`) with 0 console/page errors; non-owner (`professors.read`-only / selected-branch `BRANCH_ACCESS_DENIED`) live fixtures and live `ENTITLEMENT_LIMIT_EXCEEDED` triggering (not enforced for external professors on the active 14-day trial) remain verified via unit tests.
+
+## employees-management — 2026-12-09
+
+**Feature**
+
+- `docs/features/employees-management.md`
+
+**Built**
+
+- Built `features/employees/` (`schema.ts`, `types.ts`, `keys.ts`, `errors.ts`, `permissions.ts`, `api.ts`, `hooks/*`, `components/*`, `employees.test.ts`, `index.ts`) integrating all eight documented employee APIs (`GET /employees`, `GET /employees/:employeeId`, `POST /employees`, `PATCH /employees/:employeeId`, `POST /employees/:employeeId/deactivate|reactivate|terminate|archive`).
+- Wired `app/(crm)/staff/page.tsx` to `EmployeeManagementView`, narrowed `/staff` navigation access in `config/navigation.ts` to `employees.read` / `employees.manage`, and added the Staff management card in `features/settings/settings-sections.tsx`.
+- Extracted reusable `MemberPersonalFields`, `MemberBranchAccessFields`, `MemberInitialRolesFields`, `MemberNotificationPreferencesFields`, and `MemberSelector` in `features/members/`, reused `MemberFormSheet` for editing linked personal details via `PATCH /members/:memberId`, and added bidirectional invalidation across employee, member, and subscription quota queries.
+- Enforced strict employment-only `PATCH` payloads, `selectedBranchId` branch filtering, per-institute `employees.limit` entitlement checks (`ENTITLEMENT_LIMIT_EXCEEDED`), independent member/CRM status display, and nullable `professor_profile` rendering.
+- Added unit tests in `features/employees/employees.test.ts` (43/43 passing across 6 feature suites).
+
+**Decisions**
+
+- None (implemented per FE-11 requirements and `docs/api/employees.md`, `docs/api/members.md`, `docs/api/permissions.md`).
+
+**Known gaps**
+
+- Live owner E2E verification passed in `agent-browser` across both seeded institutes (`Herossix Demo Institute` and `Herossix Demo Institute 2`) with 0 console/page errors; non-owner (`employees.read`-only / selected-branch `BRANCH_ACCESS_DENIED`) live fixtures remain untested outside unit tests.
+
+## roles-permissions — 2026-12-09
+
+**Feature**
+
+- `docs/features/roles-permissions.md`
+
+**Built**
+
+- Built `features/roles/` (`schema.ts`, `types.ts`, `keys.ts`, `errors.ts`, `permissions.ts`, `api.ts`, `hooks/use-permissions-catalog.ts`, `hooks/use-roles.ts`, `hooks/use-role-details.ts`, `hooks/use-role-mutations.ts`, `components/*`, `roles.test.ts`, `index.ts`) integrating all seven documented roles & permissions APIs (`GET /permissions`, `GET /roles`, `GET /roles/:roleId`, `POST /roles`, `PATCH /roles/:roleId`, `PUT /roles/:roleId/permissions`, `POST /roles/:roleId/archive`).
+- Added `components/ui/checkbox.tsx` (`@base-ui/react/checkbox` with indeterminate support) for module-level and individual permission selection in `PermissionCatalogSelector`.
+- Added `/roles` (`app/(crm)/roles/page.tsx`), wired into `PROTECTED_CRM_PREFIXES`, `config/navigation.ts`, and `features/settings/settings-sections.tsx`.
+- Configured `refreshRoleRelatedQueries` to invalidate role queries and invalidate + await refetch of `GET /institutes/:instituteId/me/authorization` after every role or permission mutation.
+- Added unit tests in `features/roles/roles.test.ts` (32/32 passing across all 4 suites).
+
+**Decisions**
+
+- None (implemented per FE-09 requirements and `docs/api/permissions.md`).
+
+**Known bugs**
+
+- Live E2E verification against `http://localhost:4000/v1` with local seeded accounts is blocked because valid authenticated test credentials are not present in this workspace.
+
+## centralized-permissions — 2026-12-09
+
+**Feature**
+
+- `docs/features/centralized-permissions.md`
+
+**Built**
+
+- Extended `features/institutes/` with pure and hook-bound authorization utilities (`authorization.ts`, `hooks/use-authorization.ts`: `hasPermission`, `hasAnyPermission`, `hasAllPermissions`, `isOwner`, `hasAllBranchAccess`, `hasBranchAccess`, `canAccess`), single-fetch caching (`staleTime: Infinity` in `hooks/use-self-authorization.ts`), and switch-time target-authorization cache clearing in `service.ts`.
+- Added `RouteAuthorizationGuard` (`features/institutes/components/route-authorization-guard.tsx`) inside `app/(crm)/layout.tsx` to protect direct URL access and institute switches, denying protected routes by default while authorization is loading or errored.
+- Added declarative `access` requirements in `config/navigation.ts` and applied them across `SidebarNav`, `AppSidebar` (`SidebarSettingsGroup`), `QuickCreate`, `NavUser`, `AddButton` (across all 9 module pages), `QuickActions`, and `SettingsSections`.
+- Refactored `features/branches/permissions.ts` to reuse centralized authorization helpers while keeping permission checks, branch scope, and subscription entitlements independent.
+- Added unit tests in `features/institutes/authorization.test.ts` (27/27 passing across authorization, institute context, and branch management suites).
+
+**Decisions**
+
+- Restricted pending prototype modules without documented backend permission keys (`/enquiries`, `/students`, `/fees`) to `isOwner()` until backend permission keys are documented.
+
+**Known bugs**
+
+- Live E2E verification with owner, administrator, and restricted-member accounts is blocked because valid authenticated test fixtures/credentials are not present in this workspace.
+
+## branch-management — 2026-12-09
+
+**Feature**
+
+- `docs/features/branch-management.md`
+
+**Built**
+
+- Added self-authorization integration (`GET /institutes/:instituteId/me/authorization`) in `features/institutes/` (`schema.ts`, `types.ts`, `api.ts`, `hooks/use-self-authorization.ts`, `index.ts`).
+- Built `features/branches/` (`schema.ts`, `types.ts`, `keys.ts`, `errors.ts`, `permissions.ts`, `api.ts`, `hooks/use-branches.ts`, `hooks/use-branch-details.ts`, `hooks/use-branch-mutations.ts`, `components/*`, `branches.test.ts`, `index.ts`) integrating all eight branch endpoints with institute-isolated query keys, strict validation, nullable `PATCH` clearing, replacement branch selection, permission/scope/subscription/limit enforcement, and loading/empty/error/success states.
+- Added `components/ui/dialog.tsx`, added `Archived` status tone in `components/shared/status-badge.tsx`, created `app/(crm)/branches/page.tsx`, added `Branches` to `config/navigation.ts`, and linked Settings → Branches in `features/settings/settings-sections.tsx`.
+
+**Decisions**
+
+- None (implemented per FE-06 requirements, `docs/api/branches.md`, and `docs/api/permissions.md`).
+
+**Known bugs**
+
+- Live authenticated E2E verification against `http://localhost:4000/v1` with seeded accounts is blocked pending local test credentials and Chrome remote debugging.
+
+## institute-context — 2026-12-09
+
+**Feature**
+
+- `docs/features/institute-context.md`
+
+**Built**
+
+- Built centralized multi-tenant institute context in `features/institutes/` (`api.ts`, `schema.ts`, `types.ts`, `errors.ts`, `keys.ts`, `persistence.ts`, `store.ts`, `service.ts`, `hooks/use-institute.ts`, `hooks/use-institute-entitlements.ts`, `components/institute-guard.tsx`, `components/institute-scoped-content.tsx`, `institute-context.test.ts`).
+- Extended `lib/http.ts` with centralized `X-Institute-Id` injection, transition blocking (`INSTITUTE_CONTEXT_TRANSITIONING`), UUID mismatch rejection, epoch-bound `AbortSignal` cancellation, and stale response/retry discarding.
+- Coordinated `features/auth/session.ts` with institute switching, in-flight refresh serialization, `INSTITUTE_ACCESS_DENIED` scope recovery, and logout/session-clear cleanup.
+- Isolated `features/subscriptions/` query keys and query execution per active, non-transitioning `(accountId, instituteId)`.
+- Integrated `components/layout/institute-switcher.tsx` with `useInstitute()`, wired `<InstituteGuard>` and `<InstituteScopedContent>` in `app/(crm)/layout.tsx`, and removed mock `getUserInstitutes()` usage from `components/layout/app-sidebar.tsx`.
+
+**Decisions**
+
+- None (implemented per FE-05 requirements and `docs/api/institutes.md` / `docs/api/authentication.md`).
+
+**Known bugs**
+
+- Live end-to-end verification against `http://localhost:4000/v1` with single- and multi-institute test accounts is blocked pending authorized local test fixtures.
+
+## sidebar-trial-banner — 2026-12-09
+
+**Feature**
+
+- `docs/features/sidebar-trial-banner.md`
+
+**Built**
+
+- Refactored `features/subscriptions/` into a full feature layer aligned with `docs/api/subscriptions.md`: `schema.ts`, `types.ts`, `keys.ts`, `api.ts` (`/subscriptions/current`, `/subscriptions/history`, `/subscriptions/entitlements`, `/subscriptions/usage`), account-scoped TanStack Query hooks (`useCurrentSubscription`, `useSubscriptionEntitlements`, `useSubscriptionUsage`), and pure selectors/view models (`selectors.ts`).
+- Built `SidebarTrialBanner` (`features/subscriptions/components/subscription-status/sidebar-trial-banner.tsx`) and rendered it inside `AppSidebar`'s `SidebarFooter` above `NavUser`, supporting expanded, collapsed desktop icon-rail tooltip, mobile `Sheet`, light/dark mode, loading skeleton, and silent error/non-trial handling.
+- Refactored `TrialWelcomeModal` (`features/dashboard/trial-welcome-modal.tsx`) to consume the shared `useCurrentSubscription` hook and selectors while preserving account-scoped one-time dismissal in `localStorage`.
+
+**Decisions**
+
+- None (followed existing `features/*` architecture and `docs/api/subscriptions.md`).
+
+**Known bugs**
+
+- None. Checkout/billing flows remain intentionally out of scope.
+
+## auth-login-activation — 2026-12-07
+
+**Feature**
+
+- `docs/features/auth-login-activation.md`
+
+**Built**
+
+- Login page at `/` (email or mobile + password with show/hide, Forgot password, Register your institute), replacing the Stage 3 root preview.
+- Single-page Account Activation & Set Password at `/activate-account` with valid / expired (resend) / invalid / already-activated / success states.
+- `features/auth/` (schemas, types, API service, TanStack Query hooks, components) and `app/(auth)/` layout; added shadcn `label`, `field`, `input-group`, `alert` (+ `textarea` dependency).
+- Temporary in-memory mock API until the backend contract is available.
+- Register institute page at `/register` with a smooth form/panel side swap between Sign in and Register; logo and theme toggle pinned to the top corners.
+
+**Decisions**
+
+- None (backend auth/session decisions pending).
+
+**Known bugs**
+
+- None. Known gaps: backend integration, session/route protection, and 404 targets for forgot-password, register and institute-setup.
+
 ## Design System — 2026-12-07
 
 **Feature**
