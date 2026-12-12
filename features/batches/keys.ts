@@ -1,7 +1,7 @@
 import { instituteQueryKeys } from "@/features/institutes/keys"
 
 import { BATCH_DEFAULT_PAGE_LIMIT } from "./schema"
-import type { ListBatchesParams } from "./types"
+import type { ListBatchesParams, ListBatchParticipantsParams } from "./types"
 
 export const batchQueryKeys = {
   root: (instituteId: string | null | undefined) =>
@@ -30,4 +30,5 @@ export const batchQueryKeys = {
       "detail",
       batchId ?? null
     ),
+  participants: (instituteId: string | null | undefined, batchId: string | null | undefined, params?: ListBatchParticipantsParams) => instituteQueryKeys.scoped(instituteId, "batches", "participants", batchId ?? null, params ?? {}),
 } as const

@@ -12,9 +12,11 @@ import {
 } from "./schema"
 import type {
   AcademicBatch,
+  BatchParticipantsResult,
   BatchesListResult,
   CreateBatchInput,
   ListBatchesParams,
+  ListBatchParticipantsParams,
   UpdateBatchInput,
 } from "./types"
 
@@ -199,4 +201,12 @@ export async function archiveBatch(
   )
 
   return batchDetailResponseSchema.parse(data).data.batch
+}
+
+export async function listBatchParticipants(instituteId: string, batchId: string, params?: ListBatchParticipantsParams, options?: { signal?: AbortSignal }): Promise<BatchParticipantsResult> {
+  assertApiConfigured()
+  const validatedInstituteId = uuidSchema.parse(instituteId)
+  const validatedBatchId = uuidSchema.parse(batchId)
+  const { data } = await http.get(`/institutes/${validatedInstituteId}/batches/${validatedBatchId}/students`, { params, signal: options?.signal, instituteId: validatedInstituteId })
+  return z.object({ data: z.object({ students: z.array(z.unknown()) }), pagination: z.object({ total: z.number().int(), limit: z.number().int(), offset: z.number().int() }) }).parse(data) as BatchParticipantsResult
 }

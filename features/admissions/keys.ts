@@ -1,0 +1,3 @@
+import { instituteQueryKeys } from "@/features/institutes/keys"
+import type { ListEnrollmentsParams } from "./types"
+export const admissionQueryKeys = { root: (instituteId: string | null | undefined) => instituteQueryKeys.scoped(instituteId, "admissions"), list: (instituteId: string | null | undefined, params?: ListEnrollmentsParams) => instituteQueryKeys.scoped(instituteId, "admissions", "list", params ?? {}), detail: (instituteId: string | null | undefined, enrollmentId: string | null | undefined) => instituteQueryKeys.scoped(instituteId, "admissions", "detail", enrollmentId ?? null) } as const

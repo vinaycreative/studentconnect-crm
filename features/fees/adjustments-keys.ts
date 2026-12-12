@@ -1,0 +1,2 @@
+import { instituteQueryKeys } from "@/features/institutes/keys"
+export const adjustmentQueryKeys = { root: (id: string | null | undefined) => instituteQueryKeys.scoped(id, "fee-adjustments"), list: (id: string | null | undefined, params?: unknown) => instituteQueryKeys.scoped(id, "fee-adjustments", "list", params ?? {}), refunds: (id: string | null | undefined, params?: unknown) => instituteQueryKeys.scoped(id, "fee-refunds", "list", params ?? {}) } as const

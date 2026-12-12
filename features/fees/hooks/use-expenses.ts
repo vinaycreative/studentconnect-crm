@@ -1,0 +1,10 @@
+"use client"
+import { useQuery } from "@tanstack/react-query"
+import { useInstitute } from "@/features/institutes"
+import { HttpError, isRequestCanceledError } from "@/lib/http"
+import { getExpense, getExpenseReport, listExpenses } from "../expenses-api"
+import { expenseQueryKeys } from "../expenses-keys"
+const retry = (count: number, error: unknown) => isRequestCanceledError(error) ? false : error instanceof HttpError && [400, 401, 403, 404].includes(error.status ?? 0) ? false : count < 1
+export function useExpensesList(params?: Record<string, unknown>, options?: { enabled?: boolean }) { const { instituteId, isReady, isSwitching } = useInstitute(); return useQuery({ queryKey: expenseQueryKeys.list(instituteId, params), queryFn: ({ signal }) => instituteId ? listExpenses(instituteId, params, { signal }) : Promise.reject(new HttpError("Active institute UUID is required.", { code: "INSTITUTE_CONTEXT_MISSING" })), enabled: Boolean(instituteId) && isReady && !isSwitching && (options?.enabled ?? true), retry }) }
+export function useExpenseDetails(expenseId: string | null, options?: { enabled?: boolean }) { const { instituteId, isReady, isSwitching } = useInstitute(); return useQuery({ queryKey: expenseQueryKeys.detail(instituteId, expenseId), queryFn: ({ signal }) => instituteId && expenseId ? getExpense(instituteId, expenseId, { signal }) : Promise.reject(new HttpError("Expense UUID is required.", { code: "VALIDATION_ERROR" })), enabled: Boolean(instituteId && expenseId) && isReady && !isSwitching && (options?.enabled ?? true), retry }) }
+export function useExpenseReport(params?: Record<string, unknown>, options?: { enabled?: boolean }) { const { instituteId, isReady, isSwitching } = useInstitute(); return useQuery({ queryKey: expenseQueryKeys.report(instituteId, params), queryFn: ({ signal }) => instituteId ? getExpenseReport(instituteId, params, { signal }) : Promise.reject(new HttpError("Active institute UUID is required.", { code: "INSTITUTE_CONTEXT_MISSING" })), enabled: Boolean(instituteId) && isReady && !isSwitching && (options?.enabled ?? true), retry }) }

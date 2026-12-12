@@ -109,3 +109,22 @@ export type BatchFormValues = {
   end_date: string
   status: BatchCreateStatus
 }
+
+export type BatchParticipant = {
+  assignment: {
+    id: string
+    enrollment_id: string
+    batch_id: string
+    roll_number: string | null
+    start_date: string
+    end_date: string | null
+    change_reason: string | null
+    assigned_by: string | null
+    created_at: string
+  }
+  enrollment?: { id: string; student_id: string; course_id: string; branch_id: string; session_id: string | null; enrollment_code: string; status: "active" | "on_hold" | "completed" | "cancelled" }
+  student?: { id: string; student_code: string; first_name: string; last_name: string | null; email: string | null; phone: string | null; status: "active" | "inactive" | "archived" }
+}
+
+export type BatchParticipantsResult = { data: { students: BatchParticipant[] }; pagination: { total: number; limit: number; offset: number } }
+export type ListBatchParticipantsParams = { as_of?: string; limit?: number; offset?: number }

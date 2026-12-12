@@ -21,6 +21,7 @@ export {
   createBatch,
   getBatchDetails,
   listBatches,
+  listBatchParticipants,
   updateBatch,
 } from "./api"
 export {
@@ -35,6 +36,7 @@ export {
   isBatchSessionError,
 } from "./errors"
 export { useBatchDetails } from "./hooks/use-batch-details"
+export { useBatchParticipants } from "./hooks/use-batch-participants"
 export {
   refreshBatchQueries,
   useActivateBatch,
@@ -93,4 +95,7 @@ export type {
   CreateBatchInput,
   ListBatchesParams,
   UpdateBatchInput,
+  BatchParticipant,
+  BatchParticipantsResult,
+  ListBatchParticipantsParams,
 } from "./types"

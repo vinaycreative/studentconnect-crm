@@ -2,6 +2,7 @@ import {
   BookOpenIcon,
   BriefcaseIcon,
   CalendarRangeIcon,
+  ClipboardPenLineIcon,
   DoorOpenIcon,
   GraduationCapIcon,
   LayoutDashboardIcon,
@@ -49,13 +50,25 @@ export const navGroups: NavGroup[] = [
         title: "Students",
         href: "/students",
         icon: GraduationCapIcon,
-        access: { ownerOnly: true },
+        access: {
+          anyPermissions: ["student.profiles.read", "student.profiles.manage"],
+        },
+      },
+      {
+        title: "Admissions",
+        href: "/admissions",
+        icon: ClipboardPenLineIcon,
+        access: {
+          anyPermissions: ["student.enrollments.read", "student.enrollments.manage"],
+        },
       },
       {
         title: "Fees & Finance",
         href: "/fees",
         icon: WalletIcon,
-        access: { ownerOnly: true },
+        access: {
+          anyPermissions: ["student.fees.read", "student.fees.manage"],
+        },
       },
       {
         title: "Branches",
