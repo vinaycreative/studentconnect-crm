@@ -22,6 +22,7 @@ The API is responsible for authentication, authorization, validation, business r
 | [batches.md](batches.md)               | Batch CRUD, branch/course/session relationships and lifecycle                                                                       | Detailed                                                                                   |
 | [classrooms.md](classrooms.md)         | Classroom CRUD, branch relationship and lifecycle                                                                                  | Detailed                                                                                   |
 | [professor-assignments.md](professor-assignments.md) | Professor expertise and batch teaching assignments                                                    | Detailed                                                                                   |
+| [enquiries.md](enquiries.md)         | Enquiry CRUD, course interests, branch-scoped assignment and follow-up lifecycle                         | Detailed for seven FE-01 endpoints; persistence discrepancies documented |
 
 ### Documented endpoints
 
@@ -44,6 +45,13 @@ Paths are relative to the API base URL (`/v1`).
 | GET    | `/subscriptions/history`         | Bearer, primary owner                   | 200     |
 | GET    | `/subscriptions/entitlements`    | Bearer, primary owner                   | 200     |
 | GET    | `/subscriptions/usage`            | Bearer, primary owner                   | 200     |
+| GET    | `/institutes/:instituteId/enquiries` | Bearer, subscription, enquiry read/manage | 200 |
+| GET    | `/institutes/:instituteId/enquiries/:enquiryId` | Bearer, subscription, enquiry read/manage | 200 |
+| POST   | `/institutes/:instituteId/enquiries` | Bearer, subscription, enquiry manage | 201 |
+| PATCH  | `/institutes/:instituteId/enquiries/:enquiryId` | Bearer, subscription, enquiry manage | 200 |
+| GET    | `/institutes/:instituteId/enquiries/:enquiryId/followups` | Bearer, subscription, enquiry read/manage | 200 |
+| POST   | `/institutes/:instituteId/enquiries/:enquiryId/followups` | Bearer, subscription, enquiry manage | 201 |
+| PATCH  | `/institutes/:instituteId/enquiries/:enquiryId/followups/:followupId` | Bearer, subscription, enquiry manage | 200 |
 
 ## 2. Module availability
 
@@ -63,7 +71,7 @@ Backend availability and documentation coverage are separate. An available modul
 | Academic sessions, courses and subjects              | Available  | [academic-sessions.md](academic-sessions.md), [courses.md](courses.md), [subjects.md](subjects.md) |
 | Batches and classrooms                               | Available  | [batches.md](batches.md), [classrooms.md](classrooms.md)               |
 | Professor teaching assignments                       | Available  | [professor-assignments.md](professor-assignments.md)                   |
-| Student enquiries, admissions and student management | Pending    | Not available                                                          |
+| Student enquiries, admissions and student management | Enquiries available | [enquiries.md](enquiries.md) — FE-01; admissions/student profiles remain separate |
 | Student finance                                      | Pending    | Not available                                                          |
 | Attendance, examinations and timetable               | Pending    | Not available                                                          |
 | Live SaaS payments and external email delivery       | Pending    | Not available                                                          |

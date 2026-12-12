@@ -41,7 +41,9 @@ export const navGroups: NavGroup[] = [
         title: "Enquiries",
         href: "/enquiries",
         icon: MessageSquareTextIcon,
-        access: { ownerOnly: true },
+        access: {
+          anyPermissions: ["student.enquiries.read", "student.enquiries.manage"],
+        },
       },
       {
         title: "Students",

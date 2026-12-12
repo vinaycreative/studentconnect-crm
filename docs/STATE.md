@@ -9,7 +9,7 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; centralized backend API/auth/tenancy contracts `[PENDING CLARIFICATION]` before API-backed features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** FE-21 Additional Institute Creation (`feature/additional-institutes`) — implemented and verified via unit tests (`83/83` across 14 suites), TypeScript, ESLint, production build, and unauthenticated local endpoint smoke checks; live authenticated integration confirmed working by user
+- **Current Task:** FE-01 Enquiry Management & Follow-ups (`feature/enquiry-management`) — implemented with all seven documented APIs, server-side listing, enquiry CRUD, course/branch/member assignment, and follow-up history/mutations; unit tests, TypeScript, ESLint, and production build pass; authenticated local E2E is pending backend availability/credentials
 - **Current Phase:** Feature development — FE-21 Additional Institute Creation implemented (unit & build verified; live authenticated test fixtures unavailable)
 - **Human Approval Required:** NO
 - **Blocked:** Live authenticated verification for FE-21 (eligible creation, restricted creation, exhausted quotas, duplicate slug, and post-creation switch) pending local test account credentials
@@ -41,12 +41,13 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 | Courses Management (FE-15) | Implemented | `feature/subjects-management` | — | All 14 course/branch-pricing/subject APIs, `/courses` route; 63 unit tests + build pass |
 | Classrooms Management (FE-16) | Verified Live (Owner E2E) | `feature/classrooms-management` | `features/classrooms.md` | All 7 classroom APIs, `/classrooms` route, branch-scoped auth (`academic.classrooms.*` + `academic.enabled`), selected branch filter, immutable `branch_id` on PATCH, structured amenities & equipment (max 30, case-insensitive unique), lifecycle transitions; 68 unit tests + build + live owner E2E pass |
 | Batches Management (FE-17) | Verified Live (Owner E2E) | `feature/batches-management` | `features/batches.md` | All 8 batch APIs, `/batches` route, branch-scoped auth (`academic.batches.*` + `academic.enabled`), server-side search/branch/course/session/status/pagination, immutable `branch_id`/`course_id` on PATCH, branch-filtered active course picker, optional assignable sessions, lifecycle transitions (`activate`/`complete`/`cancel`/`archive`), error mapping; 73 unit tests + build + live owner E2E pass |
+| Enquiry Management & Follow-ups (FE-01) | Implemented (Static/Unit/Build Verified; Live E2E Pending) | `feature/enquiry-management` | `features/enquiries.md` | All 7 enquiry/follow-up APIs, `/enquiries` live listing with server-side filters/pagination, create/edit/details, course/branch/member assignment, lifecycle-safe follow-ups; 4 focused unit tests + `tsc` + lint + build pass; backend unavailable for authenticated E2E |
 | Additional Institute Creation (FE-21) | Implemented (Live Integration Verified by User) | `feature/additional-institutes` | `features/additional-institutes.md` | `GET /institutes/onboarding/status`, `POST /institutes`, `GET /institutes` refresh (with scoped-JWT fallback), `can_create_additional_institute` + owner `institutes.limit` eligibility, `CreateInstituteSheet` integrated in `InstituteSwitcher`, post-creation switch flow; 83 unit tests + `tsc` + `lint` + `build` pass |
 | CRM UI Shell & Mock Pages | Preliminary Prototype | `feature/crm-dashboard-ui` | None (`features/*`) | Outside setup stages; worked on individually during feature development |
 
 ## Current Focus
 
-FE-21 Additional Institute Creation (`features/institutes/`, `components/layout/institute-switcher.tsx`) is implemented and verified via unit tests (`83/83` across 14 suites), `tsc --noEmit`, `npm run lint`, and `npm run build`. Live authenticated verification against `http://localhost:4000/v1` awaits local test account credentials.
+FE-01 Enquiry Management & Follow-ups (`features/enquiries/`, `app/(crm)/enquiries/page.tsx`) is implemented and verified via 4 focused contract/query tests, `tsc --noEmit`, `npm run lint`, and `npm run build`. Live authenticated verification against `http://localhost:4000/v1` is pending backend availability and local test account credentials.
 
 ## Next
 

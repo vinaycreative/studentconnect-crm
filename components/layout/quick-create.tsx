@@ -39,7 +39,7 @@ const createActions: CreateAction[] = [
     label: "New enquiry",
     href: "/enquiries",
     icon: MessageSquarePlusIcon,
-    access: { ownerOnly: true },
+    access: { anyPermissions: ["student.enquiries.manage"] },
   },
   {
     label: "Add student",
