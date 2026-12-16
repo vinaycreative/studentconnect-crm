@@ -49,6 +49,8 @@ GET `/` 200 `{ data: { students }, pagination }`
 
 GET `/:studentId` 200 `{ data: { student } }`
 
+GET `/:studentId/overview` 200 `{ data: { student, enrollment_summary, financial_summary, document_summary, enquiries } }`. Summary sections are permission- and feature-scoped; unavailable financial or enquiry data is returned as `null`.
+
 POST `/` 201 `{ data: { student } }`
 
 PATCH `/:studentId` 200 `{ data: { student } }`

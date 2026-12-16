@@ -15,4 +15,4 @@ export const allocationReverseInputSchema = z.object({ amount: money, reason: z.
 export const adjustmentListResponseSchema = z.object({ data: z.object({ adjustments: z.array(adjustmentSchema) }), pagination: z.object({ total: z.number().int().nonnegative(), limit: z.number().int().positive(), offset: z.number().int().nonnegative() }) })
 export const refundListResponseSchema = z.object({ data: z.object({ refunds: z.array(refundSchema) }), pagination: z.object({ total: z.number().int().nonnegative(), limit: z.number().int().positive(), offset: z.number().int().nonnegative() }) })
 export const mutationEnvelopeSchema = apiDataEnvelopeSchema(z.unknown())
-export const listParamsSchema = z.object({ fee_agreement_id: uuid.optional(), payment_id: uuid.optional(), limit: z.number().int().min(1).max(100).optional(), offset: z.number().int().min(0).optional() }).strict()
+export const listParamsSchema = z.object({ student_id: uuid.optional(), enrollment_id: uuid.optional(), fee_agreement_id: uuid.optional(), payment_id: uuid.optional(), limit: z.number().int().min(1).max(100).optional(), offset: z.number().int().min(0).optional() }).strict()

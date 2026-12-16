@@ -1,6 +1,6 @@
 # Feature: Student Profiles & Guardian Information
 
-Status: In Progress
+Status: FE-13 implemented locally; authenticated local E2E pending
 
 Branch: `feature/student-profiles`
 
@@ -60,6 +60,8 @@ Student registration requires only `first_name`. The backend generates the stude
 - [ ] Export downloads raw CSV and communicates the 100-record limit.
 - [ ] Document listing, metadata registration, verification, and rejection respect independent permissions.
 - [ ] Loading, empty, validation, error, success, and subscription-restricted states are handled.
+- [x] The directory navigates to a dedicated profile route while preserving browser history, filters, and pagination when returning.
+- [x] The profile consumes the BE-13 overview endpoint and student-specific enrollment, fee, payment, adjustment, refund, and document filters without client-side institute-wide filtering.
 
 ## 5. Architecture Check
 
@@ -83,6 +85,7 @@ None.
 ### Pages / Routes
 
 - `/students` — institute-wide student directory and profile workspace.
+- `/students/[studentId]` — dedicated student profile with overview, enrollments, fees & payments, documents, and activity tabs.
 
 ### Components
 

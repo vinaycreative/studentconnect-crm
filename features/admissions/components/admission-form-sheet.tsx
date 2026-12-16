@@ -1,6 +1,7 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, CircleAlertIcon, PlusIcon, Trash2Icon } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -25,6 +26,15 @@ const message = (error: unknown) => error instanceof Error ? error.message : "Ad
 const steps = ["Student", "Course", "Fees", "Review"]
 
 export function AdmissionFormSheet({ open, onOpenChange, mode = "direct", studentId = null, enquiry = null }: Props) {
+  const router = useRouter()
+  useEffect(() => {
+    if (!open) return
+    const query = new URLSearchParams({ mode })
+    if (studentId) query.set("studentId", studentId)
+    if (enquiry?.id) query.set("enquiryId", enquiry.id)
+    onOpenChange(false)
+    router.push(`/admissions/new?${query.toString()}`)
+  }, [enquiry?.id, mode, onOpenChange, open, router, studentId])
   const [step, setStep] = useState(1)
   const [selectedStudentId, setSelectedStudentId] = useState(studentId ?? enquiry?.student_id ?? "")
   const [courseId, setCourseId] = useState(enquiry?.course_ids[0] ?? "")

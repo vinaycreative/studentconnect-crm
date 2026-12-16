@@ -6,7 +6,7 @@ Milestone 02 — BE-01 (STU-28). Enquiries track prospective students, course in
 
 Base URL: `http://localhost:4000/v1` (configured through `NEXT_PUBLIC_API_BASE_URL`).
 
-Resource: `/institutes/:instituteId/enquiries`. All IDs are UUIDs. Use the existing `lib/http.ts`, institute-scoped bearer token and credential handling described in `authentication.md`. If supplied, `X-Institute-Id` must match the route and scoped token.
+Resources: `/institutes/:instituteId/enquiries` for CRM operations and `/public/institutes/:instituteSlug/enquiries` for website submissions. All IDs are UUIDs. Use the existing `lib/http.ts`, institute-scoped bearer token and credential handling described in `authentication.md` for CRM operations. If supplied, `X-Institute-Id` must match the route and scoped token.
 
 ## Authentication, subscription and authorization
 
@@ -324,3 +324,9 @@ Standard authentication, institute context, subscription and permission errors a
 ## Verification limits
 
 This contract is based on backend `dev` routes, schemas, controllers, types, service, repository, migration/RPC definitions, focused unit tests and BE-01 documentation reviewed on 2026-12-11. No new live authenticated requests were executed during this handoff. The validator/RPC discrepancies and database-enforced lifecycle behavior above are documented from source inspection; hosted deployment remains unconfirmed.
+
+## Website enquiry submission
+
+The public website endpoint is `POST /v1/public/institutes/:instituteSlug/enquiries`. It is unauthenticated and resolves the institute from the slug, then validates the active institute, website entitlement, selected active branch/course references, contact details, and optional `idempotency_key`. Successful submissions become normal CRM enquiries with `source: "website"` and `status: "new"`; they do not create students, admissions, or drafts.
+
+The CRM does not duplicate this endpoint or create a separate website module. Website-created records appear in the existing enquiry list/detail, pipeline, assignment, status, follow-up, and FE-10/FE-11 admission-conversion flows. Public submissions may include student/guardian contact fields, `branch_id`, `course_ids`, and `message`; honeypot fields are backend-only anti-spam controls.

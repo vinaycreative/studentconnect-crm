@@ -24,7 +24,13 @@ interface AdmissionStudent {
   gender?: "male" | "female" | "other" | "unspecified" | null
   email?: string | null
   phone?: string | null
-  guardian_details?: unknown[]
+  photo_url?: string | null
+  blood_group?: string | null
+  address?: string | null
+  city?: string | null
+  state?: string | null
+  postal_code?: string | null
+  guardian_details?: { name: string; relationship: string; phone?: string | null; email?: string | null; occupation?: string | null; is_primary?: boolean }[]
   education_details?: Record<string, unknown>
   notification_preferences?: Record<string, boolean>
   notes?: string | null
@@ -71,7 +77,7 @@ Example (replace UUID placeholders with actual selected IDs):
 }
 ```
 
-HTTP 201 `{ data: ... }`: controller forwards the RPC result directly, not `{data:{enrollment:...}}` by assumption. Confirm exact RPC result keys from migration/generated types or a local authenticated response before defining a strict mutation response parser. Use enrollment list/detail to refresh canonical data. No live response was captured for this reference.
+HTTP 201 `{ data: ... }`: the response includes `enrollment`, `student_id`, `student`, `fee_agreement_id`, `fee_agreement`, `installments`, optional `batch_assignment`, and `replayed`. The frontend uses the returned identifiers for the success state and any optional payment collection, then refreshes canonical list/detail queries.
 
 ### Business rules
 
@@ -80,7 +86,7 @@ HTTP 201 `{ data: ... }`: controller forwards the RPC result directly, not `{dat
 - Duplicate active/on-hold enrollment for same student/course/branch/session is rejected; null session conflicts with any active enrollment in that course/branch. Completed/cancelled history supports readmission.
 - Course and branch must be active and compatible; session must be assignable. Optional batch must be active/upcoming and match course, branch and session constraints; capacity and roll-number overlap are checked by backend.
 - Effective base fee is branch override when present, otherwise course base fee. Backend calculates and snapshots discount, scholarship and charges using two-decimal arithmetic. Preview is not authoritative. Explicit installment amounts must reconcile with agreed amount. Omitted schedule creates one full installment due on admission date for positive fees; zero-fee agreement has no installments.
-- No payment, initial batch or portal activation required. Keep same idempotency key and payload for retries of the same submission; use a new key for a genuinely new admission. Backend returns original enrollment on idempotent retry.
+- No payment or portal activation is required. Initial batch assignment is optional. Keep the same admission idempotency key and payload for retries of the same submission; use a separate payment idempotency key for an optional initial collection. Backend returns the original identifiers on an idempotent admission retry.
 
 ## List enrollments
 
@@ -183,3 +189,16 @@ Common authentication, subscription, entitlement and validation errors also appl
 One shared admission form with direct, enquiry and existing-student entry points. Prefill enquiry data and linked student where available; allow remaining interested courses after first conversion. Select compatible branch/course/session and optional batch. Preview fees from documented course pricing; backend result authoritative. After success invalidate institute-scoped enquiry list/detail, student list/detail and enrollment list/detail queries, and affected batch/fee queries where present. Show actual enrollment confirmation. Do not implement separate lifecycle or batch-transfer mutations in FE-03.
 
 Sources: `admissions.routes.ts`, `admissions.schema.ts`, `admissions.controller.ts`, `admissions.service.ts`, `admissions.repository.ts`, `docs/features/admissions-course-enrollment.md`. Source-level review only; verify live local contracts before completion.
+
+## Admission drafts (BE-11)
+
+The FE-11 workspace uses the institute-scoped draft endpoints:
+
+- `POST /v1/institutes/:instituteId/admission-drafts`
+- `GET /v1/institutes/:instituteId/admission-drafts`
+- `GET /v1/institutes/:instituteId/admission-drafts/:draftId`
+- `PATCH /v1/institutes/:instituteId/admission-drafts/:draftId`
+- `POST /v1/institutes/:instituteId/admission-drafts/:draftId/discard`
+- `POST /v1/institutes/:instituteId/admission-drafts/:draftId/complete`
+
+Draft payloads preserve the entry type, references, current step, student profile fields, fee configuration, and non-sensitive intended payment fields. Updates and discard send `expected_revision`; completion sends the draft idempotency key, revision, and expected fee amounts. The backend remains authoritative for live course pricing, availability, batch assignability, and final admission data.
