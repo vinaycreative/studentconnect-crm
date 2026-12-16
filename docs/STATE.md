@@ -9,7 +9,7 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; centralized backend API/auth/tenancy contracts `[PENDING CLARIFICATION]` before API-backed features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** FE-12 Enquiry Pipeline & Follow-up Experience — table/pipeline views, draggable stage movement, authoritative stage counts, inline status changes, follow-up state labels, and FE-10/FE-11 conversion integration implemented; live API verification remains pending
+- **Current Task:** FE-16 Finance Operations — daily collection desk, date/branch-scoped totals, overdue fee queue, quick collection access and payment history implemented; authenticated browser verification remains pending
 - **Current Phase:** Feature development — FE-21 Additional Institute Creation implemented (unit & build verified; live authenticated test fixtures unavailable)
 - **Human Approval Required:** NO
 - **Blocked:** Live authenticated verification for FE-21 (eligible creation, restricted creation, exhausted quotas, duplicate slug, and post-creation switch) pending local test account credentials
@@ -51,12 +51,13 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 | Fee Agreements & Installments (FE-05) | Implemented locally | `feature/fee-agreements-installments` | `features/fee-agreements-installments.md` | Replaced mock Fees page with all three BE-05 read APIs, server-side filters/pagination, agreement detail sheet, backend-authoritative installment and financial fields, and enrollment fee integration; live authenticated verification pending |
 | Fee Collections & Receipts (FE-06) | Implemented locally | `feature/fee-collections-receipts` | `features/fee-collections-receipts.md` | Added BE-06 collection API clients, payment/report queries, idempotent collection form, payment history and backend receipt detail presentation; live authenticated mutation verification pending |
 | Fee Adjustments & Refunds (FE-07) | Implemented locally | `feature/fee-adjustments-refunds` | `features/fee-adjustments-refunds.md` | Added all seven BE-07 API clients, append-only adjustment/refund history, confirmed-payment refund/void actions, explicit confirmation and idempotent mutation handling; live mutation verification pending |
+| Finance Operations (FE-16) | Implemented locally | `codex/fe-16-finance-operations` | `features/finance-operations.md` | Added receptionist-first collection desk and dedicated student fee accounts with balance, installment, batch and paginated payment history views |
 | Expense Management (FE-08) | Implemented locally | `feature/expense-management` | `features/expense-management.md` | Added all five BE-08 API clients, expense list/report/detail, approved categories/payment methods, idempotent creation and confirmed void correction workflow; live mutation verification pending |
 | CRM UI Shell & Mock Pages | Preliminary Prototype | `feature/crm-dashboard-ui` | None (`features/*`) | Outside setup stages; worked on individually during feature development |
 
 ## Current Focus
 
-FE-12 Enquiry Pipeline & Follow-up is implemented on the existing enquiry module and integrates the FE-10/FE-11 unified admission workspace. The CRM supports table/pipeline views, pointer and keyboard drag-and-drop stage movement, filtered authoritative stage counts, human-readable branch/counselor/course context, inline valid status changes with Lost reasons, follow-up state visibility, website-origin enquiries, and conversion with linked-student/enquiry references. Local authenticated API verification remains pending.
+FE-16 Finance Operations is implemented on the existing Fees workspace. The CRM includes date- and branch-scoped collection totals, a monthly overdue call list, and dedicated student fee account search/detail pages with batch context, balances, installments, paginated payment history and direct collection actions. The collection sheet uses visible payment choices and automatically selects the active branch.
 
 ## Next
 
