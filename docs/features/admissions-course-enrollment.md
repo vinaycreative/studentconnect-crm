@@ -1,6 +1,6 @@
 # FE-03 — Admissions & Course Enrollment
 
-Status: In progress
+Status: Implemented (FE-10 refinement)
 Branch: `feature/admissions-course-enrollment`
 
 ## Prompt review
@@ -28,9 +28,9 @@ Important contract clarifications:
 1. An authorized user opens Admissions, or chooses Convert to admission from an enquiry.
 2. The form identifies a new or existing student. Enquiry conversion pre-fills contact details and restricts course choices to the enquiry's interests.
 3. The user chooses one course, branch, optional academic session, optional initial batch, dates, and roll number.
-4. The fee step previews the applicable branch-specific price, discount, scholarship, charges, and optional installment schedule.
-5. Review submits one atomic request. No payment is collected.
-6. Success closes the form and invalidates admissions, enquiry, student, and batch queries. Failure preserves the form so the user can correct or retry.
+4. The fee step previews the applicable branch-specific price, discount, scholarship, and charges, then generates an equal installment schedule from a simple installment count.
+5. Review submits one atomic request. The amount collected today is then recorded as a separate idempotent payment mutation.
+6. Success presents student, enrollment, fee-agreement, and receipt identifiers; payment failure preserves the successful admission and allows retry from the fee agreement.
 7. The Admissions page lists enrollment records and opens a detail view for fee and installment history.
 
 ## Acceptance checklist
@@ -41,6 +41,7 @@ Important contract clarifications:
 - [x] Permission and subscription checks are enforced through existing authorization and entitlement infrastructure.
 - [x] Duplicate submission is prevented while the mutation is pending.
 - [x] Loading, empty, error, retry, validation, success, and no-result states are present.
+- [x] Shared full-page three-step workspace, direct/existing/enquiry entry points, complete profile fields, automatic fee plans, upfront payment collection, and independent idempotency keys.
 - [ ] Local API verification with seeded data: creation, duplicate detection, pagination, permissions, and partial enquiry conversion.
 
 ## Verification

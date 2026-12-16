@@ -185,6 +185,14 @@
     mix-blend-mode: normal;
   }
 }
+
+/* Error notifications need to be immediately distinguishable from neutral
+   feedback, especially during long admission forms. */
+[data-sonner-toast][data-type="error"] {
+  --normal-bg: var(--destructive);
+  --normal-text: var(--background);
+  --normal-border: var(--destructive);
+}
 /* Desktop sidebar: no fill of its own, so the app canvas (see --canvas)
    shows through. Collapsed, there is no column at all: the page panel
    stretches to the left edge and the icon rail floats over it like a dock.

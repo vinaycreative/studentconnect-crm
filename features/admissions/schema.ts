@@ -31,10 +31,27 @@ export const enrollmentDetailSchema = enrollmentSchema.extend({ fee_agreement: f
 export const enrollmentListResponseSchema = z.object({ data: z.object({ enrollments: z.array(enrollmentSchema) }), pagination: z.object({ total: z.number().int().nonnegative(), limit: z.number().int().positive(), offset: z.number().int().nonnegative() }) })
 export const enrollmentDetailResponseSchema = apiDataEnvelopeSchema(z.object({ enrollment: enrollmentDetailSchema }))
 
+const guardianInputSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  relationship: z.string().trim().min(1).max(80),
+  phone: z.string().trim().max(40).nullable().optional(),
+  email: z.string().email().nullable().optional(),
+  occupation: z.string().trim().max(120).nullable().optional(),
+  is_primary: z.boolean().default(false),
+}).strict()
+const educationInputSchema = z.object({
+  school_name: z.string().trim().max(240).nullable().optional(),
+  board: z.string().trim().max(120).nullable().optional(),
+  qualification: z.string().trim().max(120).nullable().optional(),
+  passing_year: z.number().int().min(1900).max(2200).nullable().optional(),
+  percentage: z.number().min(0).max(100).nullable().optional(),
+}).strict()
 const studentInputSchema = z.object({
   first_name: z.string().trim().min(1).max(200), last_name: z.string().trim().max(200).nullable().optional(), date_of_birth: dateOnly.nullable().optional(),
   gender: z.enum(["male", "female", "other", "unspecified"]).nullable().optional(), email: z.string().email().nullable().optional(), phone: z.string().trim().max(40).nullable().optional(),
-  guardian_details: z.array(z.unknown()).max(10).default([]), education_details: z.record(z.string(), z.unknown()).default({}), notification_preferences: z.record(z.string(), z.boolean()).default({}), notes: z.string().trim().max(4000).nullable().optional(),
+  photo_url: z.string().url().max(2048).nullable().optional(), blood_group: z.string().trim().max(20).nullable().optional(), address: z.string().trim().max(500).nullable().optional(),
+  city: z.string().trim().max(120).nullable().optional(), state: z.string().trim().max(120).nullable().optional(), postal_code: z.string().trim().max(30).nullable().optional(),
+  guardian_details: z.array(guardianInputSchema).max(10).default([]), education_details: educationInputSchema.default({}), notification_preferences: z.record(z.string(), z.boolean()).default({}), notes: z.string().trim().max(4000).nullable().optional(),
 }).strict()
 const additionalChargeSchema = z.object({ name: z.string().trim().min(1).max(120), amount: z.number().positive().multipleOf(0.01) }).strict()
 const installmentInputSchema = z.object({ amount: z.number().positive().multipleOf(0.01), due_date: dateOnly, name: z.string().trim().min(1).max(120).optional() }).strict()
@@ -45,6 +62,9 @@ export const createAdmissionPayloadSchema = z.object({
 }).strict().superRefine((value, ctx) => {
   if (!value.student_id && !value.enquiry_id && !value.student) ctx.addIssue({ code: "custom", path: ["student"], message: "Select an existing student or enter new student details" })
   if (value.start_date && value.expected_end_date && value.expected_end_date < value.start_date) ctx.addIssue({ code: "custom", path: ["expected_end_date"], message: "Expected end date cannot precede start date" })
+  if (!value.discount_type && value.discount_value > 0) ctx.addIssue({ code: "custom", path: ["discount_type"], message: "Choose a discount type when entering a discount" })
+  if (value.discount_type === "percentage" && value.discount_value > 100) ctx.addIssue({ code: "custom", path: ["discount_value"], message: "Percentage discount cannot exceed 100" })
+  if (value.admission_date && value.installments) value.installments.forEach((item, index) => { if (item.due_date < value.admission_date!) ctx.addIssue({ code: "custom", path: ["installments", index, "due_date"], message: "Installment due date cannot precede admission date" }) })
 })
 export const listEnrollmentsParamsSchema = z.object({ student_id: uuid.optional(), course_id: uuid.optional(), branch_id: uuid.optional(), session_id: uuid.optional(), status: z.enum(ENROLLMENT_STATUSES).optional(), limit: z.number().int().min(1).max(100).optional(), offset: z.number().int().min(0).optional() }).strict()
 export type CreateAdmissionInput = z.infer<typeof createAdmissionPayloadSchema>

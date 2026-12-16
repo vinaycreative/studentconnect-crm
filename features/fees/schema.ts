@@ -61,6 +61,7 @@ export const feeAgreementListResponseSchema = z.object({
 export const feeAgreementResponseSchema = apiDataEnvelopeSchema(z.object({ agreement: feeAgreementSchema }))
 
 export const listFeeAgreementsParamsSchema = z.object({
+  student_id: uuid.optional(),
   enrollment_id: uuid.optional(),
   branch_id: uuid.optional(),
   due_status: z.enum(installmentDueStatuses).optional(),
