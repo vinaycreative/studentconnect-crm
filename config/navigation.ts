@@ -1,6 +1,7 @@
 import {
   BookOpenIcon,
   BriefcaseIcon,
+  CalendarDaysIcon,
   CalendarRangeIcon,
   ClipboardCheckIcon,
   CreditCardIcon,
@@ -123,6 +124,14 @@ export const navGroups: NavGroup[] = [
             "academic.courses.read",
             "academic.courses.manage",
           ],
+        },
+      },
+      {
+        title: "Timetables",
+        href: "/timetables",
+        icon: CalendarDaysIcon,
+        access: {
+          anyPermissions: ["academic.timetables.read", "academic.timetables.manage"],
         },
       },
       {

@@ -6,6 +6,38 @@ This records meaningful completed work, not every code change.
 
 Never edit old entries.
 
+## timetable-calendar-redesign — 2026-12-18
+
+**Feature**
+
+- `docs/features/timetable-management.md`
+
+**Built**
+
+- Reshaped the timetable week view into a dark calendar workspace with a mini month, selected-day agenda, time grid, and distinct class blocks.
+- Kept the existing API filters, week/list switch, holiday markers, schedule details, and real-data empty states.
+
+**Known gaps**
+
+- Live class-card and overlap review remains blocked by the current local data having no eligible timetable teacher assignments.
+
+## timetable-management — 2026-12-18
+
+**Feature**
+
+- `docs/features/timetable-management.md`
+
+**Built**
+
+- Added the `/timetables` academic workspace with weekly and list views, branch/course/batch/teacher/status filters, institute-timezone dates, and holiday context.
+- Integrated the documented timetable, lecture, and holiday APIs with validated contracts, institute-scoped queries, lifecycle controls, detail views, rolling 30-day generation feedback, and query invalidation.
+- Added timetable navigation under Academics and focused API payload/date-window schema tests.
+- Live CRM review found selected resource controls displayed UUIDs; changed them to show human-readable labels and added an explanation when no eligible teacher assignment exists.
+
+**Known gaps**
+
+- The authenticated CRM page, weekly/list views, filters, and create form were checked live without browser errors. Current local data has no timetables and no compatible active teacher assignment for the checked batch/date, so create/lifecycle/generation flows could not be exercised.
+
 ## Entry Format
 
 - Use feature slug or area as heading.
