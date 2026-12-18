@@ -53,6 +53,12 @@ export async function createDailyAttendanceSession(institute: string, batchId: s
   return z.object({ data: z.object({ session: z.object({ id: uuid, attendance_date: z.string(), attendance_type: z.enum(["daily", "lecture"]), status: z.enum(["draft", "finalized", "cancelled"]), batch_id: uuid, lecture_id: uuid.nullable(), marked_by: uuid, finalized_at: z.string().nullable() }).passthrough() }) }).parse(data).data.session
 }
 
+export async function createLectureAttendanceSession(institute: string, lectureId: string): Promise<AcademicSession> {
+  const id = instituteId(institute)
+  const { data } = await http.post(`/institutes/${id}/lectures/${uuid.parse(lectureId)}/attendance-session`, undefined, { instituteId: id })
+  return z.object({ data: z.object({ session: z.object({ id: uuid, attendance_date: z.string(), attendance_type: z.enum(["daily", "lecture"]), status: z.enum(["draft", "finalized", "cancelled"]), batch_id: uuid, lecture_id: uuid.nullable(), marked_by: uuid, finalized_at: z.string().nullable() }).passthrough() }) }).parse(data).data.session
+}
+
 export async function finalizeAcademicSession(institute: string, sessionId: string): Promise<AcademicSession> {
   const id = instituteId(institute)
   const { data } = await http.post(`/institutes/${id}/attendance-sessions/${uuid.parse(sessionId)}/finalize`, undefined, { instituteId: id })

@@ -5,7 +5,7 @@ import { useInstitute } from "@/features/institutes"
 import { listBatchParticipants, listBatches } from "@/features/batches/api"
 import type { AcademicBatch, BatchParticipant } from "@/features/batches/types"
 import { HttpError } from "@/lib/http"
-import { correctAcademicAttendance, correctReceptionVisit, createDailyAttendanceSession, finalizeAcademicSession, getAcademicEvents, getAcademicRoster, getAcademicSession, getAcademicSummary, getReceptionVisitEvents, getStudentAcademicHistory, listAcademicSessions, markAcademicAttendance, reopenAcademicSession } from "../academic-api"
+import { correctAcademicAttendance, correctReceptionVisit, createDailyAttendanceSession, createLectureAttendanceSession, finalizeAcademicSession, getAcademicEvents, getAcademicRoster, getAcademicSession, getAcademicSummary, getReceptionVisitEvents, getStudentAcademicHistory, listAcademicSessions, markAcademicAttendance, reopenAcademicSession } from "../academic-api"
 import { academicAttendanceKeys, receptionAttendanceKeys } from "../keys"
 import type { AttendanceStatus, AttendanceType, DailyBatchAttendanceOverview } from "../academic-api"
 
@@ -104,6 +104,12 @@ export function useCreateDailyAttendanceSession() {
   const { instituteId } = useInstitute()
   const client = useQueryClient()
   return useMutation({ mutationFn: (input: { batchId: string; attendanceDate: string }) => instituteId ? createDailyAttendanceSession(instituteId, input.batchId, input.attendanceDate) : Promise.reject(new HttpError("Active institute is unavailable.", { code: "INSTITUTE_CONTEXT_MISSING" })), onSuccess: async () => { await client.invalidateQueries({ queryKey: academicAttendanceKeys.root(instituteId) }) }, retry: false })
+}
+
+export function useCreateLectureAttendanceSession() {
+  const { instituteId } = useInstitute()
+  const client = useQueryClient()
+  return useMutation({ mutationFn: (lectureId: string) => instituteId ? createLectureAttendanceSession(instituteId, lectureId) : Promise.reject(new HttpError("Active institute is unavailable.", { code: "INSTITUTE_CONTEXT_MISSING" })), onSuccess: async () => { await client.invalidateQueries({ queryKey: academicAttendanceKeys.root(instituteId) }) }, retry: false })
 }
 
 export function useFinalizeAcademicSession() {

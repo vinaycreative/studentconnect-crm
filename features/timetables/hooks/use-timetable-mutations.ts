@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { academicAttendanceKeys } from "@/features/attendance/keys"
+import { lectureQueryKeys } from "@/features/lectures/keys"
 import { useInstitute } from "@/features/institutes"
 import { HttpError } from "@/lib/http"
 
@@ -17,6 +18,7 @@ export function useTimetableMutations() {
   const invalidate = async () => {
     await Promise.all([
       client.invalidateQueries({ queryKey: timetableQueryKeys.root(instituteId) }),
+      client.invalidateQueries({ queryKey: lectureQueryKeys.root(instituteId) }),
       client.invalidateQueries({ queryKey: academicAttendanceKeys.root(instituteId) }),
     ])
   }

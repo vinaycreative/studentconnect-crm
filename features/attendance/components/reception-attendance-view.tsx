@@ -132,10 +132,10 @@ function ManualDialog({ open, onOpenChange, branchId, disabled, onSubmit }: { op
     <DialogFooter><Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button><Button disabled={!branchId || disabled || !student || !reason.trim()} onClick={() => void submit()}>Record and check eligibility</Button></DialogFooter></DialogContent></Dialog>
 }
 
-export function ReceptionAttendanceView() {
+export function ReceptionAttendanceView({ lectureContextId, lectureContextBranchId }: { lectureContextId?: string; lectureContextBranchId?: string }) {
   const { activeInstitute } = useInstitute(); const { isReady, canAccess, authorizedBranches } = useAuthorization(); const { hasResolved, isFeatureEnabled } = useInstituteEntitlements()
   const canRead = isReady && canAccess({ anyPermissions: ["institute.attendance.read", "institute.attendance.manage", "institute.attendance.correct"] }); const canManage = isReady && canAccess({ anyPermissions: ["institute.attendance.manage"] }); const academicEnabled = isFeatureEnabled("academic.enabled")
-  const [branchId, setBranchId] = useState<string | null>(null); const [token, setToken] = useState(""); const [manualOpen, setManualOpen] = useState(false); const [feedback, setFeedback] = useState<Feedback[]>([]); const [resolved, setResolved] = useState<number[]>([]); const [decisionPending, setDecisionPending] = useState<number[]>([]); const [pending, setPending] = useState(0); const scanner = useRef<HTMLInputElement>(null); const nextId = useRef(0); const decisionPendingRef = useRef(new Set<number>())
+  const [branchId, setBranchId] = useState<string | null>(lectureContextBranchId ?? null); const [token, setToken] = useState(""); const [manualOpen, setManualOpen] = useState(false); const [feedback, setFeedback] = useState<Feedback[]>([]); const [resolved, setResolved] = useState<number[]>([]); const [decisionPending, setDecisionPending] = useState<number[]>([]); const [pending, setPending] = useState(0); const scanner = useRef<HTMLInputElement>(null); const nextId = useRef(0); const decisionPendingRef = useRef(new Set<number>())
   const today = instituteToday(activeInstitute?.timezone); const fallback = authorizedBranches.find((branch) => branch.status === "active") ?? authorizedBranches[0]; const activeBranchId = authorizedBranches.some((branch) => branch.id === branchId) ? branchId : fallback?.id ?? null; const branch = authorizedBranches.find((item) => item.id === activeBranchId); const branchActive = branch?.status === "active"
   const batches = useBatchesList({ branch_id: activeBranchId ?? undefined, status: "active", limit: 100, offset: 0 }, { enabled: Boolean(activeBranchId && canRead && academicEnabled) })
   const batchIds = useMemo(() => (batches.data?.data.batches ?? []).filter((batch) => batch.branch_id === activeBranchId).map((batch) => batch.id), [batches.data, activeBranchId])
@@ -158,7 +158,7 @@ export function ReceptionAttendanceView() {
     catch (error) { addResult({ id: ++nextId.current, error: readableError(error), request, source, student }, replaceId) }
     finally { setPending((count) => Math.max(0, count - 1)); requestAnimationFrame(() => scanner.current?.focus()) }
   }
-  const scan = (value: string) => { const card_token = value.trim(); if (!card_token || !activeBranchId || !canManage || !academicEnabled || !branchActive) return; void sendScan({ branch_id: activeBranchId, card_token }, "card"); setToken("") }
+  const scan = (value: string) => { const card_token = value.trim(); if (!card_token || !activeBranchId || !canManage || !academicEnabled || !branchActive) return; void sendScan({ branch_id: activeBranchId, card_token, ...(lectureContextId ? { lecture_id: lectureContextId } : {}) }, "card"); setToken("") }
   const resolve = (item: Feedback, lectureId: string, enrollmentId?: string) => {
     if (!lectureId) return
     setResolved((current) => current.includes(item.id) ? current : [...current, item.id])
@@ -183,7 +183,7 @@ export function ReceptionAttendanceView() {
   const manualSubmit = async (student: Student, reason: string) => {
     if (!activeBranchId) return
     const request: ScanRequest = { branch_id: activeBranchId, card_token: "" }; setPending((count) => count + 1)
-    try { const data = await manual.mutateAsync({ branch_id: activeBranchId, student_id: student.id, reason }); addResult({ id: ++nextId.current, data, request, source: "manual", student, manualReason: reason }) }
+    try { const data = await manual.mutateAsync({ branch_id: activeBranchId, student_id: student.id, reason, ...(lectureContextId ? { lecture_id: lectureContextId } : {}) }); addResult({ id: ++nextId.current, data, request, source: "manual", student, manualReason: reason }) }
     catch (error) { addResult({ id: ++nextId.current, error: readableError(error), request, source: "manual", student, manualReason: reason }) }
     finally { setPending((count) => Math.max(0, count - 1)) }
   }
@@ -192,6 +192,7 @@ export function ReceptionAttendanceView() {
   if (!canRead) return <div className="space-y-4"><PageHeader title="Reception attendance"/><Alert variant="destructive"><ShieldCheckIcon/><AlertTitle>Attendance access required</AlertTitle><AlertDescription>Your account needs reception attendance read or manage access.</AlertDescription></Alert></div>
 
   return <div className="mx-auto w-full max-w-6xl space-y-6"><PageHeader title="Reception attendance" description="Scan a student ID to record attendance." actions={<Button variant="outline" onClick={() => setManualOpen(true)} disabled={!canManage || !activeBranchId || !academicEnabled || !branchActive}><UserRoundPlusIcon/>Manual attendance</Button>}/>
+    {lectureContextId ? <Alert><ScanBarcodeIcon/><AlertTitle>Lecture context active</AlertTitle><AlertDescription>Scans from this terminal will include the selected lecture when recording attendance. The backend still verifies lecture status, branch, and student eligibility.</AlertDescription></Alert> : null}
     {!hasResolved ? <Alert><AlertCircleIcon/><AlertTitle>Checking attendance access</AlertTitle><AlertDescription>Confirming the institute attendance entitlement.</AlertDescription></Alert> : !academicEnabled ? <Alert variant="destructive"><AlertCircleIcon/><AlertTitle>Attendance is unavailable</AlertTitle><AlertDescription>The institute needs the academic attendance entitlement enabled.</AlertDescription></Alert> : null}
     {!authorizedBranches.length ? <Alert><AlertCircleIcon/><AlertTitle>No authorized branch</AlertTitle><AlertDescription>Ask an institute administrator to grant branch access.</AlertDescription></Alert> : <>
       <Card className="overflow-hidden">
