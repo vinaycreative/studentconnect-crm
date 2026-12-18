@@ -3,6 +3,7 @@ import {
   BriefcaseIcon,
   CalendarDaysIcon,
   CalendarRangeIcon,
+  CalendarOffIcon,
   ClipboardCheckIcon,
   CreditCardIcon,
   ClipboardPenLineIcon,
@@ -130,6 +131,14 @@ export const navGroups: NavGroup[] = [
         title: "Timetables",
         href: "/timetables",
         icon: CalendarDaysIcon,
+        access: {
+          anyPermissions: ["academic.timetables.read", "academic.timetables.manage"],
+        },
+      },
+      {
+        title: "Holidays",
+        href: "/holidays",
+        icon: CalendarOffIcon,
         access: {
           anyPermissions: ["academic.timetables.read", "academic.timetables.manage"],
         },

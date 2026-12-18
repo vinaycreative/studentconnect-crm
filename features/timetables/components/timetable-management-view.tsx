@@ -17,6 +17,7 @@ import { hasBranchAccess } from "@/features/institutes/authorization"
 import { useProfessorAssignmentsList } from "@/features/assignments"
 import { useProfessorsList } from "@/features/professors"
 import { useSubjectsList } from "@/features/subjects"
+import { HolidayDetailsDialog } from "@/features/holidays"
 
 import { getTimetableErrorMessage } from "../errors"
 import { getDateInTimezone, getWeekDates, getWeekStart, overlapsWeek, shiftDate } from "../date-utils"
@@ -77,6 +78,7 @@ export function TimetableManagementView() {
   const [lifecycleState, setLifecycleState] = useState<{ timetable: AcademicTimetable | null; action: TimetableLifecycleAction | null }>({ timetable: null, action: null })
   const [generationSchedule, setGenerationSchedule] = useState<AcademicTimetable | null>(null)
   const [generationResult, setGenerationResult] = useState<Awaited<ReturnType<typeof mutations.generate.mutateAsync>> | null>(null)
+  const [selectedHolidayId, setSelectedHolidayId] = useState<string | null>(null)
 
   const canFilterTeachers = canReadProfessors || canReadAssignments
   const branchesQuery = useBranchesList({ include_archived: true, limit: 100, offset: 0 }, { enabled: authReady && canReadBranches })
@@ -268,7 +270,7 @@ export function TimetableManagementView() {
 
         {view === "week" ? <>
           {holidays.length ? <p className="border-b border-border px-5 py-2 text-xs text-muted-foreground">Holidays suppress new occurrences for the institute or matching branch. Existing lectures and attendance stay unchanged.</p> : null}
-          <TimetableCalendarView weekStart={weekStart} selectedDate={activeDate} today={today} entries={weekEntries} holidays={holidays} isLoading={dataLoading} branchId={branchId} onDateChange={setSelectedDate} onWeekChange={(weeks) => setSelectedDate(shiftDate(activeDate, weeks * 7))} onToday={() => setSelectedDate(today)} onSelect={(schedule) => setDetailsId(schedule.id)} />
+          <TimetableCalendarView weekStart={weekStart} selectedDate={activeDate} today={today} entries={weekEntries} holidays={holidays} isLoading={dataLoading} branchId={branchId} onDateChange={setSelectedDate} onWeekChange={(weeks) => setSelectedDate(shiftDate(activeDate, weeks * 7))} onToday={() => setSelectedDate(today)} onSelect={(schedule) => setDetailsId(schedule.id)} onHolidaySelect={(holiday) => setSelectedHolidayId(holiday.id)} />
         </> : <div className="space-y-3 p-4 sm:p-5">
           <div className="flex items-center justify-between gap-3"><div><h2 className="text-sm font-semibold text-foreground">{weekListLabel}</h2><p className="text-xs text-muted-foreground">{entries.length} schedules</p></div><span className="text-xs text-muted-foreground">Page {page + 1} of {totalPages}</span></div>
           {dataLoading ? <TimetableList entries={[]} isLoading /> : <TimetableList entries={pagedEntries} onSelect={(entry) => setDetailsId(entry.schedule.id)} />}
@@ -330,6 +332,7 @@ export function TimetableManagementView() {
         isPending={mutations.generate.isPending}
         onConfirm={confirmGeneration}
       />
+      <HolidayDetailsDialog holidayId={selectedHolidayId} onOpenChange={(open) => { if (!open) setSelectedHolidayId(null) }} branchName={selectedHolidayId ? branches.find((branch) => branch.id === holidays.find((holiday) => holiday.id === selectedHolidayId)?.branch_id)?.name : undefined}/>
     </div>
   )
 }

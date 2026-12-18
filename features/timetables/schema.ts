@@ -62,6 +62,27 @@ export const academicHolidaySchema = z.object({
   updated_at: z.string(),
 }).passthrough()
 
+const holidayPayloadBaseSchema = z.object({
+  name: z.string().trim().min(1, "Enter a holiday name.").max(160, "Holiday names can contain up to 160 characters."),
+  description: z.string().trim().max(4000, "Description can contain up to 4,000 characters.").nullable(),
+  branch_id: uuidSchema.nullable(),
+  start_date: dateOnlySchema,
+  end_date: dateOnlySchema,
+}).strict()
+
+export const holidayMutationPayloadSchema = holidayPayloadBaseSchema.superRefine((value, context) => {
+  if (value.end_date < value.start_date) {
+    context.addIssue({ code: "custom", path: ["end_date"], message: "End date must be on or after the start date." })
+  }
+})
+
+export const holidayUpdatePayloadSchema = holidayPayloadBaseSchema.partial().strict().superRefine((value, context) => {
+  if (Object.keys(value).length === 0) context.addIssue({ code: "custom", message: "Update at least one holiday field." })
+  if (value.start_date && value.end_date && value.end_date < value.start_date) {
+    context.addIssue({ code: "custom", path: ["end_date"], message: "End date must be on or after the start date." })
+  }
+})
+
 export const timetablePaginationSchema = z.object({
   total: z.number().int().nonnegative(),
   limit: z.number().int().positive(),

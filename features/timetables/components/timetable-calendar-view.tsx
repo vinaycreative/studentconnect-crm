@@ -92,6 +92,7 @@ export function TimetableCalendarView({
   onWeekChange,
   onToday,
   onSelect,
+  onHolidaySelect,
 }: {
   weekStart: string
   selectedDate: string
@@ -104,6 +105,7 @@ export function TimetableCalendarView({
   onWeekChange: (weeks: number) => void
   onToday: () => void
   onSelect: (schedule: AcademicTimetable) => void
+  onHolidaySelect: (holiday: AcademicHoliday) => void
 }) {
   const [monthOverride, setMonthOverride] = useState<string | null>(null)
   const displayMonth = monthOverride ?? selectedDate.slice(0, 7)
@@ -169,7 +171,7 @@ export function TimetableCalendarView({
           </div>
           <CalendarDaysIcon className="mt-0.5 size-4 text-muted-foreground" />
         </div>
-        {applicableHolidays.map((holiday) => <div key={holiday.id} className="mb-3 rounded-md border border-amber-700/20 bg-amber-100 px-3 py-2 text-xs text-amber-950 dark:border-amber-300/20 dark:bg-amber-300/10 dark:text-amber-100">{holiday.name}<span className="mt-1 block text-[11px] opacity-70">No new lecture generated on this date</span></div>)}
+        {applicableHolidays.map((holiday) => <button key={holiday.id} type="button" onClick={() => onHolidaySelect(holiday)} className="mb-3 block w-full rounded-md border border-amber-700/20 bg-amber-100 px-3 py-2 text-left text-xs text-amber-950 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-amber-300/20 dark:bg-amber-300/10 dark:text-amber-100">{holiday.name}<span className="mt-1 block text-[11px] opacity-70">Holiday details · future generation only</span></button>)}
         <div className="space-y-2">
           {selectedEntries.length ? selectedEntries.sort((a, b) => a.schedule.start_time.localeCompare(b.schedule.start_time)).map(({ schedule, subjectName, batchName, teacherName, roomName }) => <button key={schedule.id} type="button" onClick={() => onSelect(schedule)} className={`w-full rounded-md border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${colors.get(schedule.id)}`}>
             <span className="flex items-center gap-1.5 text-[11px] opacity-75"><Clock3Icon className="size-3" />{formatTime(schedule.start_time)} – {formatTime(schedule.end_time)}</span>
@@ -214,7 +216,7 @@ export function TimetableCalendarView({
               const positioned = assignLanes(dayEntries)
               const dayHolidays = holidays.filter((holiday) => holiday.start_date <= date && holiday.end_date >= date && (!holiday.branch_id || !branchId || holiday.branch_id === branchId))
               return <div key={date} className={`relative border-r border-border last:border-r-0 ${selectedDate === date ? "bg-accent/20" : ""}`} style={{ height: TIME_GRID_HEIGHT, backgroundImage: "repeating-linear-gradient(to bottom, transparent 0, transparent 63px, color-mix(in srgb, var(--foreground) 8%, transparent) 63px, color-mix(in srgb, var(--foreground) 8%, transparent) 64px)" }}>
-                {dayHolidays.length ? <div className="absolute inset-x-1 top-1 z-10 truncate rounded-sm bg-amber-100 px-1.5 py-1 text-[9px] text-amber-950 dark:bg-amber-300/15 dark:text-amber-100" title={dayHolidays.map((holiday) => holiday.name).join(", ")}>{dayHolidays.map((holiday) => holiday.name).join(", ")}</div> : null}
+                {dayHolidays.length ? <div className="absolute inset-x-1 top-1 z-20 flex flex-col gap-0.5">{dayHolidays.map((holiday) => <button key={holiday.id} type="button" title={`${holiday.name} · view details`} onClick={() => onHolidaySelect(holiday)} className="truncate rounded-sm bg-amber-100 px-1.5 py-1 text-left text-[9px] text-amber-950 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-amber-300/15 dark:text-amber-100">{holiday.name}</button>)}</div> : null}
                 {positioned.map(({ entry, lane, laneCount, start, end }) => {
                   if (end <= START_HOUR * 60 || start >= END_HOUR * 60) return null
                   const top = Math.max(0, (start - START_HOUR * 60) / 60 * HOUR_HEIGHT)

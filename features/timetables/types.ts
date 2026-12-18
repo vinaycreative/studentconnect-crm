@@ -2,6 +2,8 @@ import type { z } from "zod"
 
 import type {
   academicHolidaySchema,
+  holidayMutationPayloadSchema,
+  holidayUpdatePayloadSchema,
   generateLecturesResponseSchema,
   holidayListParamsSchema,
   lectureListParamsSchema,
@@ -20,6 +22,8 @@ export type TimetableListStatus = z.infer<typeof timetableListStatusSchema>
 export type AcademicTimetable = z.infer<typeof timetableSchema>
 export type AcademicLecture = z.infer<typeof lectureSchema>
 export type AcademicHoliday = z.infer<typeof academicHolidaySchema>
+export type CreateHolidayInput = z.infer<typeof holidayMutationPayloadSchema>
+export type UpdateHolidayInput = z.infer<typeof holidayUpdatePayloadSchema>
 export type TimetableListParams = z.infer<typeof timetableListParamsSchema>
 export type LectureListParams = z.infer<typeof lectureListParamsSchema>
 export type HolidayListParams = z.infer<typeof holidayListParamsSchema>

@@ -27,6 +27,7 @@ type Props = {
   loading: boolean
   onDateChange: (date: string) => void
   onSelect: (lecture: Lecture) => void
+  onHolidaySelect: (holiday: AcademicHoliday) => void
 }
 
 const DAY_START = 6
@@ -66,11 +67,11 @@ function assignLanes(entries: LectureCalendarEntry[], timezone: string) {
   return sorted.map((item) => ({ ...item, laneCount: laneEnds.length }))
 }
 
-function HolidayLabel({ holidays }: { holidays: AcademicHoliday[] }) {
-  return holidays.length ? <div className="border-b border-amber-700/15 bg-amber-50 px-3 py-2 text-xs text-amber-950 dark:border-amber-200/15 dark:bg-amber-200/[0.04] dark:text-amber-100/80">{holidays.map((holiday) => holiday.name).join(" · ")}<span className="ml-2 text-[10px] opacity-70">Holiday · scheduled lectures are preserved</span></div> : null
+function HolidayLabel({ holidays, onSelect }: { holidays: AcademicHoliday[]; onSelect: (holiday: AcademicHoliday) => void }) {
+  return holidays.length ? <div className="relative z-20 flex flex-wrap gap-1 border-b border-amber-700/15 bg-amber-50 px-2 py-1 dark:border-amber-200/15 dark:bg-amber-200/[0.04]">{holidays.map((holiday) => <button type="button" key={holiday.id} title={`${holiday.name} · view holiday details`} onClick={() => onSelect(holiday)} className="max-w-full truncate rounded bg-amber-100 px-1.5 py-0.5 text-left text-[10px] text-amber-950 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-amber-200/10 dark:text-amber-100">{holiday.name}</button>)}</div> : null
 }
 
-export function LectureCalendar({ view, selectedDate, timezone, entries, holidays, loading, onDateChange, onSelect }: Props) {
+export function LectureCalendar({ view, selectedDate, timezone, entries, holidays, loading, onDateChange, onSelect, onHolidaySelect }: Props) {
   if (loading) return <div className="space-y-3 p-4"><Skeleton className="h-10 w-full"/><Skeleton className="h-[620px] w-full"/></div>
   const range = dateRangeForView(view, selectedDate)
   const dates = view === "day" ? [selectedDate] : view === "week" ? monthGrid(range.from, range.to) : monthGrid(range.from, range.to)
@@ -89,7 +90,7 @@ export function LectureCalendar({ view, selectedDate, timezone, entries, holiday
             const currentMonth = date.slice(0, 7) === month
             return <div key={date} className={`min-h-36 border-b border-r p-2 last:border-r-0 ${!currentMonth ? "bg-muted/20" : ""}`}>
               <button type="button" onClick={() => onDateChange(date)} className={`mb-2 grid size-7 place-items-center rounded-full text-xs hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${date === selectedDate ? "bg-primary font-semibold text-primary-foreground hover:bg-primary" : currentMonth ? "text-foreground" : "text-muted-foreground"}`}>{Number(date.slice(-2))}</button>
-              {dayHolidays.map((holiday) => <div key={holiday.id} title={holiday.name} className="mb-1 truncate rounded bg-amber-100 px-1.5 py-1 text-[10px] text-amber-950 dark:bg-amber-200/10 dark:text-amber-100">{holiday.name}</div>)}
+              {dayHolidays.map((holiday) => <button key={holiday.id} type="button" title={`${holiday.name} · view details`} onClick={() => onHolidaySelect(holiday)} className="mb-1 block max-w-full truncate rounded bg-amber-100 px-1.5 py-1 text-left text-[10px] text-amber-950 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-amber-200/10 dark:text-amber-100">{holiday.name}</button>)}
               <div className="space-y-1">{dayEntries.slice(0, 3).map(({ lecture, subjectName, batchName, teacherName }) => <button key={lecture.id} type="button" title={`${formatClock(lecture.starts_at, timezone)} · ${subjectName} · ${batchName} · ${teacherName}`} onClick={() => onSelect(lecture)} className={`block w-full truncate rounded border px-1.5 py-1 text-left text-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${statusColors[lecture.status]}`}><span className="font-medium">{formatClock(lecture.starts_at, timezone)}</span> {lecture.title || subjectName} · {batchName}</button>)}{dayEntries.length > 3 ? <button type="button" className="text-[10px] text-muted-foreground underline" onClick={() => onDateChange(date)}>+{dayEntries.length - 3} more</button> : null}</div>
             </div>
           })}
@@ -112,7 +113,7 @@ export function LectureCalendar({ view, selectedDate, timezone, entries, holiday
           const dayEntries = lecturesForDate(date)
           const positioned = assignLanes(dayEntries, timezone)
           return <div key={date} className={`relative border-r border-border last:border-r-0 ${date === selectedDate ? "bg-accent/10" : ""}`} style={{ height: (DAY_END - DAY_START) * HOUR_HEIGHT, backgroundImage: "repeating-linear-gradient(to bottom, transparent 0, transparent 55px, color-mix(in srgb, var(--foreground) 8%, transparent) 55px, color-mix(in srgb, var(--foreground) 8%, transparent) 56px)" }}>
-            <HolidayLabel holidays={holidaysForDate(date)}/>
+            <HolidayLabel holidays={holidaysForDate(date)} onSelect={onHolidaySelect}/>
             {positioned.map(({ entry, lane, laneCount, start, end }) => {
               if (end <= DAY_START * 60 || start >= DAY_END * 60) return null
               const top = Math.max(0, (start - DAY_START * 60) / 60 * HOUR_HEIGHT)

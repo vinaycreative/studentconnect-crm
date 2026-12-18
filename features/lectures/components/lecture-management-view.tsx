@@ -18,6 +18,7 @@ import { useProfessorAssignmentsList } from "@/features/assignments"
 import { useProfessorsList } from "@/features/professors"
 import { useSubjectsList } from "@/features/subjects"
 import { useTimetableHolidays } from "@/features/timetables/hooks/use-timetables"
+import { HolidayDetailsDialog } from "@/features/holidays"
 import { getDateInTimezone } from "@/features/timetables/date-utils"
 import { getLectureErrorMessage } from "../errors"
 import { dateRangeForView, formatClock, formatLectureDate, shiftLocalDate, startOfDayIso, startOfNextDayIso, type CalendarView } from "../date-utils"
@@ -76,6 +77,7 @@ export function LectureManagementView() {
   const [statusFilter, setStatusFilter] = useState("all")
   const [formOpen, setFormOpen] = useState(false)
   const [selectedEntry, setSelectedEntry] = useState<LectureCalendarEntry | null>(null)
+  const [selectedHolidayId, setSelectedHolidayId] = useState<string | null>(null)
 
   const branchesQuery = useBranchesList({ include_archived: true, limit: 100, offset: 0 }, { enabled: isReady && canReadBranches })
   const branches = useMemo(() => (branchesQuery.data?.data.branches ?? authorizedBranches).filter((branch) => hasBranchAccess(authorization, branch.id)), [branchesQuery.data, authorizedBranches, authorization])
@@ -193,7 +195,7 @@ export function LectureManagementView() {
       {lecturesQuery.isError ? <Alert variant="destructive" className="m-4"><RefreshCwIcon/><AlertTitle>Lectures could not be loaded</AlertTitle><AlertDescription>{getLectureErrorMessage(lecturesQuery.error, "The selected lecture range could not be loaded.")}</AlertDescription><Button size="sm" variant="outline" onClick={() => void lecturesQuery.refetch()}><RefreshCwIcon/>Retry</Button></Alert> : null}
       {holidaysQuery.isError ? <Alert variant="destructive" className="m-4"><AlertTitle>Academic holidays could not be loaded</AlertTitle><AlertDescription>Lecture entries remain available. Reload to see applicable holidays.</AlertDescription></Alert> : null}
 
-      {quickScope === "all" && view !== "list" ? <LectureCalendar view={view} selectedDate={selectedDate} timezone={timezone} entries={entries} holidays={holidays} loading={dataLoading} onDateChange={(date) => setSelectedDate(date)} onSelect={(lecture) => setSelectedEntry(entries.find((item) => item.lecture.id === lecture.id) ?? null)}/> : <div className="overflow-x-auto">
+      {quickScope === "all" && view !== "list" ? <LectureCalendar view={view} selectedDate={selectedDate} timezone={timezone} entries={entries} holidays={holidays} loading={dataLoading} onDateChange={(date) => setSelectedDate(date)} onSelect={(lecture) => setSelectedEntry(entries.find((item) => item.lecture.id === lecture.id) ?? null)} onHolidaySelect={(holiday) => setSelectedHolidayId(holiday.id)}/> : <div className="overflow-x-auto">
         <table className="w-full text-sm"><thead className="bg-muted/40 text-xs text-muted-foreground"><tr><th className="p-3 text-left font-medium">Lecture</th><th className="p-3 text-left font-medium">Date & time</th><th className="p-3 text-left font-medium">Batch</th><th className="p-3 text-left font-medium">Teacher</th><th className="p-3 text-left font-medium">Room</th><th className="p-3 text-left font-medium">Status</th><th className="p-3 text-right font-medium">Source</th></tr></thead><tbody>
           {dataLoading ? <tr><td colSpan={7} className="p-8 text-center text-muted-foreground">Loading lectures…</td></tr> : listEntries.length ? listEntries.map((entry) => <tr key={entry.lecture.id} className="border-t hover:bg-muted/30"><td className="p-3"><button type="button" onClick={() => setSelectedEntry(entry)} className="text-left font-medium hover:underline">{entry.lecture.title || entry.subjectName}</button><p className="mt-0.5 text-xs text-muted-foreground">{entry.courseName} · {entry.branchName}</p></td><td className="whitespace-nowrap p-3">{formatLectureDate(entry.lecture.starts_at, timezone, { dateStyle: "medium" })}<p className="text-xs text-muted-foreground">{formatClock(entry.lecture.starts_at, timezone)} – {formatClock(entry.lecture.ends_at, timezone)}</p></td><td className="p-3">{entry.batchName}</td><td className="p-3">{entry.teacherName}</td><td className="p-3">{entry.roomName}</td><td className="p-3"><LectureStatusBadge status={entry.lecture.status}/></td><td className="p-3 text-right"><Badge variant="outline">{entry.lecture.timetable_id ? "Timetable" : "Individual"}</Badge></td></tr>) : !lecturesQuery.isError ? <tr><td colSpan={7} className="p-10 text-center"><div className="mx-auto max-w-sm"><CalendarDaysIcon className="mx-auto size-7 text-muted-foreground"/><p className="mt-2 font-medium">No lectures in this range</p><p className="mt-1 text-sm text-muted-foreground">Try another date range or clear filters. Generated and individual lectures appear here.</p></div></td></tr> : null}
         </tbody></table>
@@ -202,5 +204,6 @@ export function LectureManagementView() {
     </section>
     <LectureFormSheet open={formOpen} onOpenChange={setFormOpen} branches={branches} selectedBranchId={branchId ?? null} timezone={timezone} canReadCourses={canReadCourses} canReadBatches={canReadBatches} canReadSubjects={canReadSubjects} canReadAssignments={canReadAssignments} canReadClassrooms={canReadClassrooms} canCreateSingle={canCreate} canCreateRecurring={canCreateRecurring} pending={mutationBusy} onSave={create}/>
     <LectureDetailsSheet open={Boolean(selectedEntry)} onOpenChange={(open) => { if (!open) setSelectedEntry(null) }} entry={selectedEntry} timezone={timezone} canManage={canMutate} canReadAssignments={canReadAssignments} canReadAttendance={canReadAttendance} canManageAttendance={canManageAttendance} canUseScanner={canUseScanner}/>
+    <HolidayDetailsDialog holidayId={selectedHolidayId} onOpenChange={(open) => { if (!open) setSelectedHolidayId(null) }} branchName={selectedHolidayId ? branches.find((branch) => branch.id === holidays.find((holiday) => holiday.id === selectedHolidayId)?.branch_id)?.name : undefined}/>
   </div>
 }

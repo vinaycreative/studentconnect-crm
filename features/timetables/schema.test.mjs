@@ -3,6 +3,8 @@ import { describe, it } from "node:test"
 
 import {
   holidayListParamsSchema,
+  holidayMutationPayloadSchema,
+  holidayUpdatePayloadSchema,
   lectureListParamsSchema,
   timetableCreatePayloadSchema,
   timetableUpdatePayloadSchema,
@@ -50,5 +52,19 @@ describe("timetable API contracts", () => {
     assert.equal(holidayListParamsSchema.safeParse({ from_date: "2026-12-22", to_date: "2026-12-21" }).success, false)
     assert.equal(holidayListParamsSchema.safeParse({ branch_id: batchId, from_date: "2026-12-21", to_date: "2026-12-21" }).success, true)
     assert.equal(lectureListParamsSchema.safeParse({ starts_after: "2026-12-22T00:00:00Z", starts_before: "2026-12-21T00:00:00Z" }).success, false)
+  })
+
+  it("validates holiday create and partial update payloads without rejecting overlaps", () => {
+    const payload = {
+      name: " Winter break ",
+      description: " Institute closed ",
+      branch_id: null,
+      start_date: "2026-12-21",
+      end_date: "2026-12-23",
+    }
+    assert.deepEqual(holidayMutationPayloadSchema.parse(payload), { ...payload, name: "Winter break", description: "Institute closed" })
+    assert.equal(holidayMutationPayloadSchema.safeParse({ ...payload, start_date: "2026-12-24", end_date: "2026-12-23" }).success, false)
+    assert.deepEqual(holidayUpdatePayloadSchema.parse({ name: "Winter break" }), { name: "Winter break" })
+    assert.equal(holidayUpdatePayloadSchema.safeParse({}).success, false)
   })
 })

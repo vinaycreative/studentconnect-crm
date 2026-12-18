@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query"
 import { useInstitute } from "@/features/institutes"
 import { HttpError, isRequestCanceledError } from "@/lib/http"
 
-import { getTimetable, listAcademicHolidays, listAcademicLectures, listTimetables } from "../api"
+import { getAcademicHoliday, getTimetable, listAcademicHolidays, listAcademicLectures, listTimetables } from "../api"
 import { timetableQueryKeys } from "../keys"
 import type { HolidayListParams, LectureListParams, TimetableQueryFilters } from "../types"
 
@@ -90,6 +90,19 @@ export function useTimetableHolidays(params: HolidayListParams) {
     },
     enabled: Boolean(instituteId) && isReady && !isSwitching,
     staleTime: 60_000,
+    retry: shouldRetryTimetableQuery,
+  })
+}
+
+export function useAcademicHolidayDetails(holidayId: string | null) {
+  const { instituteId, isReady, isSwitching } = useInstitute()
+  return useQuery({
+    queryKey: timetableQueryKeys.holidayDetail(instituteId, holidayId),
+    queryFn: () => {
+      if (!instituteId || !holidayId) throw new HttpError("Holiday UUID is required.", { code: "VALIDATION_ERROR" })
+      return getAcademicHoliday(instituteId, holidayId)
+    },
+    enabled: Boolean(instituteId && holidayId) && isReady && !isSwitching,
     retry: shouldRetryTimetableQuery,
   })
 }
