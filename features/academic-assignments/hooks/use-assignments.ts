@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { useInstitute } from "@/features/institutes"
 import { HttpError, isRequestCanceledError } from "@/lib/http"
-import { getAssignment, getAssignmentSummary, getSubmission, listAssignments, listSubmissions } from "../api"
+import { getAssignment, getAssignmentSummary, getSubmission, listAssignments, listStudentAcademicAssignments, listSubmissions } from "../api"
 import { ASSIGNMENT_API_LIMIT, type AssignmentListParams } from "../schema"
 import { academicAssignmentKeys } from "../keys"
 
@@ -57,4 +57,21 @@ export function useAssignmentSummary(id: string | null, options?: { enabled?: bo
 export function useSubmissionDetails(assignmentId: string | null, submissionId: string | null, options?: { enabled?: boolean }) {
   const { instituteId, isReady, isSwitching } = useInstitute()
   return useQuery({ queryKey: academicAssignmentKeys.submission(instituteId, assignmentId, submissionId), queryFn: ({ signal }) => instituteId && assignmentId && submissionId ? getSubmission(instituteId, assignmentId, submissionId, signal) : Promise.reject(new HttpError("Submission ID is required.", { code: "VALIDATION_ERROR" })), enabled: Boolean(instituteId && assignmentId && submissionId) && isReady && !isSwitching && (options?.enabled ?? true), retry })
+}
+export function useStudentAcademicAssignments(studentId: string | null, status?: "published" | "closed", options?: { enabled?: boolean }) {
+  const { instituteId, isReady, isSwitching } = useInstitute()
+  return useQuery({ queryKey: academicAssignmentKeys.student(instituteId, studentId, status), queryFn: async ({ signal }) => {
+    if (!instituteId || !studentId) throw new HttpError("Student ID is required.", { code: "VALIDATION_ERROR" })
+    const assignments = []
+    let offset = 0
+    let total = 0
+    do {
+      const page = await listStudentAcademicAssignments(instituteId, studentId, { status, limit: ASSIGNMENT_API_LIMIT, offset }, signal)
+      assignments.push(...page.data.assignments)
+      total = page.pagination.total
+      if (!page.data.assignments.length) break
+      offset += page.data.assignments.length
+    } while (offset < total)
+    return { data: { assignments }, pagination: { total, limit: ASSIGNMENT_API_LIMIT, offset: 0 } }
+  }, enabled: Boolean(instituteId && studentId) && isReady && !isSwitching && (options?.enabled ?? true), staleTime: 30_000, retry })
 }

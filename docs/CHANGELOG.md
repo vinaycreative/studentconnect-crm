@@ -6,6 +6,29 @@ This records meaningful completed work, not every code change.
 
 Never edit old entries.
 
+## assignment-evaluation — 2026-12-19
+
+**Feature**
+
+- `docs/features/assignment-evaluation.md`
+
+**Built**
+
+- Added evaluation and correction controls to assignment submissions with zero/null marks, feedback, return-to-student handling, status/late filters, previous/next navigation, and unsaved-change protection.
+- Added submission performance summaries only when all pages are loaded and the denominator is explicit.
+- Added a permission-gated Assignments tab to student profiles using the BE-10 student assignment lookup.
+- Documented missing API capabilities for student-specific submission results, evaluation history, and private file transfer.
+
+**Verification**
+
+- Authenticated local CRM showed zero assignments, actual batch/enrollment target options, working required-title validation, 14 students, and a successful student assignment lookup with its documented empty state. No persistent test records were created.
+- Evaluation actions could not be exercised because no assignment/submission records exist. TypeScript, feature-scoped lint, FE-10/FE-08 contract tests, production build, and `git diff --check` pass.
+- Full-project lint remains blocked by an existing fee dialog `react-hooks/set-state-in-effect` error at `features/fees/components/collect-payment-dialog.tsx:40`.
+
+**Known gaps**
+
+- BE-10 does not expose private file upload/resolution/preview/download or student-specific submission results. Evaluation changes overwrite the current evaluation and are not auditable through an API.
+
 ## assignment-submissions — 2026-12-18
 
 **Feature**

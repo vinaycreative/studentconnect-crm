@@ -167,13 +167,13 @@ The assignment's `submission_mode` must permit that type. The request creates a 
 {"marks_obtained":18,"feedback":"Good reasoning; check step 3.","return_to_student":false}
 ```
 
-Evaluation returns `{ data: ... }` with updated submission status, marks and feedback. A return marks the submission as returned so staff can update it. Evaluation edits overwrite the current result; no prior evaluation snapshot is retained. Only authorized staff/professors can evaluate or record offline work.
+Evaluation returns `{ data: ... }` with updated submission status, marks, feedback, `evaluated_by`, `evaluated_at`, and a top-level `late` boolean. A return marks the submission as returned so staff can update it. Evaluation edits overwrite the current result; no prior evaluation snapshot is retained. Only authorized staff/professors can evaluate or record offline work. `marks_obtained: 0` is a valid evaluated value; do not interpret it as unevaluated. The backend does not expose evaluation draft/publish or separate publication-to-student operations.
 
-`GET .../:assignmentId/summary` returns counts for all submissions: `total_submitted`, current `submitted`, `evaluated`, `returned`, and `late`. These are backend-derived values; late count compares each `submitted_at` with assignment `due_at`.
+`GET .../:assignmentId/summary` returns counts for all submissions: `total_submitted`, current `submitted`, `evaluated`, `returned`, and `late`. These are backend-derived values; late count compares each `submitted_at` with assignment `due_at`. There is no eligible-student denominator, pending-submission count, pending-evaluation aggregate, average/highest/lowest marks, or performance percentage API. Summary reads the complete submission table under the caller's RLS scope. If the client derives marks statistics from the paginated submission endpoint, it must first load every page successfully and exclude null marks and non-evaluated records.
 
 ## Student assignment lookup
 
-`GET /v1/institutes/:instituteId/students/:studentId/academic-assignments` is a CRM staff lookup. Optional query: `status` (`published|closed`), `limit` 1–100 default 50, `offset` >=0 default 0. It returns `{ data: { assignments: [...] }, pagination }` from the effective student/enrollment audience resolver. It does not grant the student direct API access and does not expose a student authentication contract.
+`GET /v1/institutes/:instituteId/students/:studentId/academic-assignments` is a CRM staff lookup. Optional query: `status` (`published|closed`), `limit` 1–100 default 50, `offset` >=0 default 0. It returns `{ data: { assignments: [{ assignment, targets }] }, pagination }` from the effective student/enrollment audience resolver. The assignment has its normal assignment fields; `targets` are the configured batch/enrollment target rows. This response does not include the student's submission row, submission status, marks, or feedback. Those cannot be inferred from this endpoint. It does not grant the student direct API access and does not expose a student authentication contract.
 
 ## Files, errors and frontend integration
 

@@ -15,6 +15,9 @@ const messages: Record<string, string> = {
   ENROLLMENT_NOT_ELIGIBLE: "This enrollment is not eligible for the assignment.",
   FILE_NOT_AVAILABLE: "One or more private file references are unavailable.",
   VALIDATION_ERROR: "Review the assignment details and try again.",
+  INVALID_MARKS: "Marks must be between zero and the assignment maximum.",
+  UNGRADED_ASSIGNMENT: "This assignment has no maximum marks, so marks cannot be entered.",
+  SUBMISSION_NOT_FOUND: "This submission is no longer available.",
 }
 
 export function getAssignmentErrorMessage(error: unknown, fallback = "The assignment request failed. Please try again.") {

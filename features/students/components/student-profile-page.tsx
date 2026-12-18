@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { ArrowLeftIcon, BookOpenIcon, CalendarCheckIcon, CheckCircle2Icon, CircleAlertIcon, ClipboardListIcon, CreditCardIcon, FileTextIcon, HistoryIcon, PencilIcon, PlusIcon, UserRoundIcon, XCircleIcon } from "lucide-react"
+import { ArrowLeftIcon, BookOpenIcon, CalendarCheckIcon, CheckCircle2Icon, CircleAlertIcon, ClipboardCheckIcon, ClipboardListIcon, CreditCardIcon, FileTextIcon, HistoryIcon, PencilIcon, PlusIcon, UserRoundIcon, XCircleIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -21,6 +21,8 @@ import { useFeeAgreementsList } from "@/features/fees/hooks/use-fee-agreements"
 import { CollectPaymentDialog } from "@/features/fees/components/collect-payment-dialog"
 import { usePaymentsList, useReceiptsList } from "@/features/fees/hooks/use-collections"
 import { useAdjustmentsList, useRefundsList } from "@/features/fees/hooks/use-adjustments"
+import { useSubjectsList } from "@/features/subjects"
+import { StudentAssignmentHistory } from "@/features/academic-assignments"
 import { useStudentDocuments, useStudentOverview } from "../hooks/use-students"
 import { StudentAttendanceHistory } from "@/features/attendance/components/student-attendance-history"
 import { useVerifyStudentDocument } from "../hooks/use-student-mutations"
@@ -28,7 +30,7 @@ import { DocumentDialog, StudentForm } from "./student-management-view"
 import type { StudentDocument } from "../types"
 import type { FeeAgreement } from "@/features/fees/types"
 
-type ProfileTab = "overview" | "enrollments" | "fees" | "documents" | "attendance" | "activity"
+type ProfileTab = "overview" | "enrollments" | "fees" | "documents" | "attendance" | "activity" | "assignments"
 const tabs: Array<{ id: ProfileTab; label: string; icon: typeof UserRoundIcon }> = [
   { id: "overview", label: "Overview", icon: UserRoundIcon },
   { id: "enrollments", label: "Enrollments", icon: BookOpenIcon },
@@ -36,6 +38,7 @@ const tabs: Array<{ id: ProfileTab; label: string; icon: typeof UserRoundIcon }>
   { id: "documents", label: "Documents", icon: FileTextIcon },
   { id: "attendance", label: "Attendance", icon: CalendarCheckIcon },
   { id: "activity", label: "Activity", icon: HistoryIcon },
+  { id: "assignments", label: "Assignments", icon: ClipboardCheckIcon },
 ]
 const label = (value: string) => value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase())
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : "Unable to load this student profile."
@@ -52,14 +55,18 @@ export function StudentProfilePage({ studentId }: { studentId: string }) {
   const canRead = isReady && canAccess({ anyPermissions: ["student.profiles.read", "student.profiles.manage"] })
   const canManage = isReady && canAccess({ anyPermissions: ["student.profiles.manage"] }) && businessOperationsEnabled
   const canEnrollments = isReady && canAccess({ anyPermissions: ["student.enrollments.read", "student.enrollments.manage"] })
+  const canAssignmentsRead = isReady && canAccess({ anyPermissions: ["academic.assignments.read", "academic.assignments.manage"] })
+  const canAssignmentHistory = canEnrollments && canAssignmentsRead
+  const canSubjectsRead = isReady && canAccess({ anyPermissions: ["academic.subjects.read", "academic.subjects.manage"] })
   const canEnrollmentManage = isReady && canAccess({ anyPermissions: ["student.enrollments.manage"] }) && businessOperationsEnabled
   const canFeesRead = isReady && canAccess({ anyPermissions: ["student.fees.read", "student.fees.manage"] })
   const canFeesManage = isReady && canAccess({ anyPermissions: ["student.fees.manage"] }) && businessOperationsEnabled
   const canDocumentsRead = isReady && canAccess({ anyPermissions: ["student.documents.read", "student.documents.manage"] })
   const canDocumentsManage = isReady && canAccess({ anyPermissions: ["student.documents.manage"] }) && businessOperationsEnabled
   const verify = useVerifyStudentDocument()
+  const visibleTabs = canAssignmentHistory ? tabs : tabs.filter((item) => item.id !== "assignments")
   const requestedTab = searchParams.get("tab") as ProfileTab | null
-  const tab = requestedTab && tabs.some((item) => item.id === requestedTab) ? requestedTab : "overview"
+  const tab = requestedTab && visibleTabs.some((item) => item.id === requestedTab) ? requestedTab : "overview"
   const overview = useStudentOverview(studentId, canRead)
   const student = overview.data?.student
   const enrollments = useEnrollmentsList({ student_id: studentId, limit: 100, offset: 0 }, { enabled: canEnrollments && (tab === "enrollments" || tab === "fees" || tab === "activity" || tab === "attendance") })
@@ -71,6 +78,7 @@ export function StudentProfilePage({ studentId }: { studentId: string }) {
   const documents = useStudentDocuments(studentId, canDocumentsRead && (tab === "documents" || tab === "overview"))
   const courses = useCoursesList({ status: "active", limit: 100, offset: 0 }, { enabled: canEnrollments && (tab === "enrollments" || tab === "fees" || tab === "attendance") })
   const branches = useBranchesList({ status: "active", limit: 100, offset: 0 }, { enabled: canEnrollments && (tab === "enrollments" || tab === "fees" || tab === "overview") })
+  const subjects = useSubjectsList({ status: "active", limit: 100, offset: 0 }, { enabled: canAssignmentHistory && canSubjectsRead && tab === "assignments" })
   const [editOpen, setEditOpen] = useState(false)
   const [documentOpen, setDocumentOpen] = useState(false)
   const [admissionOpen, setAdmissionOpen] = useState(false)
@@ -97,7 +105,7 @@ export function StudentProfilePage({ studentId }: { studentId: string }) {
   return <div className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3"><Button variant="ghost" size="sm" onClick={() => router.back()}><ArrowLeftIcon />Back to students</Button><div className="flex flex-wrap gap-2"><Link className={buttonVariants({ variant: "outline" })} href={`/id-cards?search=${encodeURIComponent(fullName(student))}`}><CreditCardIcon />ID card</Link>{canManage ? <Button variant="outline" onClick={() => setEditOpen(true)}><PencilIcon />Edit profile</Button> : null}{canEnrollmentManage ? <Button variant="outline" onClick={() => setAdmissionOpen(true)}><PlusIcon />Add course</Button> : null}{canFeesManage ? <Button onClick={openPayment}><CreditCardIcon />Collect payment</Button> : null}</div></div>
     <Card><CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between"><div className="flex min-w-0 items-center gap-4"><Avatar student={student} /><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h1 className="truncate text-2xl font-semibold tracking-tight">{fullName(student)}</h1><Badge variant="outline">{label(student.status)}</Badge></div><div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground"><span className="font-mono">{student.student_code}</span><span>{student.phone ?? student.email ?? "No primary contact"}</span><span>Registered {date(student.created_at)}</span></div></div></div><div className="grid grid-cols-2 gap-4 text-sm sm:min-w-56"><Metric label="Enrollments" value={String(overview.data.enrollment_summary?.total ?? "—")} /><Metric label="Outstanding" value={money(overview.data.financial_summary?.outstanding_balance, overview.data.financial_summary?.currency)} /></div></CardContent></Card>
-    <nav className="flex gap-1 overflow-x-auto border-b" aria-label="Student profile sections">{tabs.map(({ id, label: tabLabel, icon: Icon }) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${tab === id ? "border-brand text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}><Icon className="size-4" />{tabLabel}</button>)}</nav>
+    <nav className="flex gap-1 overflow-x-auto border-b" aria-label="Student profile sections">{visibleTabs.map(({ id, label: tabLabel, icon: Icon }) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${tab === id ? "border-brand text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}><Icon className="size-4" />{tabLabel}</button>)}</nav>
     {tab === "overview" ? <OverviewTab overview={overview.data} /> : null}
     {tab === "enrollments" ? <EnrollmentsTab query={enrollments} courses={courses.data?.data.courses ?? []} branches={branches.data?.data.branches ?? []} onView={(id) => setSelectedEnrollmentId(id)} onAssign={(id) => { setSelectedEnrollmentId(id); setAssignmentOpen(true) }} onLifecycle={(id) => { setSelectedEnrollmentId(id); setLifecycleOpen(true) }} onAddCourse={() => setAdmissionOpen(true)} canManage={canEnrollmentManage} /> : null}
     {tab === "fees" ? <FeesTab agreements={agreements.data?.data.agreements ?? []} enrollments={enrollments.data?.data.enrollments ?? []} courses={courses.data?.data.courses ?? []} branches={branches.data?.data.branches ?? []} payments={payments.data?.data.payments ?? []} adjustments={adjustments.data?.data.adjustments ?? []} refunds={refunds.data?.data.refunds ?? []} selectedAgreementId={selectedAgreementId} onSelectAgreement={setSelectedAgreementId} onCollect={() => setPaymentOpen(true)} canManage={canFeesManage} loading={agreements.isPending || payments.isPending} error={agreements.error ?? payments.error} /> : null}
@@ -105,6 +113,7 @@ export function StudentProfilePage({ studentId }: { studentId: string }) {
     {tab === "documents" ? <DocumentsTab documents={documents.data ?? []} loading={documents.isPending} error={documents.error} canManage={canDocumentsManage} onRegister={() => setDocumentOpen(true)} onVerify={async (document, status) => { try { await verify.mutateAsync({ studentId: document.student_id, documentId: document.id, status }); toast.success(`Document ${status}.`) } catch (error) { toast.error(errorMessage(error)) } }} /> : null}
     {tab === "attendance" ? <StudentAttendanceHistory studentId={studentId} enrollments={enrollments.data?.data.enrollments ?? []} courses={courses.data?.data.courses ?? []} /> : null}
     {tab === "activity" ? <ActivityTab overview={overview.data} enrollments={enrollments.data?.data.enrollments ?? []} payments={payments.data?.data.payments ?? []} /> : null}
+    {tab === "assignments" && canAssignmentHistory ? <StudentAssignmentHistory studentId={studentId} subjects={subjects.data?.data.subjects ?? []} enabled /> : null}
     <StudentForm student={student} open={editOpen} onOpenChange={setEditOpen} /><DocumentDialog studentId={studentId} open={documentOpen} onOpenChange={setDocumentOpen} /><AdmissionFormSheet mode="existing" studentId={studentId} open={admissionOpen} onOpenChange={setAdmissionOpen} /><BatchAssignmentSheet enrollment={selectedEnrollment.data ?? null} open={assignmentOpen} onOpenChange={setAssignmentOpen} /><EnrollmentLifecycleDialog enrollment={selectedEnrollment.data ?? null} open={lifecycleOpen} onOpenChange={setLifecycleOpen} /><CollectPaymentDialog agreement={selectedAgreement} open={paymentOpen} onOpenChange={setPaymentOpen} canManage={canFeesManage} />
   </div>
 }

@@ -33,6 +33,18 @@ export const submissionSchema = z.object({
 export const submissionListResponseSchema = z.object({ data: z.object({ submissions: z.array(submissionSchema) }), pagination: z.object({ total: z.number().int(), limit: z.number().int(), offset: z.number().int() }) }).passthrough()
 export const submissionDetailResponseSchema = z.object({ data: z.object({ submission: submissionSchema }) }).passthrough()
 export const summaryResponseSchema = z.object({ data: z.object({ summary: z.object({ total_submitted: z.number().int(), submitted: z.number().int(), evaluated: z.number().int(), returned: z.number().int(), late: z.number().int() }) }) }).passthrough()
+export const evaluationPayloadSchema = z.object({ marks_obtained: z.number().min(0).max(999999.99).nullable().optional(), feedback: z.string().trim().min(1).max(4000).nullable().optional(), return_to_student: z.boolean().default(false) }).strict()
+export const evaluationResponseSchema = z.object({ data: z.object({ submission: submissionSchema, late: z.boolean() }) }).passthrough()
+export const studentAcademicAssignmentSchema = z.object({ assignment: assignmentSchema, targets: z.array(assignmentTargetSchema) }).passthrough()
+export const studentAcademicAssignmentsResponseSchema = z.object({ data: z.object({ assignments: z.array(studentAcademicAssignmentSchema) }), pagination: z.object({ total: z.number().int(), limit: z.number().int(), offset: z.number().int() }) }).passthrough()
+export const studentAcademicAssignmentsParamsSchema = z.object({ status: z.enum(["published", "closed"]).optional(), limit: z.number().int().min(1).max(ASSIGNMENT_API_LIMIT).optional(), offset: z.number().int().nonnegative().optional() }).strict()
+export function validateEvaluationPayload(input: unknown, maxMarks: number | null) {
+  const parsed = evaluationPayloadSchema.safeParse(input)
+  if (!parsed.success) return { success: false as const, message: parsed.error.issues[0]?.message ?? "Review the evaluation." }
+  if (parsed.data.marks_obtained !== null && parsed.data.marks_obtained !== undefined && maxMarks === null) return { success: false as const, message: "This assignment is ungraded. Clear marks and save feedback only." }
+  if (parsed.data.marks_obtained !== null && parsed.data.marks_obtained !== undefined && maxMarks !== null && parsed.data.marks_obtained > maxMarks) return { success: false as const, message: `Marks cannot exceed ${maxMarks}.` }
+  return { success: true as const, data: parsed.data }
+}
 
 export const assignmentListParamsSchema = z.object({
   status: z.enum(ASSIGNMENT_STATUSES).optional(), subject_id: uuid.optional(), batch_id: uuid.optional(), enrollment_id: uuid.optional(),
@@ -55,3 +67,5 @@ export type AssignmentSubmission = z.infer<typeof submissionSchema>
 export type AssignmentListParams = z.infer<typeof assignmentListParamsSchema>
 export type AssignmentPayload = z.input<typeof assignmentPayloadSchema>
 export type AssignmentTargetInput = z.infer<typeof targetsPayloadSchema>["targets"][number]
+export type EvaluationPayload = z.input<typeof evaluationPayloadSchema>
+export type StudentAcademicAssignment = z.infer<typeof studentAcademicAssignmentSchema>

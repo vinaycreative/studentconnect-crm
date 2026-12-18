@@ -1,4 +1,5 @@
 export { AssignmentManagementView } from "./components/assignment-management-view"
+export { StudentAssignmentHistory } from "./components/student-assignment-history"
 export { getAssignmentErrorMessage } from "./errors"
 export { academicAssignmentKeys } from "./keys"
 export { ASSIGNMENT_STATUSES, SUBMISSION_MODES, assignmentPayloadSchema, assignmentListParamsSchema, targetsPayloadSchema } from "./schema"

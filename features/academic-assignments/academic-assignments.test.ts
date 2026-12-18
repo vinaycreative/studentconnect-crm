@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 // @ts-expect-error Node's built-in TypeScript runner resolves source files by explicit extension.
-import { assignmentPayloadSchema, assignmentListParamsSchema, targetsPayloadSchema } from "./schema.ts"
+import { assignmentPayloadSchema, assignmentListParamsSchema, targetsPayloadSchema, validateEvaluationPayload } from "./schema.ts"
 
 const batchId = "11111111-1111-4111-8111-111111111111"
 const enrollmentId = "22222222-2222-4222-8222-222222222222"
@@ -34,5 +34,16 @@ describe("academic assignment request contracts", () => {
   it("accepts only documented list query fields", () => {
     assert.equal(assignmentListParamsSchema.safeParse({ status: "published", search: "physics", limit: 100, offset: 0 }).success, true)
     assert.equal(assignmentListParamsSchema.safeParse({ branch_id: batchId }).success, false)
+  })
+
+  it("accepts zero marks, nullable feedback and return status, while enforcing assignment maximum", () => {
+    assert.deepEqual(validateEvaluationPayload({ marks_obtained: 0, feedback: "Needs another attempt", return_to_student: true }, 20), { success: true, data: { marks_obtained: 0, feedback: "Needs another attempt", return_to_student: true } })
+    assert.equal(validateEvaluationPayload({ marks_obtained: 20, feedback: null, return_to_student: false }, 20).success, true)
+    const invalid = validateEvaluationPayload({ marks_obtained: 20.01, return_to_student: false }, 20)
+    assert.equal(invalid.success, false)
+    if (!invalid.success) assert.equal(invalid.message, "Marks cannot exceed 20.")
+    assert.equal(validateEvaluationPayload({ marks_obtained: null, feedback: null, return_to_student: false }, null).success, true)
+    assert.equal(validateEvaluationPayload({ marks_obtained: 0, feedback: null, return_to_student: false }, null).success, false)
+    assert.equal(validateEvaluationPayload({ marks_obtained: -1, return_to_student: false }, 20).success, false)
   })
 })
