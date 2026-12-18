@@ -239,6 +239,10 @@ No query parameters. Returns `InstituteUsageReport` directly inside `data`. Note
 
 `planCode` is a trimmed string of 1–64 characters, not a UUID. Example: `GET /v1/plans?billing_interval=annual&currency=INR`. The list response is unpaginated. The detail endpoint returns one `PublicPlan` or `404 PLAN_NOT_FOUND` when no published plan matches. Public plan catalog is rate-limited (120 requests per 15 minutes under default enabled limiter). Public plan entitlements describe an offered version, not the effective entitlements of an existing subscription.
 
+BE-07 stabilization uses a nested plan/version/entitlement query for the public catalog instead of expanding IDs into a PostgREST `.in()` URL filter. This preserves the public visibility rules above while avoiding oversized database request URLs. There is no cursor or limit/offset pagination on the public catalog.
+
+Platform administration is a separate API surface: `/v1/platform/plans` and `/v1/platform/features` require a platform-admin bearer token and `plans.manage`. Those plan/feature create, update, version and publish routes are not institute CRM endpoints and are not part of the CRM contract.
+
 ## Entitlement and lifecycle semantics
 
 - Use `business_operations_enabled` for subscription-level operational availability, then the action-specific permission and relevant feature entitlement. Subscription access alone does not confer RBAC or branch access.

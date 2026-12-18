@@ -2,6 +2,7 @@ import {
   BookOpenIcon,
   BriefcaseIcon,
   CalendarRangeIcon,
+  CreditCardIcon,
   ClipboardPenLineIcon,
   DoorOpenIcon,
   GraduationCapIcon,
@@ -50,6 +51,14 @@ export const navGroups: NavGroup[] = [
         title: "Students",
         href: "/students",
         icon: GraduationCapIcon,
+        access: {
+          anyPermissions: ["student.profiles.read", "student.profiles.manage"],
+        },
+      },
+      {
+        title: "ID Cards",
+        href: "/id-cards",
+        icon: CreditCardIcon,
         access: {
           anyPermissions: ["student.profiles.read", "student.profiles.manage"],
         },

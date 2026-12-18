@@ -1,12 +1,13 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeftIcon, BookOpenIcon, CheckCircle2Icon, CircleAlertIcon, ClipboardListIcon, CreditCardIcon, FileTextIcon, HistoryIcon, PencilIcon, PlusIcon, UserRoundIcon, XCircleIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { SectionCard } from "@/components/shared/section-card"
 import { useAuthorization, useInstituteEntitlements } from "@/features/institutes"
@@ -92,7 +93,7 @@ export function StudentProfilePage({ studentId }: { studentId: string }) {
   if (overview.isError || !student) return <Alert variant="destructive"><CircleAlertIcon /><AlertTitle>Couldn&apos;t load student profile</AlertTitle><AlertDescription className="flex flex-wrap items-center justify-between gap-3"><span>{errorMessage(overview.error)}</span><Button size="sm" variant="outline" onClick={() => void overview.refetch()}>Retry</Button></AlertDescription></Alert>
 
   return <div className="space-y-5">
-    <div className="flex flex-wrap items-center justify-between gap-3"><Button variant="ghost" size="sm" onClick={() => router.back()}><ArrowLeftIcon />Back to students</Button><div className="flex flex-wrap gap-2">{canManage ? <Button variant="outline" onClick={() => setEditOpen(true)}><PencilIcon />Edit profile</Button> : null}{canEnrollmentManage ? <Button variant="outline" onClick={() => setAdmissionOpen(true)}><PlusIcon />Add course</Button> : null}{canFeesManage ? <Button onClick={openPayment}><CreditCardIcon />Collect payment</Button> : null}</div></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><Button variant="ghost" size="sm" onClick={() => router.back()}><ArrowLeftIcon />Back to students</Button><div className="flex flex-wrap gap-2"><Link className={buttonVariants({ variant: "outline" })} href={`/id-cards?search=${encodeURIComponent(fullName(student))}`}><CreditCardIcon />ID card</Link>{canManage ? <Button variant="outline" onClick={() => setEditOpen(true)}><PencilIcon />Edit profile</Button> : null}{canEnrollmentManage ? <Button variant="outline" onClick={() => setAdmissionOpen(true)}><PlusIcon />Add course</Button> : null}{canFeesManage ? <Button onClick={openPayment}><CreditCardIcon />Collect payment</Button> : null}</div></div>
     <Card><CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between"><div className="flex min-w-0 items-center gap-4"><Avatar student={student} /><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h1 className="truncate text-2xl font-semibold tracking-tight">{fullName(student)}</h1><Badge variant="outline">{label(student.status)}</Badge></div><div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground"><span className="font-mono">{student.student_code}</span><span>{student.phone ?? student.email ?? "No primary contact"}</span><span>Registered {date(student.created_at)}</span></div></div></div><div className="grid grid-cols-2 gap-4 text-sm sm:min-w-56"><Metric label="Enrollments" value={String(overview.data.enrollment_summary?.total ?? "—")} /><Metric label="Outstanding" value={money(overview.data.financial_summary?.outstanding_balance, overview.data.financial_summary?.currency)} /></div></CardContent></Card>
     <nav className="flex gap-1 overflow-x-auto border-b" aria-label="Student profile sections">{tabs.map(({ id, label: tabLabel, icon: Icon }) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${tab === id ? "border-brand text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}><Icon className="size-4" />{tabLabel}</button>)}</nav>
     {tab === "overview" ? <OverviewTab overview={overview.data} /> : null}
