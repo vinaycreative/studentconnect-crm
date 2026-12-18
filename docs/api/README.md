@@ -4,7 +4,7 @@ This directory documents the REST APIs consumed by StudentConnect CRM, a multi-t
 
 The API is responsible for authentication, authorization, validation, business rules and persistence. CRM clients use the REST API, not direct database access.
 
-Academic Operations contract synchronization source: backend `dev` commit `ab6f7e788b653085e52d66d07ce704f837c302d9` (BE-01 through BE-10 integrated). Platform-admin-only routes are called out as outside the CRM institute API where relevant.
+Academic Operations contracts synchronized against backend `dev` implementation for BE-11 through BE-14. Platform-admin-only routes are called out as outside the CRM institute API where relevant.
 
 ## 1. API documentation index
 
@@ -30,6 +30,9 @@ Academic Operations contract synchronization source: backend `dev` commit `ab6f7
 | [attendance.md](attendance.md) | Reception visits, unified lecture scanning, fee decisions, lecture attendance and daily batch attendance | Detailed; BE-04/05/07/08; unified reception-to-academic writes |
 | [academic-materials.md](academic-materials.md) | Academic resource metadata, audiences and lifecycle | Detailed; file transfer is not implemented |
 | [academic-assignments.md](academic-assignments.md) | Assignments, CRM submission recording, evaluation and summary | Detailed; student portal/file transfer are not implemented |
+| [examinations.md](examinations.md) | Examination lifecycle, participating batches, papers, scheduling and eligibility | BE-11 |
+| [exam-results.md](exam-results.md) | Result roster, marks, review, grading, publication, correction and history | BE-12 |
+| [academic-reporting.md](academic-reporting.md) | Overview, student, batch, course and subject reports | BE-13 |
 
 ### Documented endpoints
 
@@ -86,7 +89,9 @@ Backend availability and documentation coverage are separate. An available modul
 | Reception, lecture and daily attendance               | Available  | [attendance.md](attendance.md) — BE-04/05/07/08; reception scans can record selected lecture and daily marks atomically |
 | Student ID cards                                       | Available  | [students.md](students.md) — BE-03; CRM staff only |
 | Academic materials and assignments                     | Available  | [academic-materials.md](academic-materials.md), [academic-assignments.md](academic-assignments.md) — BE-09/10; no binary transfer/student auth |
-| Examinations and reporting                             | Pending    | Not available                                                          |
+| Examinations and scheduling                            | Available  | [examinations.md](examinations.md) — BE-11 |
+| Results and grading                                     | Available  | [exam-results.md](exam-results.md) — privileged institute CRM routes |
+| Academic reporting                                      | Available  | [academic-reporting.md](academic-reporting.md) — BE-13 |
 | Live SaaS payments and external email delivery       | Pending    | Not available                                                          |
 
 Availability reflects the current CRM API handoff, not production deployment certification. Do not infer undocumented request or response schemas from endpoint names.
