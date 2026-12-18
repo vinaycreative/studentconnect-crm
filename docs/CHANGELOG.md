@@ -14,6 +14,29 @@ Never edit old entries.
 - Reference decisions.
 - Note known bugs or gaps explicitly.
 
+## reception-attendance — 2026-12-18 (unified attendance)
+
+**Feature**
+
+- `docs/features/reception-attendance.md`
+
+**Built**
+
+- Replaced the reception-only mode selector and occupancy view with the unified scan workflow: one card request resolves/reuses the visit, selected lecture attendance, fee eligibility and matching daily attendance through the documented backend transaction.
+- Added branch lecture context, independent rapid HID scan processing, manual attendance with the same backend validations, explicit lecture/enrollment selection, duplicate/no-lecture/finalized states, and scoped overdue-fee approve/deny controls.
+- Added confirmed student/photo/course/batch/lecture/timestamp feedback, today's reception visit history, focus restoration, and a browser-leave warning for pending or unresolved operations.
+- Updated the FE-03 feature doc with API limitations: roll-number search, durable recent lecture activity and lecture attendance counts are not provided by current documented endpoints.
+
+**Verification**
+
+- TypeScript, changed-file ESLint, four unified-contract schema tests, `git diff --check` and `next build --webpack` pass. Simulated HID typing submitted on Enter, cleared the input and restored scanner focus. The invalid-card request returned a generic server error; no visit or academic record was created.
+- Full lint still fails only at the existing `react-hooks/set-state-in-effect` in `features/fees/components/collect-payment-dialog.tsx:40`. The local institute has no lectures today, so successful lecture attendance, selection, fees, manual entry and other academic scenarios remain unverified.
+- Earlier local issued-card check-in/duplicate/check-out covered reception only; it did not verify academic attendance. The synced unified API implementation is not in backend `dev` commit `ab6f7e788b653085e52d66d07ce704f837c302d9`.
+
+**Known gaps**
+
+- Current docs do not provide roll-number filtering, lecture attendance counts, or a recent lecture roster endpoint. The physical scanner itself was not tested.
+
 ## reception-attendance — 2026-12-18
 
 **Feature**
@@ -310,3 +333,25 @@ Never edit old entries.
 **Known bugs**
 
 - [None / known issues.]
+
+## FE-04 Attendance History, Corrections & Reports — 2026-12-18
+
+**Feature**
+
+- `docs/features/attendance-history-reports.md`
+
+**Built**
+
+- Added separate Daily Attendance, Lecture Attendance, and Reception History routes and grouped them with the existing Reception Scanner in the Attendance sidebar section.
+- Integrated backend session history, rosters, event history, batch/subject summaries, student history, and reasoned correction APIs.
+- Added reception visit pagination, event details and timestamp corrections; retained `/attendance` as the FE-03 scanner.
+- Added a separate Daily/Lecture Attendance tab to student profiles, joined to visible enrollment/course context.
+- Added a dedicated lecture detail route with professor/time/session metadata, attendance counts and a gender-grouped roster layout; clarified why the daily page is empty when no sessions exist.
+- Added daily session creation, draft student marking and guarded finalization so staff can populate a batch/date from the CRM.
+- Reworked Daily Attendance into a date and branch scoped overview across accessible batches, with real eligible, present, absent, late, and unrecorded counts plus a roster action per started batch.
+- Fixed reception scan/manual/fee-decision mutations to invalidate academic attendance queries as well as reception visit queries.
+
+**Known limitations**
+
+- Historical fee decision search, several requested filters, and a dedicated aggregate attendance API are not supported by documented APIs. The CRM composes the daily overview from documented batch, participant, session, and roster reads. See the feature record.
+- Gender grouping is awaiting a user-approved addition to the attendance roster API; the current response omits gender.

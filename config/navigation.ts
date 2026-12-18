@@ -11,6 +11,7 @@ import {
   LibraryIcon,
   MapPinIcon,
   MessageSquareTextIcon,
+  ScanBarcodeIcon,
   SettingsIcon,
   ShieldCheckIcon,
   UserRoundIcon,
@@ -26,6 +27,7 @@ export type NavItem = {
   title: string
   href: string
   icon: LucideIcon
+  exact?: boolean
   access?: AccessRequirement
 }
 
@@ -37,9 +39,14 @@ export type NavGroup = {
 // Single source of truth for the sidebar, header breadcrumb, and route authorization.
 export const navGroups: NavGroup[] = [
   {
-    label: "Main menu",
+    label: "Overview",
     items: [
       { title: "Dashboard", href: "/dashboard", icon: LayoutDashboardIcon },
+    ],
+  },
+  {
+    label: "Student management",
+    items: [
       {
         title: "Enquiries",
         href: "/enquiries",
@@ -65,18 +72,6 @@ export const navGroups: NavGroup[] = [
         },
       },
       {
-        title: "Reception Attendance",
-        href: "/attendance",
-        icon: ClipboardCheckIcon,
-        access: {
-          anyPermissions: [
-            "institute.attendance.read",
-            "institute.attendance.manage",
-            "institute.attendance.correct",
-          ],
-        },
-      },
-      {
         title: "Admissions",
         href: "/admissions",
         icon: ClipboardPenLineIcon,
@@ -84,19 +79,35 @@ export const navGroups: NavGroup[] = [
           anyPermissions: ["student.enrollments.read", "student.enrollments.manage"],
         },
       },
+    ],
+  },
+  {
+    label: "Attendance",
+    items: [
       {
-        title: "Fees & Finance",
-        href: "/fees",
-        icon: WalletIcon,
-        access: {
-          anyPermissions: ["student.fees.read", "student.fees.manage"],
-        },
+        title: "Daily Attendance",
+        href: "/attendance/daily",
+        icon: CalendarRangeIcon,
+        access: { anyPermissions: ["academic.attendance.read", "academic.attendance.manage", "academic.attendance.correct"] },
       },
       {
-        title: "Branches",
-        href: "/branches",
-        icon: MapPinIcon,
-        access: { anyPermissions: ["branches.read", "branches.manage"] },
+        title: "Lecture Attendance",
+        href: "/attendance/lectures",
+        icon: ClipboardCheckIcon,
+        access: { anyPermissions: ["academic.attendance.read", "academic.attendance.manage", "academic.attendance.correct"] },
+      },
+      {
+        title: "Reception History",
+        href: "/attendance/history",
+        icon: DoorOpenIcon,
+        access: { anyPermissions: ["institute.attendance.read", "institute.attendance.manage", "institute.attendance.correct"] },
+      },
+      {
+        title: "Reception Scanner",
+        href: "/attendance",
+        icon: ScanBarcodeIcon,
+        exact: true,
+        access: { anyPermissions: ["institute.attendance.read", "institute.attendance.manage", "institute.attendance.correct"] },
       },
     ],
   },
@@ -166,7 +177,20 @@ export const navGroups: NavGroup[] = [
     ],
   },
   {
-    label: "People",
+    label: "Finance",
+    items: [
+      {
+        title: "Fees & Finance",
+        href: "/fees",
+        icon: WalletIcon,
+        access: {
+          anyPermissions: ["student.fees.read", "student.fees.manage"],
+        },
+      },
+    ],
+  },
+  {
+    label: "Institute & team",
     items: [
       {
         title: "Professors",
@@ -205,6 +229,12 @@ export const navGroups: NavGroup[] = [
           anyPermissions: ["roles.manage", "members.manage"],
         },
       },
+      {
+        title: "Branches",
+        href: "/branches",
+        icon: MapPinIcon,
+        access: { anyPermissions: ["branches.read", "branches.manage"] },
+      },
     ],
   },
 ]
@@ -233,12 +263,12 @@ export const settingsNavItem: NavItem = {
   },
 }
 
-export function isNavItemActive(pathname: string, href: string): boolean {
-  return pathname === href || pathname.startsWith(`${href}/`)
+export function isNavItemActive(pathname: string, href: string, exact = false): boolean {
+  return pathname === href || (!exact && pathname.startsWith(`${href}/`))
 }
 
 /** Finds the nav item for the current path. */
 export function findNavItem(pathname: string): NavItem | null {
   const allItems = [...navGroups.flatMap((group) => group.items), settingsNavItem]
-  return allItems.find((item) => isNavItemActive(pathname, item.href)) ?? null
+  return allItems.find((item) => isNavItemActive(pathname, item.href, item.exact)) ?? null
 }

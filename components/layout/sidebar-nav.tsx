@@ -111,18 +111,19 @@ export function SidebarNav({ badges = {} }: { badges?: Record<string, NavBadge> 
           <ChevronRightIcon className="-ml-0.5 size-3 transition-transform duration-200 group-hover/handle:translate-x-0.5" />
         </button>
         {groups.map((group, groupIndex) => (
-          <SidebarGroup key={group.label} className="collapsed:p-0">
+          <SidebarGroup key={group.label} className="py-1.5 collapsed:p-0">
             {groupIndex > 0 && <div className="mx-auto my-1.5 hidden h-px w-4 bg-border collapsed:block" />}
-            <SidebarGroupLabel className="text-[11px] font-medium tracking-wider uppercase collapsed:hidden motion-safe:animate-in motion-safe:fade-in motion-safe:duration-500">
+            <SidebarGroupLabel className="text-xs font-medium tracking-normal normal-case text-sidebar-foreground/60 collapsed:hidden">
               {group.label}
             </SidebarGroupLabel>
             <SidebarMenu>
-              {group.items.map(({ href, title, icon: Icon }) => (
+              {group.items.map(({ href, title, icon: Icon, exact }) => (
                 <NavLink
                   key={href}
                   href={href}
                   title={title}
                   icon={<Icon />}
+                  exact={exact}
                   index={linkIndex++}
                   badge={badges[href]}
                 />
