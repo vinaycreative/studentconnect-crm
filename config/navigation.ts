@@ -153,6 +153,14 @@ export const navGroups: NavGroup[] = [
         },
       },
       {
+        title: "Assignments",
+        href: "/assignments",
+        icon: ClipboardCheckIcon,
+        access: {
+          anyPermissions: ["academic.assignments.read", "academic.assignments.manage"],
+        },
+      },
+      {
         title: "Lectures",
         href: "/lectures",
         icon: CalendarDaysIcon,

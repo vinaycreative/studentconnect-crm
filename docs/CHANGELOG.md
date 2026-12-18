@@ -6,6 +6,28 @@ This records meaningful completed work, not every code change.
 
 Never edit old entries.
 
+## assignment-submissions — 2026-12-18
+
+**Feature**
+
+- `docs/features/assignment-submissions.md`
+
+**Built**
+
+- Added `/assignments` with the BE-10 assignment lifecycle, batch and individual-enrollment targeting, institute-scoped search/filtering, summary counts, and submission list/detail views.
+- Added permission and entitlement checks, date/time handling in the institute timezone, and human-readable target and student context using existing CRM APIs.
+- Recorded API limits in the interface: no eligible roster/pending count, private file transfer, submission creation, or evaluation controls.
+
+**Verification**
+
+- Authenticated local CRM route and new-assignment form loaded; actual batch and enrollment choices were shown. No assignment or submission existed, so no persistent data was created and lifecycle/submission flows could not be exercised.
+- Contract tests (4/4), TypeScript, targeted ESLint, `git diff --check`, and `npm run build -- --webpack` pass. Full lint is blocked by the existing `react-hooks/set-state-in-effect` error in `features/fees/components/collect-payment-dialog.tsx:40`.
+
+**Known gaps**
+
+- BE-10 has no authoritative eligible-student roster/pending-count endpoint or private file upload, resolution, preview, or download APIs.
+- Live lifecycle and submission review need existing assignment/submission records.
+
 ## timetable-calendar-redesign — 2026-12-18
 
 **Feature**

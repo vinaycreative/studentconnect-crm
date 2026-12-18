@@ -9,9 +9,9 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; centralized backend API/auth/tenancy contracts `[PENDING CLARIFICATION]` before API-backed features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** FE-08 Academic Materials & Resources — BE-09 materials workspace, targeting, and lifecycle integration
-- **Current Phase:** FE-08 implemented on `feature/academic-materials-resources`; authenticated local API verification pending; BE-09 upload/download capabilities are absent
-- **Human Approval Required:** NO
+- **Current Task:** FE-09 Assignments & Submission Management — BE-10 CRM workspace
+- **Current Phase:** FE-09 implemented on `feature/assignment-submissions`; local live-data verification is partial because the active institute has no assignments or submissions. FE-08 is committed on `dev`.
+- **Human Approval Required:** NO — user instructed implementation of the documented BE-10 scope
 - **Blocked:** Live authenticated verification for FE-21 (eligible creation, restricted creation, exhausted quotas, duplicate slug, and post-creation switch) pending local test account credentials
 
 ## Foundation
@@ -52,6 +52,7 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 | Lecture Management (FE-06) | Implemented; recurrence added | `feature/lecture-management` | `features/lecture-management.md` | Calendar/list filters, one-off and weekly recurring creation, per-day schedule overrides, details, attendance roster, scanner context; recurring live write verification remains pending |
 | Academic Holiday Management (FE-07) | Implemented; local CRUD verified, fixture cleanup pending | `feature/academic-holiday-management` | `features/academic-holiday-management.md` | `/holidays` CRUD workspace, branch/scope/date filters, confirmed delete flow, and clickable details in timetable/lecture calendars; create/edit/branch scope/overlap/date filtering/detail verified locally; generation and permanent cleanup not run |
 | Academic Materials & Resources (FE-08) | Implemented; local API verification partial | `feature/academic-materials-resources` | `features/academic-materials-resources.md` | Local list/create/edit/detail/archive passed; target attempts were denied for the current account (assignment/permission); 5 contract tests, build, and targeted lint pass; BE-09 file transfer APIs are absent |
+| Assignments & Submission Management (FE-09) | Implemented (Live Data Verification Partial) | `feature/assignment-submissions` | `features/assignment-submissions.md` | BE-10 workspace, lifecycle controls, target picker, summaries, and submission views implemented; authenticated CRM list and live batch/enrollment options load. No assignments/submissions exist to exercise mutations or review. Eligible roster/pending totals and private file transfer are unavailable in current APIs |
 | Admission Drafts & Resume (FE-11) | Implemented locally | `dev` | `features/admission-drafts.md` | BE-11 draft API clients, autosave/manual save, drafts tab with filters/resume/discard, restored three-step state, revision-aware completion and price-change confirmation; live verification pending |
 | Enquiry Pipeline & Follow-up (FE-12) | Implemented locally | `dev` | `features/enquiries.md` | Existing enquiry module improved with table/pipeline views, `@dnd-kit/core` drag-and-drop stage movement, filtered authoritative stage counts, inline status changes/lost-reason enforcement, follow-up state labels, website-source documentation, and unified admission conversion; live verification pending |
 | Student Batch Allocation (FE-04) | Implemented locally | `feature/student-batch-allocation` | `features/student-batch-allocation.md` | Added assignment/transfer and lifecycle API clients, enrollment detail controls, compatible batch selection, batch roster with effective-date filtering and pagination; live assignment verification passed, transfer returned backend `ADMISSION_OPERATION_FAILED` |
@@ -64,7 +65,7 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 
 ## Current Focus
 
-FE-08 Academic Materials & Resources is implemented on `feature/academic-materials-resources`; local API verification passed for list, draft create/edit/detail/archive. Audience replacement was rejected by BE-09 for the current account (unassigned batch and course permission), leaving publish/unpublish and authorized audience checks pending. The existing BE-09 documentation matches backend `dev` commit `ab6f7e7`. Upload, download, signed URLs, and file resolution are not present, so these cannot be implemented in the CRM without a backend contract. FE-07 implementation is in `dev`; two synthetic local holiday test records from its verification remain pending action-time delete confirmation.
+FE-09 is implemented on `feature/assignment-submissions`. TypeScript, contract tests, targeted lint, production build, and authenticated live route/form checks pass. The live CRM returned an empty assignment list but loaded real batch and enrollment options; no assignment/submission lifecycle could be exercised without records. BE-10 has no eligible-roster/pending-count endpoint or private file transfer. FE-08 is committed on `dev`. FE-07 implementation is in `dev`; two synthetic local holiday test records from its verification remain pending action-time delete confirmation.
 
 ## Next
 
