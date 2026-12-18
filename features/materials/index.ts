@@ -1,0 +1,5 @@
+export { MaterialManagementView } from "./components/material-management-view"
+export { getMaterialErrorMessage } from "./errors"
+export { materialQueryKeys } from "./keys"
+export { academicMaterialSchema, createMaterialPayloadSchema, listMaterialsParamsSchema, setMaterialTargetsPayloadSchema, updateMaterialPayloadSchema } from "./schema"
+export type { AcademicMaterial, AcademicMaterialWithTargets } from "./types"

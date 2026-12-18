@@ -4,6 +4,7 @@ import {
   CalendarDaysIcon,
   CalendarRangeIcon,
   CalendarOffIcon,
+  BookOpenCheckIcon,
   ClipboardCheckIcon,
   CreditCardIcon,
   ClipboardPenLineIcon,
@@ -141,6 +142,14 @@ export const navGroups: NavGroup[] = [
         icon: CalendarOffIcon,
         access: {
           anyPermissions: ["academic.timetables.read", "academic.timetables.manage"],
+        },
+      },
+      {
+        title: "Materials",
+        href: "/materials",
+        icon: BookOpenCheckIcon,
+        access: {
+          anyPermissions: ["academic.materials.read", "academic.materials.manage"],
         },
       },
       {

@@ -1,0 +1,17 @@
+import { HttpError } from "@/lib/http"
+
+const messages: Record<string, string> = {
+  PERMISSION_DENIED: "You do not have permission to manage academic materials.",
+  BRANCH_ACCESS_DENIED: "You do not have access to one or more selected branches.",
+  SUBSCRIPTION_REQUIRED: "An active subscription or trial is required to change materials.",
+  ENTITLEMENT_DISABLED: "Academic management is disabled on this subscription.",
+  PROFESSOR_ASSIGNMENT_REQUIRED: "Teachers can manage materials only for batches they are assigned to.",
+  ENROLLMENT_NOT_ELIGIBLE: "The selected audience is not eligible for this material.",
+  FILE_NOT_AVAILABLE: "The selected private file reference is unavailable or not authorized.",
+  MATERIAL_NOT_FOUND: "This material could not be found.",
+  INSTITUTE_NOT_ACTIVE: "Materials cannot be changed while the institute is inactive.",
+  VALIDATION_ERROR: "Check the material details and audience, then try again.",
+}
+export function getMaterialErrorMessage(error: unknown, fallback = "Couldn't complete the material request.") {
+  return error instanceof HttpError ? messages[error.code ?? ""] ?? error.message ?? fallback : fallback
+}

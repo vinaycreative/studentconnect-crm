@@ -1,8 +1,10 @@
 "use client"
 
+import Link from "next/link"
 import {
   ArchiveIcon,
   BookOpenIcon,
+  BookOpenCheckIcon,
   CircleAlertIcon,
   PencilIcon,
   PowerIcon,
@@ -207,7 +209,12 @@ export function SubjectDetailsSheet({
 
         {subject ? (
           <SheetFooter className="border-t pt-4">
-            <div className="flex w-full flex-wrap items-center justify-end gap-2">
+            <div className="flex w-full flex-wrap items-center justify-between gap-2">
+              <Link href={`/materials?subject_id=${subject.id}`} className="inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-[0.8rem] font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <BookOpenCheckIcon className="size-3.5" />
+                Subject materials
+              </Link>
+              <div className="flex flex-wrap items-center justify-end gap-2">
               {canEdit ? (
                 <Button
                   variant="outline"
@@ -258,6 +265,7 @@ export function SubjectDetailsSheet({
               >
                 Close
               </Button>
+              </div>
             </div>
           </SheetFooter>
         ) : null}

@@ -387,3 +387,21 @@ Never edit old entries.
 
 - Historical fee decision search, several requested filters, and a dedicated aggregate attendance API are not supported by documented APIs. The CRM composes the daily overview from documented batch, participant, session, and roster reads. See the feature record.
 - Gender grouping is awaiting a user-approved addition to the attendance roster API; the current response omits gender.
+
+## FE-08 Academic Materials & Resources — 2026-12-18
+
+**Feature**
+
+- `docs/features/academic-materials-resources.md`
+
+**Built**
+
+- Added the permission-gated Materials workspace with BE-09 list filters, pagination, draft creation/editing, course/batch audience selection, details, and publication lifecycle controls.
+- Added links from course, batch, and subject details to filtered materials views.
+- Added contract validation and tests for source pairing, HTTPS links, draft patches, and target shapes.
+- Verified local draft create/edit/detail/archive. Backend authorization rejected the current account's unassigned batch and course targets; publish/unpublish verification needs an account with eligible audience scope.
+
+**Known limitations**
+
+- BE-09 has no file upload, file picker/listing, preview, download, signed URL, or private-file resolution endpoint. Document/image materials can only reference an existing `shared_files` UUID.
+- Repository-wide lint has an existing unrelated error in the fee collection dialog. The feature files pass targeted lint; production build passes using Webpack because the default Turbopack build is blocked by the sandbox's port-binding restriction.
