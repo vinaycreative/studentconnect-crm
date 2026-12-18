@@ -2,6 +2,7 @@ import {
   BookOpenIcon,
   BriefcaseIcon,
   CalendarRangeIcon,
+  ClipboardCheckIcon,
   CreditCardIcon,
   ClipboardPenLineIcon,
   DoorOpenIcon,
@@ -61,6 +62,18 @@ export const navGroups: NavGroup[] = [
         icon: CreditCardIcon,
         access: {
           anyPermissions: ["student.profiles.read", "student.profiles.manage"],
+        },
+      },
+      {
+        title: "Reception Attendance",
+        href: "/attendance",
+        icon: ClipboardCheckIcon,
+        access: {
+          anyPermissions: [
+            "institute.attendance.read",
+            "institute.attendance.manage",
+            "institute.attendance.correct",
+          ],
         },
       },
       {

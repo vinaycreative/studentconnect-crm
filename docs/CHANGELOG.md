@@ -14,6 +14,28 @@ Never edit old entries.
 - Reference decisions.
 - Note known bugs or gaps explicitly.
 
+## reception-attendance — 2026-12-18
+
+**Feature**
+
+- `docs/features/reception-attendance.md`
+
+**Built**
+
+- Added `/attendance` with a permission-gated sidebar item, institute entitlement check, authorized branch selection, explicit check-in/check-out modes and a keyboard-wedge scan input.
+- Integrated documented reception visit list, on-premises list, check-in, check-out and manual visit APIs through `lib/http.ts` and TanStack Query. Card tokens go directly to the backend transaction resolver.
+- Added sequential scan queueing that preserves each scan's branch/mode, actionable API errors, no automatic mutation retries, active student lookup with a required manual reason, today's activity and open-visit occupancy.
+- Added a focused unit test for ordered queue processing and failure continuation. Local CRM verified an issued Reception Test Student card check-in, duplicate rejection, and check-out; occupancy returned to zero.
+- TypeScript and changed-file ESLint pass. Full ESLint still reports the pre-existing `react-hooks/set-state-in-effect` error in `features/fees/components/collect-payment-dialog.tsx`. The default Turbopack build was blocked by sandbox port binding; `next build --webpack` passes.
+
+**Decisions**
+
+- Follow documented reception APIs without client-side card pre-resolution. Keep reception attendance separate from academic attendance.
+
+**Known bugs**
+
+- Manual visit, inactive/replaced cards, branch mismatch and permission cases remain unverified. Physical scanner hardware was not tested; the keyboard-wedge flow was simulated in the browser.
+
 ## additional-institutes — 2026-12-10
 
 **Feature**

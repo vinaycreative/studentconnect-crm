@@ -27,7 +27,7 @@ Academic Operations contract synchronization source: backend `dev` commit `ab6f7
 | [enquiries.md](enquiries.md)         | Enquiry CRUD, course interests, branch-scoped assignment and follow-up lifecycle                         | Detailed for seven FE-01 endpoints; persistence discrepancies documented |
 | [timetables-lectures.md](timetables-lectures.md) | Recurring timetables, lecture generation, scheduling and lecture lifecycle | Detailed; BE-01 |
 | [holidays.md](holidays.md) | Institute-wide and branch academic holiday configuration | Detailed; BE-02 |
-| [attendance.md](attendance.md) | Reception visits, lecture attendance and daily batch attendance | Detailed; BE-04/05/07/08; separate contracts |
+| [attendance.md](attendance.md) | Reception visits, unified lecture scanning, fee decisions, lecture attendance and daily batch attendance | Detailed; BE-04/05/07/08; unified reception-to-academic writes |
 | [academic-materials.md](academic-materials.md) | Academic resource metadata, audiences and lifecycle | Detailed; file transfer is not implemented |
 | [academic-assignments.md](academic-assignments.md) | Assignments, CRM submission recording, evaluation and summary | Detailed; student portal/file transfer are not implemented |
 
@@ -83,7 +83,7 @@ Backend availability and documentation coverage are separate. An available modul
 | Student enquiries, admissions and student management | Enquiries available | [enquiries.md](enquiries.md) — FE-01; admissions/student profiles remain separate |
 | Student finance                                      | Pending    | Not available                                                          |
 | Timetables, lectures and academic holidays            | Available  | [timetables-lectures.md](timetables-lectures.md), [holidays.md](holidays.md) — BE-01/02 |
-| Reception, lecture and daily attendance               | Available  | [attendance.md](attendance.md) — BE-04/05/07/08; independent workflows |
+| Reception, lecture and daily attendance               | Available  | [attendance.md](attendance.md) — BE-04/05/07/08; reception scans can record selected lecture and daily marks atomically |
 | Student ID cards                                       | Available  | [students.md](students.md) — BE-03; CRM staff only |
 | Academic materials and assignments                     | Available  | [academic-materials.md](academic-materials.md), [academic-assignments.md](academic-assignments.md) — BE-09/10; no binary transfer/student auth |
 | Examinations and reporting                             | Pending    | Not available                                                          |

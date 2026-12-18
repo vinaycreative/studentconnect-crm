@@ -9,7 +9,7 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; centralized backend API/auth/tenancy contracts `[PENDING CLARIFICATION]` before API-backed features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** FE-16 Finance Operations — daily collection desk, date/branch-scoped totals, overdue fee queue, quick collection access and payment history implemented; authenticated browser verification remains pending
+- **Current Task:** FE-03 Reception Attendance & Scanner Terminal — documented reception APIs integrated; live issued-card check-in, duplicate rejection and check-out verified; manual and other negative mutation cases remain pending
 - **Current Phase:** Feature development — FE-21 Additional Institute Creation implemented (unit & build verified; live authenticated test fixtures unavailable)
 - **Human Approval Required:** NO
 - **Blocked:** Live authenticated verification for FE-21 (eligible creation, restricted creation, exhausted quotas, duplicate slug, and post-creation switch) pending local test account credentials
@@ -46,6 +46,7 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 | Student Profiles & Guardian Information (FE-02) | In Progress | `feature/student-profiles` | `features/student-profiles.md` | Replaced the mock `/students` page with institute-scoped profile/document API integration, server-side search/status/pagination, profile forms, guardian/education data, JSON import, CSV export, and document verification; lint, typecheck, and build pass; live API verification and executable test-runner setup remain pending |
 | Student ID Card Management & Printing (FE-01, FE-02) | Implemented with documented API gaps | `feature/student-id-cards` | `features/student-id-cards.md` | `/id-cards` uses documented issue/history/replace/revoke routes; live student/card data and Code 128/QR previews work; student paging and cross-page selection; grouped 100-card issuance. Institute-shared format and branch/batch/roll filters lack API contracts; embedded browser does not expose print output |
 | Admissions & Course Enrollment (FE-03) | In Progress | `feature/admissions-course-enrollment` | `features/admissions-course-enrollment.md` | Added documented admission create/list/detail integration, atomic shared admission form, enquiry conversion action, `/admissions` list/detail route, and branch/session/course/fee context; verification pending |
+| Reception Attendance & Scanner Terminal (FE-03) | Implemented (Live Card Round Trip / Unit / Build Verified; partial cases pending) | `feature/reception-attendance` | `features/reception-attendance.md` | Verified issued test-card check-in, duplicate rejection and check-out; the visit closed and occupancy returned to zero |
 | Admission Drafts & Resume (FE-11) | Implemented locally | `dev` | `features/admission-drafts.md` | BE-11 draft API clients, autosave/manual save, drafts tab with filters/resume/discard, restored three-step state, revision-aware completion and price-change confirmation; live verification pending |
 | Enquiry Pipeline & Follow-up (FE-12) | Implemented locally | `dev` | `features/enquiries.md` | Existing enquiry module improved with table/pipeline views, `@dnd-kit/core` drag-and-drop stage movement, filtered authoritative stage counts, inline status changes/lost-reason enforcement, follow-up state labels, website-source documentation, and unified admission conversion; live verification pending |
 | Student Batch Allocation (FE-04) | Implemented locally | `feature/student-batch-allocation` | `features/student-batch-allocation.md` | Added assignment/transfer and lifecycle API clients, enrollment detail controls, compatible batch selection, batch roster with effective-date filtering and pagination; live assignment verification passed, transfer returned backend `ADMISSION_OPERATION_FAILED` |
@@ -58,7 +59,7 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 
 ## Current Focus
 
-FE-16 Finance Operations is implemented on the existing Fees workspace. The CRM includes date- and branch-scoped collection totals, a monthly overdue call list, and dedicated student fee account search/detail pages with batch context, balances, installments, paginated payment history and direct collection actions. The collection sheet uses visible payment choices and automatically selects the active branch.
+FE-03 Reception Attendance & Scanner Terminal is implemented on `feature/reception-attendance`. An issued Reception Test Student card completed a local live check-in / duplicate / check-out round trip, leaving no open visit. Manual visits and other permission/error cases remain unverified.
 
 ## Next
 
