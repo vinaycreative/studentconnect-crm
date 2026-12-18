@@ -1,0 +1,13 @@
+import { z } from "zod"
+import { env } from "@/lib/env"
+import { HttpError, http } from "@/lib/http"
+
+const uuid = z.string().uuid()
+const cardSchema = z.object({ id: uuid, institute_id: uuid, student_id: uuid, card_token: z.string().nullable(), source: z.enum(["studentconnect", "external"]), status: z.enum(["active", "revoked"]), issued_at: z.string(), issued_by: uuid, revoked_at: z.string().nullable(), revoked_by: uuid.nullable(), revocation_reason: z.string().nullable() })
+const readySchema = z.object({ card: cardSchema, student: z.object({ id: uuid, name: z.string(), student_code: z.string(), photo_url: z.string().nullable() }), institute: z.object({ id: uuid, name: z.string(), email: z.string().nullable(), phone: z.string().nullable(), address: z.string().nullable(), city: z.string().nullable(), state: z.string().nullable(), logo_url: z.string().nullable() }) })
+export type StudentIdCardReady = z.infer<typeof readySchema>
+function ensure() { if (!env.NEXT_PUBLIC_API_BASE_URL) throw new HttpError("API base URL is not configured.", { code: "CONFIG_ERROR" }) }
+export async function listStudentIdCards(instituteId: string, studentId: string, signal?: AbortSignal) { ensure(); const i = uuid.parse(instituteId), s = uuid.parse(studentId); const { data } = await http.get(`/institutes/${i}/students/${s}/id-cards`, { signal, instituteId: i }); return z.object({ data: z.object({ cards: z.array(readySchema) }) }).parse(data).data.cards }
+export async function issueStudentIdCards(instituteId: string, studentIds: string[]) { ensure(); const i = uuid.parse(instituteId); const { data } = await http.post(`/institutes/${i}/student-id-cards/issue`, { cards: studentIds.map((student_id) => ({ student_id: uuid.parse(student_id) })) }, { instituteId: i }); return z.object({ data: z.object({ cards: z.array(readySchema) }) }).parse(data).data.cards }
+export async function replaceStudentIdCard(instituteId: string, cardId: string) { ensure(); const i = uuid.parse(instituteId), c = uuid.parse(cardId); const { data } = await http.post(`/institutes/${i}/student-id-cards/${c}/replace`, {}, { instituteId: i }); return readySchema.parse(z.object({ data: z.object({ card: readySchema }) }).parse(data).data.card) }
+export async function revokeStudentIdCard(instituteId: string, cardId: string, reason: string) { ensure(); const i = uuid.parse(instituteId), c = uuid.parse(cardId); const { data } = await http.post(`/institutes/${i}/student-id-cards/${c}/revoke`, { reason }, { instituteId: i }); return cardSchema.parse(z.object({ data: z.object({ card: cardSchema }) }).parse(data).data.card) }

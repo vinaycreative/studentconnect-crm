@@ -324,3 +324,17 @@ attendance data. Invalidate relevant queries after mutations, including
 partial import failure. Keep profile and document permissions
 independent. Verify all nine endpoints with local authorized fixtures
 and report unsupported storage operations honestly.
+
+## Student ID cards (BE-03)
+
+Base: `/institutes/:instituteId` relative to `/v1`. These are CRM staff routes, not student-facing endpoints. Every route requires institute Bearer authentication, institute context, an active subscription and the matching institute scope. Reads (`GET` and scanner resolution) require `student.profiles.read` or `student.profiles.manage`; mutations require `student.profiles.manage`.
+
+- `POST /student-id-cards/issue` body `{ "cards": [{ "student_id": "<uuid>", "external_identifier": "optional scanner value" }] }`; `cards` is required, 1–100, unique student IDs, all-or-nothing. Omit `external_identifier` to generate a StudentConnect token. Supplied identifier is exact, 1–256 nonblank characters, and cannot be reused (including after revocation).
+- `GET /students/:studentId/id-cards` returns `{ data: { cards: [{ card, student, institute }] } }`, newest first. This is both active-card retrieval and card history; no separate history route exists. Active card includes its scanner token; revoked history has `card_token: null`. A student with no cards returns an empty `cards` array.
+- `POST /student-id-cards/:cardId/replace` accepts `{}` or `{ "external_identifier": "optional scanner value" }`, returns 201 `{ data: { card: { card, student, institute } } }`; replacement atomically revokes the current active ID and issues a new identifier. Reprint an existing active card using its current token; do not replace just to reprint.
+- `POST /student-id-cards/:cardId/revoke` body `{ "reason": "..." }` (trimmed, 1–500 chars); returns 200 `{ data: { card } }`. Revocation is permanent.
+- `POST /student-id-cards/resolve` body `{ "card_token": "..." }` (trimmed, 1–256 nonblank chars) returns `{ data: { student: { student_id, student_code, name, photo_url } } }`. Lookup is exact and restricted to active cards and active, non-archived student profiles in this institute. This endpoint is for authenticated scanner integrations, not student sign-in.
+
+The card-ready object includes card source (`studentconnect|external`), status (`active|revoked`), issue/revocation metadata, student name/code/photo, and institute name/logo/contact details. Only `card.card_token` is suitable for barcode/QR encoding. Do not encode permanent student code or UUID. Bulk issuance is capped at 100 and rejects the full request if a student is inactive, already has an active card, or an identifier is already in use. Errors include `CARD_ALREADY_ACTIVE`, `CARD_NOT_ACTIVE`, `CARD_IDENTIFIER_IN_USE`, `STUDENT_NOT_ACTIVE`, `STUDENT_NOT_FOUND`, and `CARD_NOT_FOUND`; common validation/auth/permission failures use the standard error envelope.
+
+Single issuance uses a one-element `cards` array; bulk issuance uses multiple entries in the same endpoint. Successful issuance returns `{ "data": { "cards": [{ "card": { "id":"<uuid>", "card_token":"<scanner-token>", "status":"active" }, "student": { "id":"<uuid>", "name":"Asha Rao", "student_code":"SC-0001", "photo_url":null }, "institute": { "id":"<uuid>", "name":"Example Institute", "logo_url":null } }] } }`. Generated tokens are opaque scanner credentials; don't derive or reconstruct them client-side.
