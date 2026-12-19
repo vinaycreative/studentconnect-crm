@@ -21,6 +21,7 @@ export const examSchema = z.object({
   duration_minutes: z.number().nullable().optional(), max_attempts: z.number().optional(),
   shuffle_questions: z.boolean().optional(), shuffle_options: z.boolean().optional(),
   result_visibility: z.string().optional(), answer_visibility: z.string().optional(),
+  rankings_enabled: z.boolean().optional(), ranking_scopes: z.array(z.enum(["batch", "branch", "institute"])).optional(), ranking_visibility: z.enum(["private", "own_rank", "full_leaderboard"]).optional(),
   batches: z.array(relationSchema).default([]), courses: z.array(relationSchema).default([]), papers: z.array(paperSchema).default([]),
   configuration: z.object({ purpose: z.enum(["competitive", "practice"]), availability_starts_at: z.string(), availability_ends_at: z.string(), duration_minutes: z.number().nullable(), max_attempts: z.number(), shuffle_questions: z.boolean(), shuffle_options: z.boolean(), result_visibility: z.string(), answer_visibility: z.string() }).passthrough().nullable().optional(),
 }).passthrough().transform((exam) => ({

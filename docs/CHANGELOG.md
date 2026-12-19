@@ -6,6 +6,30 @@ This records meaningful completed work, not every code change.
 
 Never edit old entries.
 
+## FE-16 Examination Rankings & Rewards — 2026-12-19
+
+**Feature**
+
+- `docs/features/examination-rankings-rewards.md`
+
+**Built**
+
+- Added a Rankings & rewards tab to non-practice examination details with compact scope filters, search, persisted server rank display, top-rank cards, snapshot metadata, and pagination.
+- Added draft batch/branch/institute ranking configuration, result-gated finalization/refinalization, reward configuration CRUD, and reasoned cancellation for published rewards.
+- Added API response validation for leaderboard and reward records. Added explicit practice and online-competitive limitations and permissions-aware states.
+
+**Verification**
+
+- Authenticated local CRM opened the completed online exam and verified the Rankings & rewards tab, online results limitation, and the disabled-after-scheduling state. No examination or reward records were changed. Local data has no offline finalized ranking snapshot to exercise leaderboard rows, configuration, or reward mutations.
+- 17 examination contract tests pass; focused ESLint, TypeScript, production `next build --webpack`, and `git diff --check` pass.
+- Full-project lint remains blocked by the existing unrelated `react-hooks/set-state-in-effect` error in `features/fees/components/collect-payment-dialog.tsx:40`.
+
+**Known limitations**
+
+- Backend online attempt scores are not integrated with official results, so online rankings cannot be finalized.
+- The leaderboard omits reward award IDs; award confirmation/distribution actions cannot be safely called through the current response contract.
+- No offline finalized ranking snapshot is present in local data, so populated leaderboard and reward lifecycle mutations could not be verified through the browser.
+
 ## FE-15 Examination Results & Grading — 2026-12-19
 
 **Feature**

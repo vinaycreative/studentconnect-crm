@@ -5,6 +5,7 @@ import { questionAnalyticsResponseSchema, type QuestionAnalytics } from "./analy
 import { examBatchesPayloadSchema, examConfigurationPayloadSchema, examCreatePayloadSchema, examListParamsSchema, examPapersPayloadSchema, examSchema, examUpdatePayloadSchema, type ExamConfigurationInput, type ExamCreateInput, type ExamListParams, type ExamPaperInput } from "./schema"
 import { examQuestionsPayloadSchema, questionCreatePayloadSchema, type AcademicQuestion, type ExamQuestionInput, type QuestionCreateInput } from "./questions"
 import { examResultsResponseSchema, examResultsSummaryResponseSchema, examResultEventsResponseSchema, marksEntriesPayloadSchema, resultCorrectionPayloadSchema, studentExamResultsResponseSchema, type ExamResultFilters, type MarkEntry } from "./results-schema"
+import { leaderboardSchema, rewardsSchema, type ExamReward } from "./rankings-schema"
 
 const uuid = z.string().uuid()
 const examListSchema = z.object({ data: z.object({ exams: z.array(examSchema) }), pagination: z.object({ total: z.number(), limit: z.number(), offset: z.number() }) })
@@ -99,9 +100,25 @@ export async function setPaperQuestions(instituteId: string, examId: string, pap
 }
 export type ExamRankingInput = { enabled: boolean; scopes: ("batch" | "branch" | "institute")[]; visibility: "private" | "own_rank" | "full_leaderboard" }
 export type ExamRewardInput = { scope_type: "batch" | "branch" | "institute"; scope_id?: string; rank_from: number; rank_through: number; name: string; description?: string | null; value_amount?: number | null; currency?: string | null }
+export async function getExamLeaderboard(instituteId: string, examId: string, params: { scope_type: "batch" | "branch" | "institute"; scope_id?: string; search?: string; limit?: number; offset?: number }, signal?: AbortSignal) {
+  const { data } = await http.get(item(instituteId, examId, "/leaderboard"), { params, signal, instituteId }); return leaderboardSchema.parse(data)
+}
+export async function finalizeExamRankings(instituteId: string, examId: string, reason?: string) {
+  const { data } = await http.post(item(instituteId, examId, "/rankings/finalize"), reason ? { reason } : {}, { instituteId }); return data
+}
+export async function listExamRewards(instituteId: string, examId: string, signal?: AbortSignal): Promise<ExamReward[]> {
+  const { data } = await http.get(item(instituteId, examId, "/rewards"), { signal, instituteId }); return rewardsSchema.parse(data).data.rewards
+}
 export async function setExamRankings(instituteId: string, examId: string, input: ExamRankingInput) {
   const { data } = await http.put(item(instituteId, examId, "/rankings"), input, { instituteId }); return data
 }
 export async function createExamReward(instituteId: string, examId: string, input: ExamRewardInput) {
-  const { data } = await http.post(item(instituteId, examId, "/rewards"), input, { instituteId }); return data
+  const payload = z.object({ scope_type: z.enum(["batch", "branch", "institute"]), scope_id: uuid.optional(), rank_from: z.number().int().positive(), rank_through: z.number().int().positive(), name: z.string().trim().min(1).max(160), description: z.string().trim().max(2000).nullable().optional(), value_amount: z.number().min(0).nullable().optional(), currency: z.string().regex(/^[A-Z]{3}$/).nullable().optional() }).strict().refine((v) => (v.scope_type === "institute") === (v.scope_id === undefined) && v.rank_through >= v.rank_from).parse(input)
+  const { data } = await http.post(item(instituteId, examId, "/rewards"), payload, { instituteId }); return data
 }
+export async function updateExamReward(instituteId: string, examId: string, rewardId: string, input: Omit<ExamRewardInput, "scope_type" | "scope_id">) {
+  const payload = z.object({ rank_from: z.number().int().positive(), rank_through: z.number().int().positive(), name: z.string().trim().min(1).max(160), description: z.string().trim().max(2000).nullable().optional(), value_amount: z.number().min(0).nullable().optional(), currency: z.string().regex(/^[A-Z]{3}$/).nullable().optional() }).strict().refine((v) => v.rank_through >= v.rank_from).parse(input)
+  const { data } = await http.patch(item(instituteId, examId, `/rewards/${uuid.parse(rewardId)}`), payload, { instituteId }); return data
+}
+export async function deleteExamReward(instituteId: string, examId: string, rewardId: string) { const { data } = await http.delete(item(instituteId, examId, `/rewards/${uuid.parse(rewardId)}`), { instituteId }); return data }
+export async function cancelExamReward(instituteId: string, examId: string, rewardId: string, reason: string) { const { data } = await http.post(item(instituteId, examId, `/rewards/${uuid.parse(rewardId)}/cancel`), { reason }, { instituteId }); return data }
