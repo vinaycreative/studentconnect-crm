@@ -1,5 +1,7 @@
 # Academic Performance & Reporting API
 
+Examination metrics currently include only completed examinations with officially published BE-12 results. Practice attempt history and online competitive attempt evaluations are not integrated into these academic reports in the inspected BE-16–BE-20 backend source. Do not treat practice scores as official academic results or infer online-performance report fields.
+
 Source: StudentConnect backend `dev`, BE-13 reporting implementation in `src/modules/academic/reporting/` and migration `20261216200032_be13_academic_reporting_rpcs.sql`. The reports are read-only aggregates over attendance, assignments, examinations, enrollment and batch data. They do not expose financial metrics.
 
 ## Scope, authentication and authorization

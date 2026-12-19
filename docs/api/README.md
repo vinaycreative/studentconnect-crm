@@ -4,7 +4,7 @@ This directory documents the REST APIs consumed by StudentConnect CRM, a multi-t
 
 The API is responsible for authentication, authorization, validation, business rules and persistence. CRM clients use the REST API, not direct database access.
 
-Academic Operations contracts synchronized against backend `dev` implementation for BE-11 through BE-14. Platform-admin-only routes are called out as outside the CRM institute API where relevant.
+Academic Operations contracts synchronized against backend examination integration source `feat/be16-examination-attempt-engine` at `08217c2` (BE-11 through BE-20). The local backend `dev` ref was stale at BE-14 during this synchronization; see the relevant examination documents for source and verification limits. Platform-admin-only routes are called out as outside the CRM institute API where relevant.
 
 ## 1. API documentation index
 
@@ -33,6 +33,9 @@ Academic Operations contracts synchronized against backend `dev` implementation 
 | [examinations.md](examinations.md) | Examination lifecycle, participating batches, papers, scheduling and eligibility | BE-11 |
 | [exam-results.md](exam-results.md) | Result roster, marks, review, grading, publication, correction and history | BE-12 |
 | [academic-reporting.md](academic-reporting.md) | Overview, student, batch, course and subject reports | BE-13 |
+| [exam-practice-notifications.md](exam-practice-notifications.md) | Student practice discovery/history/review and notifications; CRM question analytics | BE-17; student write-attempt runtime is not implemented |
+| [exam-rankings-rewards.md](exam-rankings-rewards.md) | CRM ranking configuration/finalization, leaderboards, rewards and student rank view | BE-18; online official-result integration has a documented gap |
+| [student-achievements.md](student-achievements.md) | CRM achievement approvals/publication, student consent, public toppers | BE-19; photo storage and custom domain gaps |
 
 ### Documented endpoints
 
@@ -89,9 +92,12 @@ Backend availability and documentation coverage are separate. An available modul
 | Reception, lecture and daily attendance               | Available  | [attendance.md](attendance.md) — BE-04/05/07/08; reception scans can record selected lecture and daily marks atomically |
 | Student ID cards                                       | Available  | [students.md](students.md) — BE-03; CRM staff only |
 | Academic materials and assignments                     | Available  | [academic-materials.md](academic-materials.md), [academic-assignments.md](academic-assignments.md) — BE-09/10; no binary transfer/student auth |
-| Examinations and scheduling                            | Available  | [examinations.md](examinations.md) — BE-11 |
-| Results and grading                                     | Available  | [exam-results.md](exam-results.md) — privileged institute CRM routes |
-| Academic reporting                                      | Available  | [academic-reporting.md](academic-reporting.md) — BE-13 |
+| Examinations, online configuration and question bank | CRM APIs documented; online student runtime incomplete | [examinations.md](examinations.md) — offline lifecycle, online config, question create/list/link/publish; no online attempt write lifecycle |
+| Results and grading | Offline/official results documented; online attempt reconciliation unavailable | [exam-results.md](exam-results.md) — privileged CRM routes |
+| Practice tests and notifications | Student read APIs documented; attempt writes and scheduled reminders unavailable | [exam-practice-notifications.md](exam-practice-notifications.md) |
+| Rankings, leaderboards and rewards | CRM and student read APIs documented; online result integration unavailable | [exam-rankings-rewards.md](exam-rankings-rewards.md) |
+| Student achievements and public toppers | APIs documented with photo/custom-domain limitations | [student-achievements.md](student-achievements.md) |
+| Academic reporting | Offline published examination results documented; practice/online attempt metrics unavailable | [academic-reporting.md](academic-reporting.md) — BE-13 |
 | Live SaaS payments and external email delivery       | Pending    | Not available                                                          |
 
 Availability reflects the current CRM API handoff, not production deployment certification. Do not infer undocumented request or response schemas from endpoint names.

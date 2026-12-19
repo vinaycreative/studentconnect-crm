@@ -35,3 +35,9 @@ Example bulk request:
 ```
 
 Mutation responses wrap the RPC result in `{data:...}`. Database error codes include `EXAM_NOT_FOUND`, `EXAM_NOT_COMPLETED`, `EXAM_NOT_GRADABLE`, `EXAM_RESULTS_ALREADY_PUBLISHED`, `EXAM_RESULTS_NOT_PUBLISHED`, `EXAM_RESULTS_INCOMPLETE`, `EXAM_ROSTER_EMPTY`, `EXAM_RESULT_NOT_FOUND`, `EXAM_RESULT_STATUS_INVALID`, `EXAM_RESULT_ENTRIES_INVALID`, `EXAM_RESULT_ACTION_INVALID`, `EXAM_PAPER_NOT_FOUND`, `STUDENT_NOT_IN_EXAM_ROSTER`, `DUPLICATE_RESULT_ENTRY`, `MARKS_NOT_ALLOWED_FOR_STATUS`, `INVALID_MARKS`, `CORRECTION_REASON_REQUIRED`, `EXAM_RESULT_EVENT_IMMUTABLE`, `EXAM_RESULT_IDENTITY_IMMUTABLE`, `PROFESSOR_SUBJECT_SCOPE_DENIED`, and `EXAM_SCOPE_DENIED`. Request-schema failures return `400 VALIDATION_ERROR`; database lifecycle and roster conflicts map to 409, scope/permission failures to 403. Student detail returns `404 PUBLISHED_EXAM_RESULT_NOT_FOUND` if the exam is not published/completed or the student has no result. Backend source: result routes/schemas/controllers/service/repository/calculator and migration `20261216200031_be12_academic_exam_results.sql`.
+
+## Online competitive results boundary
+
+This BE-12 API operates on the official `academic_student_exam_results` roster produced by offline scheduling. The inspected BE-16–BE-20 implementation does not reconcile online attempt evaluations into that roster. Therefore online competitive attempts do not appear in these result, publication, correction, or student-history endpoints; no CRM endpoint for online attempt result correction or reevaluation is available. Practice attempt results remain separate and are exposed only through the student's practice history/review APIs under their visibility policies ([practice contract](exam-practice-notifications.md)).
+
+Source note: BE-16 attempt implementation was reviewed from cached backend ref `origin/feat/be16-examination-attempt-engine` at `08217c2`; local backend `dev` remains at BE-14 and could not be refreshed here.
