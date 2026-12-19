@@ -10,7 +10,10 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
-import { useAuthorization, useInstitute } from "@/features/institutes"
+import { toast } from "sonner"
+import { achievementKeys } from "@/features/achievements/keys"
+import { generateExamAchievements } from "@/features/achievements/api"
+import { useAuthorization, useInstitute, useInstituteEntitlements } from "@/features/institutes"
 import { useBatchesList } from "@/features/batches/hooks/use-batches"
 import { HttpError } from "@/lib/http"
 import { cancelExamReward, createExamReward, deleteExamReward, finalizeExamRankings, getExamLeaderboard, listExamRewards, setExamRankings, updateExamReward, type ExamRewardInput } from "../api"
@@ -27,9 +30,11 @@ function ChoiceCards({ label, options, value, onChange }: { label: string; optio
 export function ExaminationRankingsView({ exam }: { exam: Exam }) {
   const { instituteId } = useInstitute()
   const { hasPermission } = useAuthorization()
+  const entitlements = useInstituteEntitlements()
   const canRead = hasPermission("academic.exams.read") || hasPermission("academic.exams.manage")
   const canManage = hasPermission("academic.exams.manage")
   const canCorrect = hasPermission("academic.exams.correct")
+  const canManageAchievements = hasPermission("academic.achievements.manage") && entitlements.hasResolved && entitlements.isFeatureEnabled("academic.enabled")
   const client = useQueryClient()
   const batchesQuery = useBatchesList({ limit: 100 })
   const examBatchIds = new Set(exam.batches.flatMap((batch) => batch.id ? [batch.id] : []))
@@ -61,13 +66,14 @@ export function ExaminationRankingsView({ exam }: { exam: Exam }) {
     retry: (count, error) => !(error instanceof HttpError && error.status === 404) && count < 1,
   })
   const rewardsQuery = useQuery({ queryKey: examinationKeys.rewards(instituteId, exam.id), queryFn: ({ signal }) => listExamRewards(instituteId!, exam.id, signal), enabled: Boolean(instituteId && canRead && exam.configuration?.purpose !== "practice") })
-  const refresh = async () => { await Promise.all([client.invalidateQueries({ queryKey: [...examinationKeys.all, instituteId, exam.id, "leaderboard"] }), client.invalidateQueries({ queryKey: examinationKeys.rewards(instituteId, exam.id) }), client.invalidateQueries({ queryKey: examinationKeys.detail(instituteId, exam.id) })]) }
+  const refresh = async () => { await Promise.all([client.invalidateQueries({ queryKey: [...examinationKeys.all, instituteId, exam.id, "leaderboard"] }), client.invalidateQueries({ queryKey: examinationKeys.rewards(instituteId, exam.id) }), client.invalidateQueries({ queryKey: examinationKeys.detail(instituteId, exam.id) }), client.invalidateQueries({ queryKey: achievementKeys.all })]) }
   const configMutation = useMutation({ mutationFn: () => setExamRankings(instituteId!, exam.id, { enabled, scopes: enabled ? selectedScopes : [], visibility }), onSuccess: refresh })
   const finalizeMutation = useMutation({ mutationFn: (reason?: string) => finalizeExamRankings(instituteId!, exam.id, reason), onSuccess: refresh })
   const createRewardMutation = useMutation({ mutationFn: (input: ExamRewardInput) => createExamReward(instituteId!, exam.id, input), onSuccess: async () => { setRewardName(""); setRewardDescription(""); await refresh() } })
   const updateRewardMutation = useMutation({ mutationFn: ({ id, input }: { id: string; input: Omit<ExamRewardInput, "scope_type" | "scope_id"> }) => updateExamReward(instituteId!, exam.id, id, input), onSuccess: async () => { setEditingRewardId(null); setRewardName(""); setRewardDescription(""); await refresh() } })
   const deleteRewardMutation = useMutation({ mutationFn: (id: string) => deleteExamReward(instituteId!, exam.id, id), onSuccess: refresh })
   const cancelRewardMutation = useMutation({ mutationFn: ({ id, reason }: { id: string; reason: string }) => cancelExamReward(instituteId!, exam.id, id, reason), onSuccess: refresh })
+  const generateAchievementsMutation = useMutation({ mutationFn: () => generateExamAchievements(instituteId!, exam.id), onSuccess: async () => { toast.success("Achievements generated from finalized rankings."); await refresh() }, onError: (error) => toast.error(formatError(error)) })
 
   const rows = useMemo(() => leaderboardQuery.data?.data.entries ?? [], [leaderboardQuery.data?.data.entries])
   const podium = useMemo(() => rows.filter((entry) => entry.rank <= 3), [rows])
@@ -92,7 +98,7 @@ export function ExaminationRankingsView({ exam }: { exam: Exam }) {
     </section> : null}
 
     <section className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="font-semibold">Leaderboard</h2><p className="mt-1 text-sm text-muted-foreground">Ranks and tie positions come from the finalized server snapshot.</p></div>{exam.status === "completed" && canManage && exam.rankings_enabled ? <Button disabled={finalizeMutation.isPending} onClick={() => { const prior = leaderboardQuery.data?.data.ranking.version; const reason = prior ? window.prompt("Explain why this ranking is being finalized again. The previous snapshot and its award allocations remain available for staff review:") : undefined; if (prior && !reason?.trim()) return; finalizeMutation.mutate(reason?.trim()) }}>{finalizeMutation.isPending ? "Finalizing…" : leaderboardQuery.data ? "Finalize corrected results" : "Finalize rankings"}</Button> : null}</div>
+      <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="font-semibold">Leaderboard</h2><p className="mt-1 text-sm text-muted-foreground">Ranks and tie positions come from the finalized server snapshot.</p></div><div className="flex flex-wrap gap-2">{exam.status === "completed" && canManage && exam.rankings_enabled ? <Button disabled={finalizeMutation.isPending} onClick={() => { const prior = leaderboardQuery.data?.data.ranking.version; const reason = prior ? window.prompt("Explain why this ranking is being finalized again. The previous snapshot and its award allocations remain available for staff review:") : undefined; if (prior && !reason?.trim()) return; finalizeMutation.mutate(reason?.trim()) }}>{finalizeMutation.isPending ? "Finalizing…" : leaderboardQuery.data ? "Finalize corrected results" : "Finalize rankings"}</Button> : null}{exam.status === "completed" && exam.delivery_mode !== "online" && canManageAchievements && leaderboardQuery.data?.data.ranking ? <Button variant="outline" disabled={generateAchievementsMutation.isPending} onClick={() => { if (window.confirm("Generate or refresh achievements from the finalized rankings? This is idempotent and keeps shared ranks intact.")) generateAchievementsMutation.mutate() }}>{generateAchievementsMutation.isPending ? "Generating…" : "Generate achievements"}</Button> : null}</div></div>
       {exam.rankings_enabled && scopes.length ? <div className="space-y-3"><ChoiceCards label="Ranking scope" options={scopes.map((value) => ({ id: value, label: `${scopeLabels[value]} ranking` }))} value={scope} onChange={(value) => setScopeValue(value)}/>{scope !== "institute" ? scopeOptions.length < 6 ? <ChoiceCards label={`Choose ${scope}`} options={scopeOptions} value={activeScopeId} onChange={(value) => { setScopeId(value); setOffset(0) }}/> : <label className="grid max-w-sm gap-1 text-sm">Choose {scope}<Select value={activeScopeId || "none"} onValueChange={(value) => { setScopeId(value ?? ""); setOffset(0) }}><SelectTrigger><SelectValue placeholder={`Choose ${scope}`}/></SelectTrigger><SelectContent>{scopeOptions.map((option) => <SelectItem key={option.id} value={option.id}>{option.label}</SelectItem>)}</SelectContent></Select></label> : null}<div className="relative max-w-md"><SearchIcon className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"/><Input className="pl-9" placeholder="Search students…" value={search} onChange={(event) => { setSearch(event.target.value); setOffset(0) }}/></div></div> : null}
       {!exam.rankings_enabled ? <p className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">{exam.status === "draft" ? "Enable rankings in the draft settings before scheduling this examination." : "Rankings were not enabled before this examination was scheduled. The backend does not allow changing ranking settings after scheduling."}</p> : !scopes.length ? <p className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">No ranking scopes are configured.</p> : leaderboardQuery.isPending ? <Skeleton className="h-48 w-full"/> : leaderboardQuery.isError ? <Alert><CircleAlertIcon/><AlertTitle>{leaderboardQuery.error instanceof HttpError && leaderboardQuery.error.status === 404 ? "Rankings are not finalized" : "Leaderboard could not be loaded"}</AlertTitle><AlertDescription>{leaderboardQuery.error instanceof HttpError && leaderboardQuery.error.status === 404 ? "Publish results and close the examination before finalizing the ranking snapshot." : formatError(leaderboardQuery.error)}</AlertDescription></Alert> : <>
         {leaderboardQuery.data?.data.ranking ? <div className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-lg bg-muted/40 px-4 py-3 text-sm"><span className="flex items-center gap-2"><UsersIcon className="size-4 text-primary"/>{leaderboardQuery.data.data.ranking.participant_count} students</span><span>Snapshot v{leaderboardQuery.data.data.ranking.version}</span><span>Finalized {new Date(leaderboardQuery.data.data.ranking.finalized_at).toLocaleString()}</span></div> : null}

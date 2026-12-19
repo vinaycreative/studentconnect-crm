@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { ArrowLeftIcon, BookOpenIcon, CalendarCheckIcon, CheckCircle2Icon, CircleAlertIcon, ClipboardCheckIcon, ClipboardListIcon, CreditCardIcon, FileCheck2Icon, FileTextIcon, HistoryIcon, PencilIcon, PlusIcon, UserRoundIcon, XCircleIcon } from "lucide-react"
+import { ArrowLeftIcon, AwardIcon, BookOpenIcon, CalendarCheckIcon, CheckCircle2Icon, CircleAlertIcon, ClipboardCheckIcon, ClipboardListIcon, CreditCardIcon, FileCheck2Icon, FileTextIcon, HistoryIcon, PencilIcon, PlusIcon, UserRoundIcon, XCircleIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -30,8 +30,9 @@ import { DocumentDialog, StudentForm } from "./student-management-view"
 import type { StudentDocument } from "../types"
 import type { FeeAgreement } from "@/features/fees/types"
 import { StudentExamResults } from "@/features/examinations/components/student-exam-results"
+import { StudentAchievementsHistory } from "@/features/achievements/components/student-achievements-workspace"
 
-type ProfileTab = "overview" | "enrollments" | "fees" | "documents" | "attendance" | "activity" | "assignments" | "results"
+type ProfileTab = "overview" | "enrollments" | "fees" | "documents" | "attendance" | "activity" | "assignments" | "results" | "achievements"
 const tabs: Array<{ id: ProfileTab; label: string; icon: typeof UserRoundIcon }> = [
   { id: "overview", label: "Overview", icon: UserRoundIcon },
   { id: "enrollments", label: "Enrollments", icon: BookOpenIcon },
@@ -41,6 +42,7 @@ const tabs: Array<{ id: ProfileTab; label: string; icon: typeof UserRoundIcon }>
   { id: "activity", label: "Activity", icon: HistoryIcon },
   { id: "assignments", label: "Assignments", icon: ClipboardCheckIcon },
   { id: "results", label: "Results", icon: FileCheck2Icon },
+  { id: "achievements", label: "Achievements", icon: AwardIcon },
 ]
 const label = (value: string) => value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase())
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : "Unable to load this student profile."
@@ -60,6 +62,7 @@ export function StudentProfilePage({ studentId }: { studentId: string }) {
   const canAssignmentsRead = isReady && canAccess({ anyPermissions: ["academic.assignments.read", "academic.assignments.manage"] })
   const canAssignmentHistory = canEnrollments && canAssignmentsRead
   const canResultsRead = isReady && canAccess({ anyPermissions: ["academic.exams.read", "academic.exams.manage"] })
+  const canAchievementsRead = isReady && canAccess({ anyPermissions: ["academic.achievements.read"] })
   const canSubjectsRead = isReady && canAccess({ anyPermissions: ["academic.subjects.read", "academic.subjects.manage"] })
   const canEnrollmentManage = isReady && canAccess({ anyPermissions: ["student.enrollments.manage"] }) && businessOperationsEnabled
   const canFeesRead = isReady && canAccess({ anyPermissions: ["student.fees.read", "student.fees.manage"] })
@@ -67,7 +70,7 @@ export function StudentProfilePage({ studentId }: { studentId: string }) {
   const canDocumentsRead = isReady && canAccess({ anyPermissions: ["student.documents.read", "student.documents.manage"] })
   const canDocumentsManage = isReady && canAccess({ anyPermissions: ["student.documents.manage"] }) && businessOperationsEnabled
   const verify = useVerifyStudentDocument()
-  const visibleTabs = tabs.filter((item) => (item.id !== "assignments" || canAssignmentHistory) && (item.id !== "results" || canResultsRead))
+  const visibleTabs = tabs.filter((item) => (item.id !== "assignments" || canAssignmentHistory) && (item.id !== "results" || canResultsRead) && (item.id !== "achievements" || canAchievementsRead))
   const requestedTab = searchParams.get("tab") as ProfileTab | null
   const tab = requestedTab && visibleTabs.some((item) => item.id === requestedTab) ? requestedTab : "overview"
   const overview = useStudentOverview(studentId, canRead)
@@ -118,6 +121,7 @@ export function StudentProfilePage({ studentId }: { studentId: string }) {
     {tab === "activity" ? <ActivityTab overview={overview.data} enrollments={enrollments.data?.data.enrollments ?? []} payments={payments.data?.data.payments ?? []} /> : null}
     {tab === "assignments" && canAssignmentHistory ? <StudentAssignmentHistory studentId={studentId} subjects={subjects.data?.data.subjects ?? []} enabled /> : null}
     {tab === "results" && canResultsRead ? <StudentExamResults studentId={studentId} /> : null}
+    {tab === "achievements" && canAchievementsRead ? <StudentAchievementsHistory studentId={studentId} /> : null}
     <StudentForm student={student} open={editOpen} onOpenChange={setEditOpen} /><DocumentDialog studentId={studentId} open={documentOpen} onOpenChange={setDocumentOpen} /><AdmissionFormSheet mode="existing" studentId={studentId} open={admissionOpen} onOpenChange={setAdmissionOpen} /><BatchAssignmentSheet enrollment={selectedEnrollment.data ?? null} open={assignmentOpen} onOpenChange={setAssignmentOpen} /><EnrollmentLifecycleDialog enrollment={selectedEnrollment.data ?? null} open={lifecycleOpen} onOpenChange={setLifecycleOpen} /><CollectPaymentDialog agreement={selectedAgreement} open={paymentOpen} onOpenChange={setPaymentOpen} canManage={canFeesManage} />
   </div>
 }

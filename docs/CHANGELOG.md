@@ -28,6 +28,31 @@ This records meaningful completed work, not every code change.
 
 Never edit old entries.
 
+## FE-17 Student Achievements & Topper Showcase — 2026-12-19
+
+**Feature**
+
+- `docs/features/student-achievements-showcase.md`
+
+**Built**
+
+- Added an authenticated `/achievements` workspace with All Achievements, Top Performers, Achievement History, and Topper Showcase views, server filters/pagination, a public sanitized preview, and a detail drawer for approval, consent, publication, and visibility controls.
+- Added private student achievement history to student profiles and an idempotent generation action for eligible finalized offline examination rankings.
+- Added the Student achievements entry under Examinations. Matched the provided reference with a compact table-first workspace and short option sets displayed as selectable cards.
+- Added separate runtime schemas for staff list/detail, reduced student history, public results, filters, and consent/publication payloads.
+
+**Verification**
+
+- Authenticated local CRM verified navigation, all four workspace views, real branch/course/batch filters, empty achievements state, and the Achievements tab on an existing local test student profile. Local backend data has no achievement records, so detail, approval, consent, publication, feature ordering, and generation mutations were not run.
+- 4 achievement contract tests and 10 relevant examination tests pass. TypeScript, changed-file ESLint, `next build --webpack`, and `git diff --check` pass.
+- Full `npm run lint` is blocked by the pre-existing unrelated `react-hooks/set-state-in-effect` error in `features/fees/components/collect-payment-dialog.tsx:40`. Default Turbopack build is blocked by a sandbox process/port restriction; the webpack production build succeeds.
+
+**Known limitations**
+
+- Online competitive attempt results are not connected to official rankings/achievements; practice tests are excluded from generation.
+- The backend rejects public photo publishing, and adult student consent is available only through authenticated student routes.
+- Staff detail/list responses do not provide complete achievement event history or the configured reward name; UI displays only the available status timestamps and does not invent missing details.
+
 ## FE-16 Examination Rankings & Rewards — 2026-12-19
 
 **Feature**
