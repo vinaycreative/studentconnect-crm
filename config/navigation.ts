@@ -231,6 +231,12 @@ export const navGroups: NavGroup[] = [
           anyPermissions: ["academic.exams.read", "academic.exams.manage"],
         },
       },
+      {
+        title: "Question bank",
+        href: "/examinations/questions",
+        icon: LibraryIcon,
+        access: { anyPermissions: ["academic.exams.manage"] },
+      },
     ],
   },
   {

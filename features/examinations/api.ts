@@ -2,11 +2,13 @@ import { z } from "zod"
 import { env } from "@/lib/env"
 import { HttpError, http } from "@/lib/http"
 import { examBatchesPayloadSchema, examConfigurationPayloadSchema, examCreatePayloadSchema, examListParamsSchema, examPapersPayloadSchema, examSchema, examUpdatePayloadSchema, type ExamConfigurationInput, type ExamCreateInput, type ExamListParams, type ExamPaperInput } from "./schema"
+import { examQuestionsPayloadSchema, questionCreatePayloadSchema, type AcademicQuestion, type ExamQuestionInput, type QuestionCreateInput } from "./questions"
 
 const uuid = z.string().uuid()
 const examListSchema = z.object({ data: z.object({ exams: z.array(examSchema) }), pagination: z.object({ total: z.number(), limit: z.number(), offset: z.number() }) })
 const examDetailSchema = z.object({ data: z.object({ exam: examSchema }) })
 const onlineConfigurationResultSchema = z.object({ data: z.object({ exam_id: uuid, delivery_mode: z.literal("online"), purpose: z.enum(["competitive", "practice"]) }) })
+const onlinePublicationResultSchema = z.object({ data: z.object({ exam_id: uuid, status: z.literal("scheduled") }).passthrough() })
 function root(id: string) { if (!env.NEXT_PUBLIC_API_BASE_URL) throw new HttpError("API base URL is not configured.", { code: "CONFIG_ERROR" }); return `/institutes/${uuid.parse(id)}/academic-exams` }
 function item(id: string, examId: string, suffix = "") { return `${root(id)}/${uuid.parse(examId)}${suffix}` }
 export async function listExams(instituteId: string, params: ExamListParams, signal?: AbortSignal) {
@@ -40,7 +42,24 @@ export async function transitionExam(instituteId: string, examId: string, action
   const { data } = await http.post(item(instituteId, examId, `/${action}`), undefined, { instituteId }); return examDetailSchema.parse(data).data.exam
 }
 export async function publishOnlineExam(instituteId: string, examId: string) {
-  const { data } = await http.post(item(instituteId, examId, "/publish-online"), undefined, { instituteId }); return examDetailSchema.parse(data).data.exam
+  const { data } = await http.post(item(instituteId, examId, "/publish-online"), undefined, { instituteId }); return onlinePublicationResultSchema.parse(data).data
+}
+const questionSchema = z.object({ id: uuid, subject_id: uuid, question_type: z.enum(["single_choice", "multiple_choice"]), content: z.record(z.string(), z.unknown()), options: z.array(z.object({ id: uuid, content: z.record(z.string(), z.unknown()) })), explanation: z.record(z.string(), z.unknown()).nullable().optional(), default_marks: z.number(), default_negative_marks: z.number(), status: z.string(), version: z.number(), created_at: z.string(), updated_at: z.string() }).passthrough()
+const questionListSchema = z.object({ data: z.object({ questions: z.array(questionSchema) }) })
+const questionCreateResponseSchema = z.object({ data: z.object({ question: questionSchema }) })
+export async function listAcademicQuestions(instituteId: string, subjectId?: string, signal?: AbortSignal): Promise<AcademicQuestion[]> {
+  const { data } = await http.get(`${root(instituteId).replace(/academic-exams$/, "academic-questions")}`, { params: subjectId ? { subject_id: uuid.parse(subjectId) } : undefined, signal, instituteId })
+  return questionListSchema.parse(data).data.questions as AcademicQuestion[]
+}
+export async function createAcademicQuestion(instituteId: string, input: QuestionCreateInput): Promise<AcademicQuestion> {
+  const payload = questionCreatePayloadSchema.parse(input)
+  const { data } = await http.post(root(instituteId).replace(/academic-exams$/, "academic-questions"), payload, { instituteId })
+  return questionCreateResponseSchema.parse(data).data.question as AcademicQuestion
+}
+export async function setPaperQuestions(instituteId: string, examId: string, paperId: string, questions: ExamQuestionInput[]) {
+  const payload = examQuestionsPayloadSchema.parse({ questions })
+  const { data } = await http.put(item(instituteId, examId, `/papers/${uuid.parse(paperId)}/questions`), payload, { instituteId })
+  return data
 }
 export type ExamRankingInput = { enabled: boolean; scopes: ("batch" | "branch" | "institute")[]; visibility: "private" | "own_rank" | "full_leaderboard" }
 export type ExamRewardInput = { scope_type: "batch" | "branch" | "institute"; scope_id?: string; rank_from: number; rank_through: number; name: string; description?: string | null; value_amount?: number | null; currency?: string | null }

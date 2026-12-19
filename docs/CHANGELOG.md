@@ -6,6 +6,28 @@ This records meaningful completed work, not every code change.
 
 Never edit old entries.
 
+## FE-13 Examination Question Bank & Builder — 2026-12-19
+
+**Feature**
+
+- `docs/features/question-bank-examination-builder.md`
+
+**Built**
+
+- Added a permission-gated question bank route in the Examinations sidebar group, with search, subject/type filters, preview, and local paging over the API's latest 100 questions.
+- Added a compact MCQ editor and a Questions step for online competitive exams and practice tests. Teachers can create questions directly or select existing questions, configure per-question marking, reorder/remove selections, and review per-paper totals.
+- Added course-subject compatibility checks and guarded publishing until each paper has at least one selected question.
+- Corrected online publish response handling and populated paper schedule dates from the online availability window required by the backend.
+- Kept online draft audience, schedule, and paper structure locked during edit because the API cannot return draft question links.
+
+**Verification**
+
+- Live CRM: question creation, competitive publication, practice publication, practice draft creation, and online draft edit guard verified. Focused contract tests, focused ESLint, TypeScript, and production build verified. Repository-wide lint remains blocked by an unrelated pre-existing fee dialog error.
+
+**Known limitations**
+
+- The API provides no question edit/archive operation, answer key in question-list responses, saved-draft question-link read endpoint, or question-list pagination beyond 100. It also lacks media/equation and chapter/topic/difficulty fields. Branch/role-denied behavior was not verified with the available owner account.
+
 ## examination-workspace — 2026-12-19
 
 **Feature**

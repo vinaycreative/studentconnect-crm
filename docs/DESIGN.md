@@ -152,6 +152,8 @@ Prefer native `shadcn/ui` primitives in `components/ui/` over custom UI widgets.
 - **Height & Radius:** `h-8 rounded-lg border-input` (`md:text-sm`)
 - **States:** Default, Focus (`ring-3 ring-ring/50`), Disabled (`opacity-50 bg-input/50 cursor-not-allowed`), Invalid/Error (`aria-invalid:border-destructive aria-invalid:ring-destructive/20`)
 - **Forms:** Built with React Hook Form + Zod; show clear inline field errors below invalid controls.
+- **Small choice sets:** When a field has fewer than six available options, show the choices directly as radio cards or compact choice cards. Use a dropdown for six or more options.
+- **Required fields:** Mark required labels with `*` and explain the marker once per form. Mark optional fields as `(optional)`. Validate on Continue/Save and show the message beside the field that needs attention.
 
 ### Cards, Tables, Dialogs & Dropdowns
 
