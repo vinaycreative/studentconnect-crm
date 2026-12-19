@@ -19,6 +19,7 @@ import { instituteDateTimeToIso, localDateTime } from "@/features/lectures/date-
 import { getExam, setExamBatches, setExamPapers, transitionExam, updateExam } from "../api"
 import { examinationKeys } from "../keys"
 import type { Exam } from "../schema"
+import { QuestionAnalyticsView } from "./question-analytics-view"
 
 const readable = (value: string) => value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase())
 const purposeLabel = (purpose: "competitive" | "practice") => purpose === "competitive" ? "Online competitive" : "Practice test"
@@ -35,6 +36,7 @@ export function ExaminationDetailPage({ examId }: { examId: string }) {
   const batchesQuery = useBatchesList({ limit: 100 })
   const subjectsQuery = useSubjectsList({ limit: 100 })
   const [editing, setEditing] = useState(false)
+  const [selectedView, setSelectedView] = useState<"overview" | "analytics">("overview")
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
   const [startDate, setStartDate] = useState("")
@@ -64,6 +66,8 @@ export function ExaminationDetailPage({ examId }: { examId: string }) {
     <PageHeader title={exam.name} description={`${readable(exam.exam_type)} · ${online ? purposeLabel(exam.configuration!.purpose) : "Offline examination"}`} actions={<div className="flex flex-wrap gap-2">{editable && !editing ? <Button variant="outline" onClick={beginEdit}>Edit draft</Button> : null}{exam.status === "draft" && !online && canManage ? <Button disabled={actionMutation.isPending || exam.batches.length === 0 || exam.papers.length === 0 || exam.papers.some((paper) => !paper.starts_at || !paper.ends_at)} title="Scheduling requires batches and timed subject papers" onClick={() => actionMutation.mutate("schedule")}>{actionMutation.isPending ? "Scheduling…" : "Publish & schedule"}</Button> : null}{exam.status === "scheduled" && canManage ? <Button disabled={actionMutation.isPending} onClick={() => actionMutation.mutate("start")}>Start examination</Button> : null}{exam.status === "in_progress" && canManage ? <Button disabled={actionMutation.isPending} onClick={() => actionMutation.mutate("complete")}>Complete examination</Button> : null}{["draft", "scheduled", "in_progress"].includes(exam.status) && canManage ? <Button variant="destructive" disabled={actionMutation.isPending} onClick={() => { if (window.confirm("Cancel this examination? This action cannot be undone.")) actionMutation.mutate("cancel") }}>Cancel examination</Button> : null}</div>} />
     {mutationError ? <Alert variant="destructive"><CircleAlertIcon/><AlertDescription>{mutationError instanceof Error ? mutationError.message : "The action failed."}</AlertDescription></Alert> : null}
     {online && exam.status === "draft" ? <Alert><FileTextIcon/><AlertTitle>Question selection is part of examination creation</AlertTitle><AlertDescription>The backend does not return question links for saved drafts. Questions added during creation are preserved for publication, but cannot be viewed or edited after leaving that flow.</AlertDescription></Alert> : null}
+    {online && exam.status !== "draft" ? <nav aria-label="Examination details" className="flex gap-1 border-b"><button type="button" aria-current={selectedView === "overview" ? "page" : undefined} className={`border-b-2 px-3 py-2 text-sm font-medium ${selectedView === "overview" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`} onClick={() => setSelectedView("overview")}>Overview</button><button type="button" aria-current={selectedView === "analytics" ? "page" : undefined} className={`border-b-2 px-3 py-2 text-sm font-medium ${selectedView === "analytics" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`} onClick={() => setSelectedView("analytics")}>{exam.configuration?.purpose === "practice" ? "Performance & Question Analytics" : "Question Analytics"}</button></nav> : null}
+    {selectedView === "analytics" && online && exam.status !== "draft" ? <QuestionAnalyticsView examId={exam.id} active={exam.status === "in_progress"}/> : <>
     {editing ? <form className="space-y-4 rounded-xl border p-4" onSubmit={(e) => { e.preventDefault(); saveMutation.mutate(exam) }}>
       <h2 className="font-semibold">Edit draft</h2>
       <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-sm">Name<Input required maxLength={200} value={name} onChange={(e) => setName(e.target.value)}/></label>{!online ? <><label className="grid gap-1 text-sm">Start date<Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)}/></label><label className="grid gap-1 text-sm">End date<Input type="date" min={startDate} value={endDate} onChange={(e) => setEndDate(e.target.value)}/></label></> : null}<label className="grid gap-1 text-sm sm:col-span-2">Instructions<Textarea maxLength={4000} value={description} onChange={(e) => setDescription(e.target.value)}/></label></div>
@@ -78,5 +82,6 @@ export function ExaminationDetailPage({ examId }: { examId: string }) {
       {exam.status === "cancelled" ? <p className="border-t pt-3 text-sm text-muted-foreground">This examination was cancelled. The backend does not support reopening or archiving it.</p> : null}{exam.status === "completed" ? <p className="border-t pt-3 text-sm text-muted-foreground">Completed examination. Marks entry and results are managed through the results workflow.</p> : null}</div>
     </section>
     {exam.status === "draft" && !online ? <p className="text-xs text-muted-foreground">Drafts can be edited. Scheduling freezes the eligible roster. Scheduled, in-progress, completed, and cancelled examinations cannot be edited. Duplicate, reschedule, archive, and delete are not available in the current API.</p> : null}
+    </>}
   </div>
 }

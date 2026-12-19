@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { env } from "@/lib/env"
 import { HttpError, http } from "@/lib/http"
+import { questionAnalyticsResponseSchema, type QuestionAnalytics } from "./analytics"
 import { examBatchesPayloadSchema, examConfigurationPayloadSchema, examCreatePayloadSchema, examListParamsSchema, examPapersPayloadSchema, examSchema, examUpdatePayloadSchema, type ExamConfigurationInput, type ExamCreateInput, type ExamListParams, type ExamPaperInput } from "./schema"
 import { examQuestionsPayloadSchema, questionCreatePayloadSchema, type AcademicQuestion, type ExamQuestionInput, type QuestionCreateInput } from "./questions"
 
@@ -17,6 +18,10 @@ export async function listExams(instituteId: string, params: ExamListParams, sig
 }
 export async function getExam(instituteId: string, examId: string, signal?: AbortSignal) {
   const { data } = await http.get(item(instituteId, examId), { signal, instituteId }); return examDetailSchema.parse(data).data.exam
+}
+export async function getQuestionAnalytics(instituteId: string, examId: string, attempts: "all" | "first" | "latest", signal?: AbortSignal): Promise<QuestionAnalytics> {
+  const { data } = await http.get(item(instituteId, examId, "/question-analytics"), { params: { attempts }, signal, instituteId })
+  return questionAnalyticsResponseSchema.parse(data).data
 }
 export async function createExam(instituteId: string, input: ExamCreateInput) {
   const payload = examCreatePayloadSchema.parse(input)

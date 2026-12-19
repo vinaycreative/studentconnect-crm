@@ -6,6 +6,26 @@ This records meaningful completed work, not every code change.
 
 Never edit old entries.
 
+## FE-14 Supported Examination Analytics — 2026-12-19
+
+**Feature**
+
+- `docs/features/examination-monitoring-practice-management.md`
+
+**Built**
+
+- Added a compact Question Analytics view to published online exams and practice tests, with backend-backed all/first/latest attempt basis, unique student and completed attempt totals, question response rates, manual refresh, and active-exam polling.
+- Added contract validation and tests, plus loading, empty, error and retry states.
+
+**Verification**
+
+- Authenticated local CRM created, published and started a test competitive exam with two existing questions; analytics navigation, latest-attempt filter, true zero-attempt state, manual refresh, and 30-second active polling were verified.
+- 12 relevant tests pass; feature-scoped ESLint, TypeScript and `next build --webpack` pass. Default Turbopack build is blocked by a sandbox process/port permission error.
+
+**Known limitations**
+
+- Attempt roster/details/actions, teacher-facing practice history and notification administration are unsupported by current CRM-facing API contracts. Local data had no completed attempts, so non-empty rates could not be browser-verified.
+
 ## FE-13 Examination Question Bank & Builder — 2026-12-19
 
 **Feature**
