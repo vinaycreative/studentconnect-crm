@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import { AppHeader } from "@/components/layout/app-header"
 import { AppSidebar } from "@/components/layout/app-sidebar"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
@@ -15,20 +16,22 @@ import {
 // which would push the header out of view.
 export default function CrmLayout({ children }: LayoutProps<"/">) {
   return (
+    <Suspense fallback={<div className="h-svh animate-pulse bg-background" aria-busy="true" />}>
     <AuthGuard>
       <InstituteGuard>
         <SidebarProvider className="h-svh overflow-clip">
-          <AppSidebar />
+          <Suspense fallback={null}><AppSidebar /></Suspense>
           {/* Collapsed, the panel runs under the floating icon rail: the header
               line reaches back to the logo and the content steps right. */}
           <SidebarInset className="relative min-h-0 overflow-clip">
-            <AppHeader />
+            <Suspense fallback={<div className="h-14 shrink-0 border-b" aria-hidden="true" />}><AppHeader /></Suspense>
             <InstituteScopedContent>
-              <RouteAuthorizationGuard>{children}</RouteAuthorizationGuard>
+              <Suspense fallback={<div className="space-y-3 p-6" aria-busy="true"><div className="h-7 w-48 animate-pulse rounded bg-muted"/><div className="h-40 animate-pulse rounded-xl bg-muted"/></div>}><RouteAuthorizationGuard>{children}</RouteAuthorizationGuard></Suspense>
             </InstituteScopedContent>
           </SidebarInset>
         </SidebarProvider>
       </InstituteGuard>
     </AuthGuard>
+    </Suspense>
   )
 }

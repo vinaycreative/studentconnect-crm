@@ -11,6 +11,7 @@ import {
   DoorOpenIcon,
   GraduationCapIcon,
   LayoutDashboardIcon,
+  ClipboardListIcon,
   LibraryIcon,
   MapPinIcon,
   MessageSquareTextIcon,
@@ -215,6 +216,19 @@ export const navGroups: NavGroup[] = [
             "academic.classrooms.read",
             "academic.classrooms.manage",
           ],
+        },
+      },
+    ],
+  },
+  {
+    label: "Examinations",
+    items: [
+      {
+        title: "All examinations",
+        href: "/examinations",
+        icon: ClipboardListIcon,
+        access: {
+          anyPermissions: ["academic.exams.read", "academic.exams.manage"],
         },
       },
     ],

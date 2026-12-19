@@ -6,6 +6,34 @@ This records meaningful completed work, not every code change.
 
 Never edit old entries.
 
+## examination-workspace — 2026-12-19
+
+**Feature**
+
+- `docs/features/examination-workspace.md`
+
+**Built**
+
+- Added a permission-gated `/examinations` workspace with purpose tabs, server-side search/status/category/course/batch/date filters, pagination, and real batch/course selectors.
+- Added the three-step offline/competitive/practice draft flow, institute-timezone schedule conversion, offline subject-paper scheduling, online availability/attempt/visibility settings, and optional ranking/reward draft configuration.
+- Refined the listing and wizard to follow the supplied reference: compact filter toolbar, side-by-side examination type and Details form, subject selection in Details, numbered progress steps, and a configuration summary beside type-specific settings.
+- Added type-aware examination details, draft metadata/batch/paper/config editing, and backend-supported schedule/start/complete/cancel transitions.
+- Added strict Zod request schemas and contract tests. Omitted unsupported duplicate, reschedule/reopen, archive, and delete actions; online publication remains gated on FE-13 question selection.
+- Added a dedicated permission-gated Examinations sidebar group and Suspense-safe CRM shell boundaries for the dynamic detail route.
+- Normalized top-level backend online-exam fields and corrected configuration acknowledgement parsing so competitive drafts appear in the right listing and detail views.
+
+**Verification**
+
+- 5 examination contract tests pass; TypeScript, focused ESLint, and `next build --webpack` pass.
+- Authenticated browser verified live listing rows, navigation, search/status filters, competitive/practice configuration, draft detail/edit, and successful offline plus competitive draft creation with two subject papers each. Both clearly labeled test drafts remain unpublished. The updated multi-paper offline and competitive flows were visually checked without creating additional records.
+- Full-project lint reports the existing unrelated `react-hooks/set-state-in-effect` error in `features/fees/components/collect-payment-dialog.tsx:40`.
+
+**Known limits**
+
+- Examination list API has no branch filter; branch/course scoping is available while selecting participating batches.
+- FE-13 question selection is required before online competitive/practice publication. Per-question positive/negative marking is part of that integration.
+- The backend has no duplicate, reschedule/reopen, archive, or delete endpoints.
+
 ## assignment-evaluation — 2026-12-19
 
 **Feature**
