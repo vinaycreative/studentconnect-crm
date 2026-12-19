@@ -1,3 +1,23 @@
+## FE-19 Final CRM Academic Integration Verification — 2026-12-20
+
+**Feature**
+
+- `docs/features/fe-19-final-academic-integration-verification.md`
+
+**Fixed and verified**
+
+- Aligned the BE-13 course report parser and batch comparison UI with the backend `batches[].batch_id` field.
+- Added `instant = false` to the client-rendered achievements route after Next.js DevTools flagged unsupported instant-navigation validation for that page; reloaded the route successfully.
+- Added a contract test for the exact course-report batch shape and clarified the API reference.
+- Generated course summary and two-batch comparison reports in the authenticated local CRM.
+
+**Verification status**
+
+- Focused schema test, changed-file ESLint, TypeScript, and Webpack production build pass.
+- Full lint reports an existing unrelated error in the fee collection dialog; the default Turbopack build is blocked by sandbox port binding.
+- Created isolated `FE19 QA` subject, course, batch, student, resumable admission draft, question-bank MCQ, and online exam draft through the local CRM. Confirmed the exam is saved as Draft and left unpublished.
+- Broader lifecycle checks remain partial: no admission completion, financial mutation, attendance, assignment evaluation, exam publication/results, attempt, ranking/reward, or authorization isolation test was performed. The isolated records remain in the local fixture; no data was reset.
+
 ## FE-18 Academic Performance & Examination Analytics — 2026-12-19
 
 **Feature**

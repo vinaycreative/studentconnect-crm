@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 // @ts-expect-error Node's native TypeScript runner requires explicit file extensions.
-import { studentReportResponseSchema } from "./schema.ts"
+import { courseReportResponseSchema, studentReportResponseSchema } from "./schema.ts"
 
 const id = (suffix: string) => `00000000-0000-4000-8000-${suffix.padStart(12, "0")}`
 const attendance = { sessions: 0, present: 0, late: 0, absent: 0, excused: 0, attended: 0, eligible_marks: 0, attendance_percentage: null }
@@ -17,5 +17,21 @@ describe("student academic performance contract", () => {
     assert.equal(response.data.enrollments[0].examinations.percentage, 80)
     assert.equal(response.data.enrollments[1].examinations.percentage, null)
     assert.equal(response.data.enrollments[1].lecture_attendance.attendance_percentage, null)
+  })
+})
+
+describe("course academic performance contract", () => {
+  it("parses authorized batch summaries using the API batch_id field", () => {
+    const response = courseReportResponseSchema.parse({ data: {
+      course: { id: id("1"), code: "PHY", name: "Physics", status: "active" },
+      participating_batch_count: 1,
+      eligible_student_count: 0,
+      daily_attendance: attendance,
+      lecture_attendance: attendance,
+      examinations: { published_exams: 0, total_obtained_marks: 0, total_max_marks: 0, percentage: null },
+      batches: [{ batch_id: id("2"), code: "PHY-A", name: "Physics A", status: "active" }],
+    } })
+
+    assert.equal(response.data.batches[0].batch_id, id("2"))
   })
 })

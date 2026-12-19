@@ -89,7 +89,7 @@ Unknown batch returns `404 BATCH_NOT_FOUND`; inaccessible branch or professor sc
 
 Filters: optional `subject_id` UUID, `from_date`, `to_date`.
 
-Returns `{data:{course,participating_batch_count,eligible_student_count,daily_attendance,lecture_attendance,examinations,batches}}`. `course` is `{id,code,name,status}`. Batches contains authorized/teaching-scope batch summaries ordered by name then ID. Eligible student count is distinct effective enrollment assignments in the scoped batches that overlap the date filter.
+Returns `{data:{course,participating_batch_count,eligible_student_count,daily_attendance,lecture_attendance,examinations,batches}}`. `course` is `{id,code,name,status}`. Each batch summary is `{batch_id,code,name,status,branch_id}`; `batches` contains authorized/teaching-scope rows ordered by name then ID. Eligible student count is distinct effective enrollment assignments in the scoped batches that overlap the date filter.
 
 Attendance fields use the common attendance metric definition above. Subject filter affects lecture attendance and examinations. Examination summary contains `published_exams`, weighted `total_obtained_marks`, `total_max_marks`, and `percentage`; only completed exams with published results contribute. This report does not include assignment metrics. A valid course with no matching batches returns zero counts, empty batches and null percentages when denominators are zero. Unknown course returns `404 COURSE_NOT_FOUND`.
 
