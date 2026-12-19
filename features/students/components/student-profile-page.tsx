@@ -1,16 +1,17 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { ArrowLeftIcon, AwardIcon, BookOpenIcon, CalendarCheckIcon, CheckCircle2Icon, CircleAlertIcon, ClipboardCheckIcon, ClipboardListIcon, CreditCardIcon, FileCheck2Icon, FileTextIcon, HistoryIcon, PencilIcon, PlusIcon, UserRoundIcon, XCircleIcon } from "lucide-react"
+import { ArrowLeftIcon, AwardIcon, BookOpenIcon, CalendarCheckIcon, CheckCircle2Icon, CircleAlertIcon, ClipboardCheckIcon, ClipboardListIcon, CreditCardIcon, FileCheck2Icon, FileTextIcon, HistoryIcon, PencilIcon, PlusIcon, UserRoundIcon, XCircleIcon, ChartNoAxesColumnIncreasingIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { SectionCard } from "@/components/shared/section-card"
-import { useAuthorization, useInstituteEntitlements } from "@/features/institutes"
+import { useAuthorization, useInstitute, useInstituteEntitlements } from "@/features/institutes"
 import { useBranchesList } from "@/features/branches"
 import { useCoursesList } from "@/features/courses"
 import { AdmissionFormSheet } from "@/features/admissions/components/admission-form-sheet"
@@ -31,8 +32,11 @@ import type { StudentDocument } from "../types"
 import type { FeeAgreement } from "@/features/fees/types"
 import { StudentExamResults } from "@/features/examinations/components/student-exam-results"
 import { StudentAchievementsHistory } from "@/features/achievements/components/student-achievements-workspace"
+import { getStudentAcademicReport } from "@/features/academic-reporting/api"
+import { academicReportingKeys } from "@/features/academic-reporting/keys"
+import type { StudentAcademicReport } from "@/features/academic-reporting/schema"
 
-type ProfileTab = "overview" | "enrollments" | "fees" | "documents" | "attendance" | "activity" | "assignments" | "results" | "achievements"
+type ProfileTab = "overview" | "enrollments" | "fees" | "documents" | "attendance" | "activity" | "assignments" | "results" | "achievements" | "academic-performance"
 const tabs: Array<{ id: ProfileTab; label: string; icon: typeof UserRoundIcon }> = [
   { id: "overview", label: "Overview", icon: UserRoundIcon },
   { id: "enrollments", label: "Enrollments", icon: BookOpenIcon },
@@ -43,14 +47,17 @@ const tabs: Array<{ id: ProfileTab; label: string; icon: typeof UserRoundIcon }>
   { id: "assignments", label: "Assignments", icon: ClipboardCheckIcon },
   { id: "results", label: "Results", icon: FileCheck2Icon },
   { id: "achievements", label: "Achievements", icon: AwardIcon },
+  { id: "academic-performance", label: "Academic Performance", icon: ChartNoAxesColumnIncreasingIcon },
 ]
 const label = (value: string) => value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase())
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : "Unable to load this student profile."
 const money = (value: number | null | undefined, currency = "INR") => value === null || value === undefined ? "—" : new Intl.NumberFormat("en-IN", { style: "currency", currency, minimumFractionDigits: 2 }).format(value)
+const percent = (value: number | null | undefined) => value === null || value === undefined ? "—" : `${value.toFixed(1)}%`
 const date = (value: string | null | undefined) => value ? new Date(value).toLocaleDateString() : "—"
 const fullName = (student: { first_name: string; last_name: string | null }) => `${student.first_name} ${student.last_name ?? ""}`.trim()
 
 export function StudentProfilePage({ studentId }: { studentId: string }) {
+  const { instituteId } = useInstitute()
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -63,6 +70,7 @@ export function StudentProfilePage({ studentId }: { studentId: string }) {
   const canAssignmentHistory = canEnrollments && canAssignmentsRead
   const canResultsRead = isReady && canAccess({ anyPermissions: ["academic.exams.read", "academic.exams.manage"] })
   const canAchievementsRead = isReady && canAccess({ anyPermissions: ["academic.achievements.read"] })
+  const canAcademicPerformanceRead = isReady && canAccess({ anyPermissions: ["academic.reports.read", "academic.exams.read", "academic.exams.manage"] })
   const canSubjectsRead = isReady && canAccess({ anyPermissions: ["academic.subjects.read", "academic.subjects.manage"] })
   const canEnrollmentManage = isReady && canAccess({ anyPermissions: ["student.enrollments.manage"] }) && businessOperationsEnabled
   const canFeesRead = isReady && canAccess({ anyPermissions: ["student.fees.read", "student.fees.manage"] })
@@ -70,10 +78,11 @@ export function StudentProfilePage({ studentId }: { studentId: string }) {
   const canDocumentsRead = isReady && canAccess({ anyPermissions: ["student.documents.read", "student.documents.manage"] })
   const canDocumentsManage = isReady && canAccess({ anyPermissions: ["student.documents.manage"] }) && businessOperationsEnabled
   const verify = useVerifyStudentDocument()
-  const visibleTabs = tabs.filter((item) => (item.id !== "assignments" || canAssignmentHistory) && (item.id !== "results" || canResultsRead) && (item.id !== "achievements" || canAchievementsRead))
+  const visibleTabs = tabs.filter((item) => (item.id !== "assignments" || canAssignmentHistory) && (item.id !== "results" || canResultsRead) && (item.id !== "achievements" || canAchievementsRead) && (item.id !== "academic-performance" || canAcademicPerformanceRead))
   const requestedTab = searchParams.get("tab") as ProfileTab | null
   const tab = requestedTab && visibleTabs.some((item) => item.id === requestedTab) ? requestedTab : "overview"
   const overview = useStudentOverview(studentId, canRead)
+  const academicPerformance = useQuery({ queryKey: academicReportingKeys.student(instituteId, studentId, {}), queryFn: ({ signal }) => getStudentAcademicReport(instituteId!, studentId, {}, signal), enabled: Boolean(instituteId && canAcademicPerformanceRead && tab === "academic-performance"), staleTime: 30_000 })
   const student = overview.data?.student
   const enrollments = useEnrollmentsList({ student_id: studentId, limit: 100, offset: 0 }, { enabled: canEnrollments && (tab === "enrollments" || tab === "fees" || tab === "activity" || tab === "attendance") })
   const agreements = useFeeAgreementsList({ student_id: studentId, limit: 100, offset: 0 }, { enabled: canFeesRead && (tab === "fees" || tab === "activity") })
@@ -122,8 +131,16 @@ export function StudentProfilePage({ studentId }: { studentId: string }) {
     {tab === "assignments" && canAssignmentHistory ? <StudentAssignmentHistory studentId={studentId} subjects={subjects.data?.data.subjects ?? []} enabled /> : null}
     {tab === "results" && canResultsRead ? <StudentExamResults studentId={studentId} /> : null}
     {tab === "achievements" && canAchievementsRead ? <StudentAchievementsHistory studentId={studentId} /> : null}
+    {tab === "academic-performance" && canAcademicPerformanceRead ? <StudentAcademicPerformance report={academicPerformance.data} loading={academicPerformance.isPending} error={academicPerformance.error} onRetry={() => void academicPerformance.refetch()} onOpen={(next) => setTab(next)} /> : null}
     <StudentForm student={student} open={editOpen} onOpenChange={setEditOpen} /><DocumentDialog studentId={studentId} open={documentOpen} onOpenChange={setDocumentOpen} /><AdmissionFormSheet mode="existing" studentId={studentId} open={admissionOpen} onOpenChange={setAdmissionOpen} /><BatchAssignmentSheet enrollment={selectedEnrollment.data ?? null} open={assignmentOpen} onOpenChange={setAssignmentOpen} /><EnrollmentLifecycleDialog enrollment={selectedEnrollment.data ?? null} open={lifecycleOpen} onOpenChange={setLifecycleOpen} /><CollectPaymentDialog agreement={selectedAgreement} open={paymentOpen} onOpenChange={setPaymentOpen} canManage={canFeesManage} />
   </div>
+}
+
+function StudentAcademicPerformance({ report, loading, error, onRetry, onOpen }: { report: StudentAcademicReport | undefined; loading: boolean; error: unknown; onRetry: () => void; onOpen: (tab: ProfileTab) => void }) {
+  if (loading) return <div className="space-y-3"><div className="h-10 animate-pulse rounded bg-muted"/><div className="h-44 animate-pulse rounded bg-muted"/></div>
+  if (error) return <Alert variant="destructive"><CircleAlertIcon/><AlertTitle>Academic performance could not be loaded</AlertTitle><AlertDescription className="flex items-center justify-between gap-3"><span>{errorMessage(error)}</span><Button size="sm" variant="outline" onClick={onRetry}>Retry</Button></AlertDescription></Alert>
+  if (!report?.enrollments.length) return <SectionCard title="Academic Performance" description="Published exam results, attendance, and assignment progress remain separated by enrollment."><Empty text="No academic performance records are available for this student."/></SectionCard>
+  return <div className="space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">Academic Performance</h2><p className="text-sm text-muted-foreground">Each course enrollment is reported separately. Only published examination results are included.</p></div><div className="flex gap-2">{["results", "attendance", "assignments"].map((tab) => <Button key={tab} size="sm" variant="outline" onClick={() => onOpen(tab as ProfileTab)}>View {tab}</Button>)}</div></div>{report.enrollments.map((enrollment) => <SectionCard key={enrollment.enrollment_id} title={enrollment.course.name} description={`${enrollment.enrollment_code} · Course enrollment`}><div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4"><Metric label="Published exams" value={String(enrollment.examinations.published_exams)} /><Metric label="Exam percentage" value={percent(enrollment.examinations.percentage)} /><Metric label="Daily attendance" value={percent(enrollment.daily_attendance.attendance_percentage)} /><Metric label="Lecture attendance" value={percent(enrollment.lecture_attendance.attendance_percentage)} /><Metric label="Assignments submitted" value={`${enrollment.assignments.submitted_assignments} / ${enrollment.assignments.eligible_assignments}`} /><Metric label="Assignment completion" value={percent(enrollment.assignments.completion_percentage)} /><Metric label="Evaluated assignments" value={String(enrollment.assignments.evaluated_assignments)} /><Metric label="Pending evaluation" value={String(enrollment.assignments.pending_evaluations)} /></div><div className="mt-4 grid gap-4 lg:grid-cols-2"><div><h3 className="mb-2 text-sm font-medium">Published exam history</h3>{enrollment.examinations.history.length ? <div className="divide-y rounded-lg border">{enrollment.examinations.history.map((item, index) => <div key={String(item.exam_id ?? index)} className="flex flex-wrap justify-between gap-2 p-3 text-sm"><span className="font-medium">{String(item.exam_name ?? item.name ?? "Examination")}</span><span className="tabular-nums">{item.total_obtained_marks === null || item.total_max_marks === null ? "—" : `${item.total_obtained_marks} / ${item.total_max_marks}`} · {item.percentage === null || item.percentage === undefined ? "—" : `${item.percentage}%`}</span></div>)}</div> : <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">No published exam results in this date range.</p>}</div><div><h3 className="mb-2 text-sm font-medium">Subject results</h3>{enrollment.examinations.by_subject.length ? <div className="divide-y rounded-lg border">{enrollment.examinations.by_subject.map((item, index) => <div key={String(item.subject_id ?? index)} className="flex flex-wrap justify-between gap-2 p-3 text-sm"><span>{String(item.subject_name ?? item.name ?? "Subject")}</span><span className="tabular-nums">{item.total_obtained_marks === null || item.total_max_marks === null ? "—" : `${item.total_obtained_marks} / ${item.total_max_marks}`} · {item.percentage === null || item.percentage === undefined ? "—" : `${item.percentage}%`}</span></div>)}</div> : <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">No subject result rows available.</p>}</div></div></SectionCard>)}</div>
 }
 
 function ProfileLoading() { return <div className="space-y-5"><div className="h-24 animate-pulse rounded-xl bg-muted" /><div className="h-10 animate-pulse rounded-lg bg-muted" /><div className="grid gap-4 lg:grid-cols-2"><div className="h-64 animate-pulse rounded-xl bg-muted" /><div className="h-64 animate-pulse rounded-xl bg-muted" /></div></div> }

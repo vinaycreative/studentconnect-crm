@@ -1,3 +1,27 @@
+## FE-18 Academic Performance & Examination Analytics — 2026-12-19
+
+**Feature**
+
+- `docs/features/academic-performance-examination-analytics.md`
+
+**Built**
+
+- Extended `/performance` with Overview, Examinations, Subject Analysis, Student Analysis, and Reports tabs. Added branch, course, batch, date, status, and search filters where the API supports them; short filter lists use compact selectable cards.
+- Added an enrollment-separated Academic Performance tab to student profiles with published exam history, subject results, daily and lecture attendance, and assignment completion/evaluation measures.
+- Exposed BE-12 offline result summaries through the existing Analytics & Results workspace and added BE-16 per-option selection counts to online question analytics.
+- Added student academic report contract coverage; kept date ranges in place of unsupported academic year/term selectors.
+
+**Verification**
+
+- Authenticated local CRM verified the five-tab performance workspace, examination search/status list, student academic summary, and question analytics empty state. Existing data has no published online attempts or published offline result summary, so result analytics could not be exercised with populated results. No academic records were changed.
+- 6 academic reporting, exam analytics, and result schema tests pass. TypeScript, changed-file ESLint, `next build --webpack`, and `git diff --check` pass.
+- Full `npm run lint` remains blocked by the pre-existing `react-hooks/set-state-in-effect` error in `features/fees/components/collect-payment-dialog.tsx:40`.
+
+**Known limitations**
+
+- BE-11 examination list has no branch filter; when a branch is selected, staff must also select a batch to filter examinations accurately. BE-13 course reports also lack branch filtering.
+- BE-12 does not return score distributions, high/low scores, or overall exam averages. BE-13 has no academic year/term or historical trend filters. Practice attempts are student-authenticated and unavailable to CRM staff analytics.
+
 ## Academic Performance & Reports UI — 2026-12-19
 
 **Feature**
