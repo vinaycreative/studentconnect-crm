@@ -1,4 +1,4 @@
-# Examinations & Scheduling API (BE-11)
+# Examinations, Online Configuration & Question Bank API (BE-11, BE-15, BE-16)
 
 All paths are relative to `/v1`. These are privileged CRM institute routes, not student-facing APIs. All require institute bearer authentication and institute context; optional `X-Institute-Id` must agree with route and token. Reads require either `academic.exams.read` or `academic.exams.manage`. Mutations additionally require active subscription, `academic.enabled`, and `academic.exams.manage`. Standard envelope/errors and pagination follow [README.md](README.md).
 
@@ -26,6 +26,8 @@ List returns `{data:{exams:[ExamWithRelations]},pagination:{total,limit,offset}}
 
 Lifecycle transitions are enforced atomically by `manage_academic_exam`. `draft → scheduled → in_progress → completed` is the supported progression; cancellation is allowed from draft, scheduled or in-progress and yields `cancelled`. Scheduling requires at least one participating batch and paper, paper start/end timestamps, active/upcoming batches in active courses, active subjects compatible with every participating course, and each paper time within the exam period using the institute timezone. It creates one result roster row per eligible enrollment and paper. Eligibility requires an active/on-hold enrollment in the batch's course, with an effective batch assignment on the paper start date. The resulting roster is the snapshot used after scheduling. Start requires scheduled status; complete requires in-progress status. Edits, batch replacement, and paper replacement are draft-only; there is no reschedule, reopen, delete or uncancel endpoint. Cancellation reason is optional and stored with actor/time. Published-result state is tracked separately on the exam, and completed status is required before publication. Invalid transitions return 409.
 
+These offline lifecycle, eligibility and authorization rules follow approved `DEC-2026-041`. Online purpose/configuration, result/answer release defaults, competitive attempt policy, negative-score reconciliation, and question reuse are BE-15 proposals with unresolved approval recorded in the backend architecture review. The implementation defaults below describe current API behavior; they are not product approval.
+
 Example:
 
 ```http
@@ -43,3 +45,88 @@ Content-Type: application/json
 ```
 
 The example intentionally abbreviates database row fields; use the returned `exam` row as authoritative. Relevant database errors include `EXAM_NOT_FOUND`, `EXAM_ACTION_INVALID`, `EXAM_TRANSITION_INVALID`, `EXAM_IMMUTABLE`, `EXAM_BATCHES_REQUIRED`, `EXAM_BATCHES_INVALID`, `EXAM_BATCH_INVALID`, `DUPLICATE_EXAM_BATCH`, `EXAM_PAPERS_REQUIRED`, `EXAM_PAPERS_INVALID`, `EXAM_PAPER_NOT_FOUND`, `EXAM_PAPER_OUTSIDE_PERIOD`, `EXAM_PAPER_TIME_INVALID`, `EXAM_PAPER_TIME_REQUIRED`, `EXAM_SUBJECT_INVALID`, `EXAM_SUBJECT_COURSE_MISMATCH`, `BATCH_ASSIGNMENT_MISMATCH`, `BRANCH_ACCESS_DENIED`, `PROFESSOR_BATCH_SCOPE_DENIED`, and `EXAM_SCOPE_DENIED`. Validation errors from Zod return `400 VALIDATION_ERROR`; lifecycle and resource conflicts return 409. Authentication/context failures are `401 UNAUTHENTICATED` and `400 INSTITUTE_CONTEXT_REQUIRED`. Backend source: routes, schemas, controllers, service/repository and migration `20261216200029_be11_academic_exams.sql`.
+
+## Online exam configuration and question bank (BE-15/16)
+
+The following CRM endpoints are also available under `/v1/institutes/:instituteId`. They require institute authentication/context, active subscription, `academic.enabled`, and `academic.exams.manage`.
+
+| Method | Path | Success | Contract |
+|---|---|---:|---|
+| GET | `/institutes/:instituteId/academic-questions?subject_id=` | 200 | Active question bank entries, optionally filtered by subject; maximum 100, newest updated first; not paginated |
+| POST | `/institutes/:instituteId/academic-questions` | 201 | Create an active question |
+| PUT | `/institutes/:instituteId/academic-exams/:examId/configuration` | 200 | Set online purpose, availability, duration, attempt and visibility policies on a draft |
+| PUT | `/institutes/:instituteId/academic-exams/:examId/papers/:paperId/questions` | 200 | Replace all question links for one draft paper |
+| POST | `/institutes/:instituteId/academic-exams/:examId/publish-online` | 200 | Snapshot linked questions, schedule the exam and freeze configuration |
+| GET | `/institutes/:instituteId/academic-exams/:examId/question-analytics?attempts=` | 200 | Aggregates completed/expired attempt answer data; `attempts=all|first|latest` (default `all`); read permission |
+
+The existing `POST .../:examId/schedule` remains the offline scheduling action. `publish-online` is the online publish/schedule action and invokes the same exam eligibility snapshot flow.
+
+### Online configuration request
+
+`PUT .../:examId/configuration` takes a strict body; all fields below are required unless a default is stated:
+
+```json
+{
+  "purpose": "practice",
+  "availability_starts_at": "2027-02-01T09:00:00+05:30",
+  "availability_ends_at": "2027-02-07T21:00:00+05:30",
+  "duration_minutes": 45,
+  "max_attempts": 0,
+  "shuffle_questions": false,
+  "shuffle_options": false,
+  "result_visibility": "after_closing",
+  "answer_visibility": "after_submission"
+}
+```
+
+`purpose` is `competitive|practice`; availability timestamps require an explicit offset and end must be later than start. `duration_minutes` is a positive integer or `null` (nullable for both purposes in the current validator). `max_attempts` is an integer >=0, default 1; `0` represents unlimited practice attempts. The database procedure currently forces competitive exams to one attempt, regardless of the supplied value. Shuffle flags default false. Result visibility is `immediate_score|after_closing|after_publication` and defaults to `immediate_score` in the API; answer visibility is `after_submission|after_closing|after_publication|never` and defaults to `after_submission`. The database column default for result visibility differs (`after_publication`), so clients must send both visibility fields explicitly until this contract is reconciled.
+
+Configuration and question links are draft-only. The existing BE-11 `exam_type` (`unit_test|monthly_test|mock_test|midterm|final|other`) is an exam classification; it is not a delivery mode or purpose. An exam remains offline unless configured with the online endpoint. Online publish requires an online draft, an availability window, at least one linked question, and at least one linked question for every paper. The online publish transaction snapshots question content, options, correct option IDs, explanation, marks and order, then transitions the exam to scheduled. The existing batch/paper eligibility rules still apply.
+
+### Question bank request and schema
+
+`POST /academic-questions` accepts the following strict shape:
+
+```json
+{
+  "subject_id": "<uuid>",
+  "question_type": "single_choice",
+  "content": {"text": "Which value is prime?"},
+  "options": [
+    {"id": "<uuid>", "content": {"text": "4"}},
+    {"id": "<uuid>", "content": {"text": "5"}}
+  ],
+  "correct_option_ids": ["<uuid>"],
+  "explanation": {"text": "5 has only two factors."},
+  "default_marks": 1,
+  "default_negative_marks": 0
+}
+```
+
+`question_type` supports `single_choice` and `multiple_choice`. Options must number 2–10; option IDs and correct-option IDs must be unique; correct IDs must refer to supplied options; single-choice questions require exactly one correct ID. `content` and each option `content` are arbitrary JSON objects. `explanation` is an optional JSON object or null. Positive `default_marks` defaults to 1; nonnegative `default_negative_marks` defaults to 0. The response is `{data:{question}}` and includes identity, institute/subject IDs, type, content/options/explanation, defaults, status/version and timestamps. List returns `{data:{questions:[...]}}`; only active records are returned. No question edit, archive, delete, chapter/topic/difficulty filter, or question-version management route is exposed.
+
+To attach questions, send `PUT .../:examId/papers/:paperId/questions` with `{ "questions": [{"question_id":"<uuid>","question_order":0,"marks":1,"negative_marks":0}] }`. `questions` is required, has 1–300 strict entries, order is an integer >=0, marks >0, and negative marks >=0 (default 0). This replaces the full paper selection. Database uniqueness prevents duplicate order positions within a paper. The response reports exam ID, paper ID and question count.
+
+Question text and options are JSON content. The API does not define a mathematical equation format, image object schema, upload endpoint, storage provider, or signed media access contract. Do not assume image URLs or binary upload support. Draft links reference the current bank question; published snapshot content is immutable and later bank edits (no edit route is currently exposed) do not alter it.
+
+### Database relationships
+
+`academic_exams` is the exam aggregate. `academic_exam_subjects` stores its papers and subject relationship; participating batches are a many-to-many exam relation. Scheduling persists eligible enrollment/student/batch-assignment identity per paper in `academic_student_exam_results`, which is the frozen roster consumed by staff eligibility, official results and student discovery. Online bank records are institute/subject scoped in `academic_questions`; draft paper selection is stored in `academic_exam_question_links`; online publication copies question/option/correct-answer/explanation/marking data into immutable `academic_exam_question_snapshots`. Attempt and answer tables exist in the schema, but the student runtime routes/RPCs to write or serve them are not exposed in the inspected branch.
+
+### Supported scope and unavailable operations
+
+| Requested operation | Current contract |
+|---|---|
+| Offline exam creation/scheduling/results | Supported by BE-11/12 endpoints above and [exam-results.md](exam-results.md) |
+| Online competitive/practice configuration | Supported by configuration endpoint; competitive attempts are hard-coded to one, practice can use `max_attempts: 0` for unlimited |
+| Question creation/listing and paper selection | Supported as above; listing is subject-filtered only and capped at 100 |
+| Exam duplication, question editing/archive, direct authored exam questions | No route is implemented |
+| Rescheduling or reopening scheduled/published exams | No route; lifecycle edits are draft-only; cancellation is supported by BE-11 |
+| Competitive student discovery/question delivery, attempt start/resume, answer save/clear/review markers, submit, expiry, or official result/history | No route is implemented in the inspected backend source. Practice discovery/history and completed-attempt review GETs exist; they cannot create or update attempts |
+| Scheduled expiry worker or attempt invalidation/reattempt | No route/worker is implemented |
+
+The question analytics endpoint returns `{data:{attempt_basis,unique_participants,participating_students,completed_attempts,questions}}`; question entries include snapshot question identity/order/type/content, attempt count, correct/incorrect/unanswered counts, nullable accuracy percentage and option selection counts. It is not a live attempt monitor and is not a substitute for a participation endpoint.
+
+## Backend source snapshot and integration note
+
+The newer contracts above were inspected in local backend branch `feat/be16-examination-attempt-engine` at `08217c2` (BE-20). The local backend `dev`/`origin/dev` ref remains at `baa633d` (BE-14), and GitHub was unreachable from this environment; this document therefore records the available BE-16–BE-20 branch contracts and does not certify that the remote `dev` branch contains them. `docs/features/be-20-final-examination-integration-verification.md` on that branch reports online attempt lifecycle and end-to-end/load verification as incomplete.

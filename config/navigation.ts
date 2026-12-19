@@ -6,6 +6,7 @@ import {
   CalendarOffIcon,
   BookOpenCheckIcon,
   ClipboardCheckIcon,
+  ClipboardListIcon,
   CreditCardIcon,
   ClipboardPenLineIcon,
   DoorOpenIcon,
@@ -158,6 +159,22 @@ export const navGroups: NavGroup[] = [
         icon: ClipboardCheckIcon,
         access: {
           anyPermissions: ["academic.assignments.read", "academic.assignments.manage"],
+        },
+      },
+      {
+        title: "Examinations",
+        href: "/exams",
+        icon: ClipboardListIcon,
+        access: {
+          anyPermissions: ["academic.exams.read", "academic.exams.manage"],
+        },
+      },
+      {
+        title: "Question Bank",
+        href: "/questions",
+        icon: LibraryIcon,
+        access: {
+          anyPermissions: ["academic.exams.manage"],
         },
       },
       {

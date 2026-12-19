@@ -6,6 +6,36 @@ This records meaningful completed work, not every code change.
 
 Never edit old entries.
 
+## examination-api-contract-sync — 2026-12-19
+
+**Updated**
+
+- Expanded `docs/api/examinations.md` for online exam configuration, question bank and immutable publish snapshots, including actual defaults, validation, permissions, and unsupported operations.
+- Clarified in `exam-results.md`, `academic-reporting.md`, and `students.md` that official results, online attempt evaluation, student-token access, and CRM profile access are separate contracts.
+- Added focused API references for practice/notifications, rankings/rewards, and achievements/public showcase; indexed them in `docs/api/README.md`.
+
+**Source limitation**
+
+- The latest locally available BE-16–BE-20 contracts were read from backend branch `feat/be16-examination-attempt-engine` at `08217c2`. Local backend `dev` remains at BE-14 (`baa633d`), and GitHub access failed, so remote `dev` integration could not be verified. Docs explicitly distinguish implemented routes from missing attempt lifecycle and result integration.
+
+## examinations — 2026-12-19
+
+**Feature**
+
+- `docs/features/examinations.md`
+
+**Built**
+
+- Added the `/exams` workspace and `Academics → Examinations` navigation item integrating all 11 BE-11 institute-scoped API routes (`academic-exams`, `batches`, `papers`, `schedule`, `start`, `complete`, `cancel`, `eligibility`).
+- Implemented server-side list filtering (`search`, `status`, `exam_type`, `course_id`, `batch_id`, overlapping `start_from`/`start_through`) and pagination.
+- Implemented draft create/edit metadata sheet with date-range warning when existing papers fall outside an edited period, participating batch editor with eligibility hints, ordered paper scheduler using institute timezone conversion helpers and course-subject intersection, live eligibility preview vs. frozen roster snapshot table, and lifecycle confirmation dialogs with pre-schedule checklist.
+- Added strict Zod schemas, BE-11 error mapping, `academic.exams.*` + `academic.enabled` capability gating, and tenant-scoped React Query keys/mutations.
+
+**Verification**
+
+- `node --test features/exams/exams.test.ts` (7/7), academic regression tests (17/17), scoped ESLint (0 errors, 0 warnings), `npx tsc --noEmit`, and `npm run build` passed.
+- Live authenticated backend/browser E2E was not run because local backend (`localhost:4000`) and CRM (`localhost:3000`) servers were not running.
+
 ## assignment-evaluation — 2026-12-19
 
 **Feature**

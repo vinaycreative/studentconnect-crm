@@ -1,6 +1,6 @@
 # Academic Performance & Reporting API
 
-Source: StudentConnect backend `dev`, BE-13 reporting implementation in `src/modules/academic/reporting/` and migration `20261216200032_be13_academic_reporting_rpcs.sql`. The reports are read-only aggregates over attendance, assignments, examinations, enrollment and batch data. They do not expose financial metrics.
+Source: StudentConnect backend BE-13 reporting implementation in `src/modules/academic/reporting/` and migration `20261216200032_be13_academic_reporting_rpcs.sql`. The reports are read-only aggregates over attendance, assignments, official examinations, enrollment and batch data. They do not expose financial metrics. Local backend `dev` remains at BE-14 (`baa633d`); local BE-16–BE-20 branch reports no online competitive result integration. See the source-snapshot note in [examinations.md](examinations.md).
 
 ## Scope, authentication and authorization
 
@@ -104,6 +104,10 @@ Returns `{data:{subject:{id,code,name,status},by_course:[...]}}`. Results are gr
 Errors use the common `{error:{code,message}}` envelope described in [README.md](README.md). Relevant reporting codes include `VALIDATION_ERROR`, `INVALID_DATE_RANGE`, `PAGINATION_INVALID`, `INSTITUTE_ACCESS_DENIED`, `PERMISSION_DENIED`, `BRANCH_ACCESS_DENIED`, `PROFESSOR_BATCH_SCOPE_DENIED`, `STUDENT_NOT_FOUND`, `BATCH_NOT_FOUND`, `COURSE_NOT_FOUND`, and `SUBJECT_NOT_FOUND`. Invalid inputs map to 400, missing resources to 404, and authorization/scope failures to 403.
 
 These reports are live database aggregations; no historical snapshot or trend-series endpoint exists. Dates select records according to each metric's documented event date (attendance date, assignment publication local date, lecture start local date, or examination date overlap). Current assignment pending/overdue values depend on current server time. Some metrics are not directly comparable: overview counts assignment lifecycle totals, while student/batch assignment metrics use effective target pairs; student exam history weights all counted papers across published exams. No report exposes finance metrics, assignment submission content, or unpublished exam marks.
+
+### Online and practice examination boundary (BE-16–BE-20)
+
+BE-13 examination metrics read completed exams with published official result rows (`academic_student_exam_results`). Online competitive attempt evaluation is not linked to these rows in the inspected BE-16–BE-20 source, so it does not currently appear in reporting. Practice attempts are separate learning data and are excluded from official exam reporting. The practice progress and per-exam question analytics endpoints are documented in [academic-practice-notifications.md](academic-practice-notifications.md); they are not substitutes for these official academic reports.
 
 ## Examples
 

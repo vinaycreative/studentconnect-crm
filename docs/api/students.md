@@ -1,5 +1,7 @@
 # Students API --- Profiles, Guardians & Documents
 
+Student profile, guardian and document endpoints in this file are privileged CRM operations. They do not authenticate as the student and do not grant access to online exams, practice attempts or self-service achievement consent. Those student-token contracts are listed separately in [academic-practice-notifications.md](academic-practice-notifications.md), [academic-rankings-rewards.md](academic-rankings-rewards.md), and [academic-achievements.md](academic-achievements.md). The inspected BE-16–BE-20 source resolves a student token to an active profile through the profile's `auth_id`, but student account/JWT issuance is not implemented there.
+
 ## Overview
 
 Base URL: `http://localhost:4000/v1`. Resource:
