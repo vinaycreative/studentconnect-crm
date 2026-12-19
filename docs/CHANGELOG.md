@@ -1,3 +1,25 @@
+## Academic Performance & Reports UI — 2026-12-19
+
+**Feature**
+
+- `docs/features/academic-performance-reporting-ui.md`
+
+**Built**
+
+- Added the `/performance` workspace with Overview, Subject Analysis, Student Performance, and Reports views, using the BE-13 academic reporting endpoints.
+- Added Academic Performance to the existing Academics sidebar group. Reorganized sidebar links by parent area, separating academic setup from teaching and learning tasks. Added compact selectable course and batch cards for short option lists, date filters, report generation, and CSV export from fetched data.
+- Added report views for performance summaries, selected batch comparisons, subject aggregates, and student aggregates.
+
+**Verification**
+
+- Authenticated local CRM verified `/performance`, the Academics sidebar link, active institute totals, course and batch options, date filters, navigation tabs, and report choices with local backend data. No records were changed.
+- Feature ESLint, TypeScript, `next build --webpack`, and `git diff --check` pass.
+
+**Known limitations**
+
+- BE-13 has no term filter, score-band distribution, historical trend series, top/lowest score metrics, or server-side export endpoint. Date filters are used instead of terms, and CSV files are generated from fetched responses.
+- BE-13 aggregates only completed exams with officially published results and does not include online competitive attempt or practice-test scores.
+
 # Changelog
 
 Newest entry at the top.

@@ -9,8 +9,8 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; centralized backend API/auth/tenancy contracts `[PENDING CLARIFICATION]` before API-backed features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** FE-16 Examination Rankings & Rewards
-- **Current Phase:** Implemented on `feature/fe16-examination-rankings-rewards`; draft ranking setup, finalized offline leaderboards, and supported reward lifecycle actions are wired to BE-18. Authenticated browser verified the online limitation; finalized offline ranking data is unavailable locally.
+- **Current Task:** Academic Performance & Reports UI (BE-13)
+- **Current Phase:** Implemented locally on `feature/academic-performance-reference`; Academic Performance workspace is wired to BE-13 and linked from the Academics sidebar. Authenticated browser verified the page and local overview data. ESLint, TypeScript, and production build pass.
 - **Human Approval Required:** NO — user supplied the FE-10 implementation requirements.
 - **Blocked:** Live authenticated verification for FE-21 (eligible creation, restricted creation, exhausted quotas, duplicate slug, and post-creation switch) pending local test account credentials
 
@@ -64,13 +64,14 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 | Fee Agreements & Installments (FE-05) | Implemented locally | `feature/fee-agreements-installments` | `features/fee-agreements-installments.md` | Replaced mock Fees page with all three BE-05 read APIs, server-side filters/pagination, agreement detail sheet, backend-authoritative installment and financial fields, and enrollment fee integration; live authenticated verification pending |
 | Fee Collections & Receipts (FE-06) | Implemented locally | `feature/fee-collections-receipts` | `features/fee-collections-receipts.md` | Added BE-06 collection API clients, payment/report queries, idempotent collection form, payment history and backend receipt detail presentation; live authenticated mutation verification pending |
 | Fee Adjustments & Refunds (FE-07) | Implemented locally | `feature/fee-adjustments-refunds` | `features/fee-adjustments-refunds.md` | Added all seven BE-07 API clients, append-only adjustment/refund history, confirmed-payment refund/void actions, explicit confirmation and idempotent mutation handling; live mutation verification pending |
+| Academic Performance & Reports UI (BE-13) | Implemented locally | `feature/academic-performance-reference` | `features/academic-performance-reporting-ui.md` | Added `/performance` with overview, subject analysis, student performance, batch comparison, and report views backed by academic reporting APIs; linked from Academics sidebar; browser verified against local data |
 | Finance Operations (FE-16) | Implemented locally | `codex/fe-16-finance-operations` | `features/finance-operations.md` | Added receptionist-first collection desk and dedicated student fee accounts with balance, installment, batch and paginated payment history views |
 | Expense Management (FE-08) | Implemented locally | `feature/expense-management` | `features/expense-management.md` | Added all five BE-08 API clients, expense list/report/detail, approved categories/payment methods, idempotent creation and confirmed void correction workflow; live mutation verification pending |
 | CRM UI Shell & Mock Pages | Preliminary Prototype | `feature/crm-dashboard-ui` | None (`features/*`) | Outside setup stages; worked on individually during feature development |
 
 ## Current Focus
 
-FE-16 Examination Rankings & Rewards is implemented on `feature/fe16-examination-rankings-rewards`. The UI uses BE-18 ranking snapshots and reward contracts. Online attempts are not connected to official results; award actions are blocked by missing award IDs in the leaderboard response. Local data lacks finalized offline rankings for full live verification. FE-15 results, FE-14 analytics, FE-13 question bank/builder, and FE-12 examination workspace are implemented; see the changelog for their verification.
+Academic Performance & Reports UI is implemented locally on `feature/academic-performance-reference` using BE-13 academic reporting. FE-16 Rankings & Rewards remains part of examination details and is implemented on `feature/fe16-examination-rankings-rewards`. FE-15 results, FE-14 analytics, FE-13 question bank/builder, and FE-12 examination workspace are implemented; see the changelog for their verification.
 
 ## Next
 

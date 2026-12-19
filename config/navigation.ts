@@ -12,6 +12,7 @@ import {
   GraduationCapIcon,
   LayoutDashboardIcon,
   ClipboardListIcon,
+  ChartNoAxesColumnIncreasingIcon,
   LibraryIcon,
   MapPinIcon,
   MessageSquareTextIcon,
@@ -49,7 +50,7 @@ export const navGroups: NavGroup[] = [
     ],
   },
   {
-    label: "Student management",
+    label: "Students",
     items: [
       {
         title: "Enquiries",
@@ -57,6 +58,14 @@ export const navGroups: NavGroup[] = [
         icon: MessageSquareTextIcon,
         access: {
           anyPermissions: ["student.enquiries.read", "student.enquiries.manage"],
+        },
+      },
+      {
+        title: "Admissions",
+        href: "/admissions",
+        icon: ClipboardPenLineIcon,
+        access: {
+          anyPermissions: ["student.enrollments.read", "student.enrollments.manage"],
         },
       },
       {
@@ -73,14 +82,6 @@ export const navGroups: NavGroup[] = [
         icon: CreditCardIcon,
         access: {
           anyPermissions: ["student.profiles.read", "student.profiles.manage"],
-        },
-      },
-      {
-        title: "Admissions",
-        href: "/admissions",
-        icon: ClipboardPenLineIcon,
-        access: {
-          anyPermissions: ["student.enrollments.read", "student.enrollments.manage"],
         },
       },
     ],
@@ -127,46 +128,6 @@ export const navGroups: NavGroup[] = [
             "academic.courses.read",
             "academic.courses.manage",
           ],
-        },
-      },
-      {
-        title: "Timetables",
-        href: "/timetables",
-        icon: CalendarDaysIcon,
-        access: {
-          anyPermissions: ["academic.timetables.read", "academic.timetables.manage"],
-        },
-      },
-      {
-        title: "Holidays",
-        href: "/holidays",
-        icon: CalendarOffIcon,
-        access: {
-          anyPermissions: ["academic.timetables.read", "academic.timetables.manage"],
-        },
-      },
-      {
-        title: "Materials",
-        href: "/materials",
-        icon: BookOpenCheckIcon,
-        access: {
-          anyPermissions: ["academic.materials.read", "academic.materials.manage"],
-        },
-      },
-      {
-        title: "Assignments",
-        href: "/assignments",
-        icon: ClipboardCheckIcon,
-        access: {
-          anyPermissions: ["academic.assignments.read", "academic.assignments.manage"],
-        },
-      },
-      {
-        title: "Lectures",
-        href: "/lectures",
-        icon: CalendarDaysIcon,
-        access: {
-          anyPermissions: ["academic.lectures.read", "academic.lectures.manage"],
         },
       },
       {
@@ -218,6 +179,68 @@ export const navGroups: NavGroup[] = [
           ],
         },
       },
+      {
+        title: "Academic Performance",
+        href: "/performance",
+        icon: ChartNoAxesColumnIncreasingIcon,
+        access: {
+          anyPermissions: [
+            "academic.attendance.read",
+            "academic.attendance.manage",
+            "academic.assignments.read",
+            "academic.assignments.manage",
+            "academic.exams.read",
+            "academic.exams.manage",
+            "academic.courses.read",
+            "academic.batches.read",
+          ],
+        },
+      },
+    ],
+  },
+  {
+    label: "Teaching & Learning",
+    items: [
+      {
+        title: "Timetables",
+        href: "/timetables",
+        icon: CalendarDaysIcon,
+        access: {
+          anyPermissions: ["academic.timetables.read", "academic.timetables.manage"],
+        },
+      },
+      {
+        title: "Lectures",
+        href: "/lectures",
+        icon: CalendarDaysIcon,
+        access: {
+          anyPermissions: ["academic.lectures.read", "academic.lectures.manage"],
+        },
+      },
+      {
+        title: "Assignments",
+        href: "/assignments",
+        icon: ClipboardCheckIcon,
+        access: {
+          anyPermissions: ["academic.assignments.read", "academic.assignments.manage"],
+        },
+      },
+      {
+        title: "Materials",
+        href: "/materials",
+        icon: BookOpenCheckIcon,
+        access: {
+          anyPermissions: ["academic.materials.read", "academic.materials.manage"],
+        },
+      },
+      {
+        title: "Holidays",
+        href: "/holidays",
+        icon: CalendarOffIcon,
+        access: {
+          anyPermissions: ["academic.timetables.read", "academic.timetables.manage"],
+        },
+      },
     ],
   },
   {
@@ -253,8 +276,14 @@ export const navGroups: NavGroup[] = [
     ],
   },
   {
-    label: "Institute & team",
+    label: "Institute & Team",
     items: [
+      {
+        title: "Branches",
+        href: "/branches",
+        icon: MapPinIcon,
+        access: { anyPermissions: ["branches.read", "branches.manage"] },
+      },
       {
         title: "Professors",
         href: "/professors",
@@ -291,12 +320,6 @@ export const navGroups: NavGroup[] = [
         access: {
           anyPermissions: ["roles.manage", "members.manage"],
         },
-      },
-      {
-        title: "Branches",
-        href: "/branches",
-        icon: MapPinIcon,
-        access: { anyPermissions: ["branches.read", "branches.manage"] },
       },
     ],
   },
