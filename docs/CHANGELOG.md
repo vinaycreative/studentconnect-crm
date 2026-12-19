@@ -6,6 +6,29 @@ This records meaningful completed work, not every code change.
 
 Never edit old entries.
 
+## FE-15 Examination Results & Grading — 2026-12-19
+
+**Feature**
+
+- `docs/features/examination-results-grading.md`
+
+**Built**
+
+- Added BE-12 results, summary, event history, marks entry, review, publication, and correction clients with runtime response validation.
+- Added an offline Results workspace with subject selection, server-side batch filter and pagination, marks staging/bulk save, absent/pending distinction, validation, unsaved warning, result details/history, review readiness, publication confirmation, and authorized corrections.
+- Added official published result history to student profiles, scoped to exam read permissions and the backend-provided historical enrollment.
+- Explicitly surfaced that online competitive attempt evaluations are not connected to official result APIs. Practice results stay separate.
+
+**Verification**
+
+- 15 examination contract tests pass (3 added for result payloads/response fields); TypeScript, changed-file ESLint, `git diff --check`, and `next build --webpack` pass.
+- Authenticated local browser verified the offline Results tab and roster-not-created state, and the online competitive result boundary. Screenshots were captured. Local data has no completed offline roster, so marks/review/publication/correction mutations and non-empty student history were not exercised; no exam/result data was changed.
+- Full-project lint reports the existing unrelated `react-hooks/set-state-in-effect` error in `features/fees/components/collect-payment-dialog.tsx:40`.
+
+**Known limitations**
+
+- Backend does not expose official CRM results for online attempts, average-score summary, grades, or search filters on results. Student search is limited to the currently loaded server page.
+
 ## FE-14 Supported Examination Analytics — 2026-12-19
 
 **Feature**

@@ -4,6 +4,7 @@ import { HttpError, http } from "@/lib/http"
 import { questionAnalyticsResponseSchema, type QuestionAnalytics } from "./analytics"
 import { examBatchesPayloadSchema, examConfigurationPayloadSchema, examCreatePayloadSchema, examListParamsSchema, examPapersPayloadSchema, examSchema, examUpdatePayloadSchema, type ExamConfigurationInput, type ExamCreateInput, type ExamListParams, type ExamPaperInput } from "./schema"
 import { examQuestionsPayloadSchema, questionCreatePayloadSchema, type AcademicQuestion, type ExamQuestionInput, type QuestionCreateInput } from "./questions"
+import { examResultsResponseSchema, examResultsSummaryResponseSchema, examResultEventsResponseSchema, marksEntriesPayloadSchema, resultCorrectionPayloadSchema, studentExamResultsResponseSchema, type ExamResultFilters, type MarkEntry } from "./results-schema"
 
 const uuid = z.string().uuid()
 const examListSchema = z.object({ data: z.object({ exams: z.array(examSchema) }), pagination: z.object({ total: z.number(), limit: z.number(), offset: z.number() }) })
@@ -22,6 +23,36 @@ export async function getExam(instituteId: string, examId: string, signal?: Abor
 export async function getQuestionAnalytics(instituteId: string, examId: string, attempts: "all" | "first" | "latest", signal?: AbortSignal): Promise<QuestionAnalytics> {
   const { data } = await http.get(item(instituteId, examId, "/question-analytics"), { params: { attempts }, signal, instituteId })
   return questionAnalyticsResponseSchema.parse(data).data
+}
+export async function getExamResults(instituteId: string, examId: string, filters: ExamResultFilters, signal?: AbortSignal) {
+  const { data } = await http.get(item(instituteId, examId, "/results"), { params: filters, signal, instituteId })
+  return examResultsResponseSchema.parse(data)
+}
+export async function getExamResultsSummary(instituteId: string, examId: string, signal?: AbortSignal) {
+  const { data } = await http.get(item(instituteId, examId, "/results/summary"), { signal, instituteId })
+  return examResultsSummaryResponseSchema.parse(data).data.summary
+}
+export async function getExamResultEvents(instituteId: string, examId: string, resultId: string, signal?: AbortSignal) {
+  const { data } = await http.get(item(instituteId, examId, "/results/events"), { params: { result_id: resultId, limit: 100, offset: 0 }, signal, instituteId })
+  return examResultEventsResponseSchema.parse(data).data.events
+}
+export async function saveExamResultMarks(instituteId: string, examId: string, entries: MarkEntry[]) {
+  const payload = marksEntriesPayloadSchema.parse({ entries })
+  const { data } = await http.put(item(instituteId, examId, "/results/marks"), payload, { instituteId }); return data
+}
+export async function reviewExamResults(instituteId: string, examId: string) {
+  const { data } = await http.post(item(instituteId, examId, "/results/review"), {}, { instituteId }); return data
+}
+export async function publishExamResults(instituteId: string, examId: string, reason?: string) {
+  const { data } = await http.post(item(instituteId, examId, "/results/publish"), reason ? { reason } : {}, { instituteId }); return data
+}
+export async function correctExamResult(instituteId: string, examId: string, resultId: string, input: { attendance_status: "present" | "absent" | "excused"; marks_obtained?: number | null; remarks?: string | null; reason: string }) {
+  const payload = resultCorrectionPayloadSchema.parse(input)
+  const { data } = await http.post(item(instituteId, examId, `/results/${uuid.parse(resultId)}/correct`), payload, { instituteId }); return data
+}
+export async function getStudentPublishedExamResults(instituteId: string, studentId: string, signal?: AbortSignal) {
+  const { data } = await http.get(`${root(instituteId).replace(/academic-exams$/, `students/${uuid.parse(studentId)}/exam-results`)}`, { params: { limit: 100, offset: 0 }, signal, instituteId })
+  return studentExamResultsResponseSchema.parse(data)
 }
 export async function createExam(instituteId: string, input: ExamCreateInput) {
   const payload = examCreatePayloadSchema.parse(input)
