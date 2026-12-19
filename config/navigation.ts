@@ -1,5 +1,6 @@
 import {
   BookOpenIcon,
+  AwardIcon,
   BriefcaseIcon,
   CalendarDaysIcon,
   CalendarRangeIcon,
@@ -259,6 +260,12 @@ export const navGroups: NavGroup[] = [
         href: "/examinations/questions",
         icon: LibraryIcon,
         access: { anyPermissions: ["academic.exams.manage"] },
+      },
+      {
+        title: "Student achievements",
+        href: "/achievements",
+        icon: AwardIcon,
+        access: { anyPermissions: ["academic.achievements.read"] },
       },
     ],
   },

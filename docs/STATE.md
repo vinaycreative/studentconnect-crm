@@ -9,9 +9,9 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; centralized backend API/auth/tenancy contracts `[PENDING CLARIFICATION]` before API-backed features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** Academic Performance & Reports UI (BE-13)
-- **Current Phase:** Implemented locally on `feature/academic-performance-reference`; Academic Performance workspace is wired to BE-13 and linked from the Academics sidebar. Authenticated browser verified the page and local overview data. ESLint, TypeScript, and production build pass.
-- **Human Approval Required:** NO — user supplied the FE-10 implementation requirements.
+- **Current Task:** FE-17 Student Achievements & Topper Showcase
+- **Current Phase:** FE-17 implemented on `feature/fe17-student-achievements-showcase`; focused tests, typecheck, changed-file lint, and webpack production build pass. Local CRM confirmed the workspace, four views, navigation, and student profile history. No achievement records exist locally, so record details and mutations remain unverified.
+- **Human Approval Required:** NO — user approved the FE-17 implementation plan.
 - **Blocked:** Live authenticated verification for FE-21 (eligible creation, restricted creation, exhausted quotas, duplicate slug, and post-creation switch) pending local test account credentials
 
 ## Foundation
@@ -65,13 +65,14 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 | Fee Collections & Receipts (FE-06) | Implemented locally | `feature/fee-collections-receipts` | `features/fee-collections-receipts.md` | Added BE-06 collection API clients, payment/report queries, idempotent collection form, payment history and backend receipt detail presentation; live authenticated mutation verification pending |
 | Fee Adjustments & Refunds (FE-07) | Implemented locally | `feature/fee-adjustments-refunds` | `features/fee-adjustments-refunds.md` | Added all seven BE-07 API clients, append-only adjustment/refund history, confirmed-payment refund/void actions, explicit confirmation and idempotent mutation handling; live mutation verification pending |
 | Academic Performance & Reports UI (BE-13) | Implemented locally | `feature/academic-performance-reference` | `features/academic-performance-reporting-ui.md` | Added `/performance` with overview, subject analysis, student performance, batch comparison, and report views backed by academic reporting APIs; linked from Academics sidebar; browser verified against local data |
+| Student Achievements & Topper Showcase (FE-17) | Implemented (Local UI Verified; Data Mutations Blocked by Empty Fixtures) | `feature/fe17-student-achievements-showcase` | `features/student-achievements-showcase.md` | Added `/achievements`, four data-backed views, filters, pagination, detail/consent/approval/publication controls, profile history, and finalized offline-ranking generation action; 4 contract tests, typecheck, targeted lint, and webpack build pass; local CRM has no achievement records |
 | Finance Operations (FE-16) | Implemented locally | `codex/fe-16-finance-operations` | `features/finance-operations.md` | Added receptionist-first collection desk and dedicated student fee accounts with balance, installment, batch and paginated payment history views |
 | Expense Management (FE-08) | Implemented locally | `feature/expense-management` | `features/expense-management.md` | Added all five BE-08 API clients, expense list/report/detail, approved categories/payment methods, idempotent creation and confirmed void correction workflow; live mutation verification pending |
 | CRM UI Shell & Mock Pages | Preliminary Prototype | `feature/crm-dashboard-ui` | None (`features/*`) | Outside setup stages; worked on individually during feature development |
 
 ## Current Focus
 
-Academic Performance & Reports UI is implemented locally on `feature/academic-performance-reference` using BE-13 academic reporting. FE-16 Rankings & Rewards remains part of examination details and is implemented on `feature/fe16-examination-rankings-rewards`. FE-15 results, FE-14 analytics, FE-13 question bank/builder, and FE-12 examination workspace are implemented; see the changelog for their verification.
+FE-17 Student Achievements & Topper Showcase is implemented on `feature/fe17-student-achievements-showcase`; local UI verification passed, but there are no achievement fixtures to verify record actions. Academic Performance & Reports is implemented on `dev` using BE-13. FE-16 Rankings & Rewards remains in examination details.
 
 ## Next
 
