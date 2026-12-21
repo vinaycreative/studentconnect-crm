@@ -91,6 +91,7 @@ Backend availability and documentation coverage are separate. An available modul
 | Timetables, lectures and academic holidays            | Available  | [timetables-lectures.md](timetables-lectures.md), [holidays.md](holidays.md) — BE-01/02 |
 | Reception, lecture and daily attendance               | Available  | [attendance.md](attendance.md) — BE-04/05/07/08; reception scans can record selected lecture and daily marks atomically |
 | Student ID cards                                       | Available  | [students.md](students.md) — BE-03; CRM staff only |
+| Student Portal account lifecycle                      | Available  | [students.md](students.md) — activation, status, membership access and recovery |
 | Academic materials and assignments                     | Available  | [academic-materials.md](academic-materials.md), [academic-assignments.md](academic-assignments.md) — BE-09/10; no binary transfer/student auth |
 | Examinations, online configuration and question bank | CRM APIs documented; online student runtime incomplete | [examinations.md](examinations.md) — offline lifecycle, online config, question create/list/link/publish; no online attempt write lifecycle |
 | Results and grading | Offline/official results documented; online attempt reconciliation unavailable | [exam-results.md](exam-results.md) — privileged CRM routes |

@@ -7,4 +7,5 @@ export const studentQueryKeys = {
   overview: (instituteId: string | null | undefined, id: string | null | undefined) => instituteQueryKeys.scoped(instituteId, "students", "overview", id ?? null),
   documents: (instituteId: string | null | undefined, id: string | null | undefined) => instituteQueryKeys.scoped(instituteId, "students", "documents", id ?? null),
   cards: (instituteId: string | null | undefined, id: string | null | undefined) => instituteQueryKeys.scoped(instituteId, "students", "id-cards", id ?? null),
+  portalAccess: (instituteId: string | null | undefined, id: string | null | undefined) => instituteQueryKeys.scoped(instituteId, "students", "portal-access", id ?? null),
 } as const
