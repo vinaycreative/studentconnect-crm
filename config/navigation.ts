@@ -11,6 +11,7 @@ import {
   ClipboardPenLineIcon,
   DoorOpenIcon,
   GraduationCapIcon,
+  GlobeIcon,
   LayoutDashboardIcon,
   ClipboardListIcon,
   ChartNoAxesColumnIncreasingIcon,
@@ -279,6 +280,17 @@ export const navGroups: NavGroup[] = [
         access: {
           anyPermissions: ["student.fees.read", "student.fees.manage"],
         },
+      },
+    ],
+  },
+  {
+    label: "Website",
+    items: [
+      {
+        title: "Website",
+        href: "/website",
+        icon: GlobeIcon,
+        access: { anyPermissions: ["website.read"] },
       },
     ],
   },

@@ -1,0 +1,262 @@
+import assert from "node:assert/strict"
+import { afterEach, describe, it } from "node:test"
+import type { AxiosAdapter, AxiosResponse } from "axios"
+
+import { findNavItem } from "@/config/navigation"
+import { HttpError, configureHttpAuth, configureHttpInstitute, http } from "@/lib/http"
+
+import {
+  getWebsiteDomainsSummary,
+  getWebsiteOverview,
+  getWebsiteSlugAvailability,
+  initializeWebsite,
+  updateWebsiteSlug,
+} from "./api"
+import {
+  getWebsiteAvailabilityReason,
+  getWebsiteErrorMessage,
+  getWebsiteSlugFeedback,
+} from "./errors"
+import { websiteQueryKeys } from "./keys"
+import {
+  websiteOverviewResponseSchema,
+  websiteSlugSchema,
+} from "./schema"
+
+const INSTITUTE_ID = "11111111-1111-4111-8111-111111111111"
+const WEBSITE_ID = "22222222-2222-4222-8222-222222222222"
+
+const website = {
+  id: WEBSITE_ID,
+  slug: "northside-academy",
+  status: "draft",
+  default_hostname: "northside-academy.studentconnect.com",
+  draft_revision: 1,
+  published_revision: null,
+  first_published_at: null,
+  published_at: null,
+  unpublished_at: null,
+  has_unpublished_changes: false,
+}
+
+const overview = {
+  configured: true,
+  website,
+  entitlement: { enabled: true, subscription_status: "active" },
+  effective_availability: { available: false, reason: "not_published" },
+  permitted_actions: {
+    initialize: false,
+    manage_identity: true,
+    preview: false,
+    publish: false,
+    unpublish: false,
+    revoke_content: false,
+  },
+}
+
+function response(config: Parameters<AxiosAdapter>[0], data: unknown): AxiosResponse {
+  return {
+    status: 200,
+    statusText: "OK",
+    headers: {},
+    config,
+    data,
+  } as AxiosResponse
+}
+
+describe("WEB-CRM-01 Website Workspace", () => {
+  const originalAdapter = http.defaults.adapter
+
+  afterEach(() => {
+    http.defaults.adapter = originalAdapter
+    configureHttpAuth(null)
+    configureHttpInstitute(null)
+  })
+
+  it("normalizes the supported slug format without duplicating reserved names", () => {
+    assert.equal(websiteSlugSchema.parse("  Northside-Academy  "), "northside-academy")
+    assert.equal(websiteSlugSchema.safeParse("ab").success, false)
+    assert.equal(websiteSlugSchema.safeParse("-northside").success, false)
+    assert.equal(websiteSlugSchema.safeParse("northside--academy").success, true)
+    assert.equal(websiteSlugSchema.safeParse("northside-").success, false)
+    // Reserved-name decisions remain with the backend availability contract.
+    assert.equal(websiteSlugSchema.parse("admin"), "admin")
+  })
+
+  it("shows slug feedback only for the latest debounced value", () => {
+    assert.deepEqual(
+      getWebsiteSlugFeedback({
+        input: "new-academy",
+        debouncedSlug: "old-academy",
+        isChecking: false,
+        isError: false,
+        result: { valid: true, available: true },
+      }),
+      { state: "waiting", message: "Waiting to check this address…" }
+    )
+    assert.equal(
+      getWebsiteSlugFeedback({
+        input: "admin",
+        debouncedSlug: "admin",
+        isChecking: false,
+        isError: false,
+        result: { valid: false, available: false },
+      }).state,
+      "reserved"
+    )
+    assert.equal(
+      getWebsiteSlugFeedback({
+        input: "northside-academy",
+        debouncedSlug: "northside-academy",
+        isChecking: false,
+        isError: false,
+        result: { valid: true, available: false },
+      }).state,
+      "taken"
+    )
+  })
+
+  it("keeps website cache entries institute-scoped and wires the guarded route", () => {
+    assert.notDeepEqual(
+      websiteQueryKeys.overview(INSTITUTE_ID),
+      websiteQueryKeys.overview("33333333-3333-4333-8333-333333333333")
+    )
+    const navItem = findNavItem("/website")
+    assert.equal(navItem?.title, "Website")
+    assert.deepEqual(navItem?.access?.anyPermissions, ["website.read"])
+  })
+
+  it("parses an unconfigured overview as a successful empty state", () => {
+    const result = websiteOverviewResponseSchema.parse({
+      data: {
+        configured: false,
+        website: null,
+        entitlement: { enabled: true, subscription_status: "active" },
+        effective_availability: { available: false, reason: "not_published" },
+        permitted_actions: {
+          initialize: true,
+          manage_identity: false,
+          preview: false,
+          publish: false,
+          unpublish: false,
+          revoke_content: false,
+        },
+      },
+    })
+    assert.equal(result.data.configured, false)
+    assert.equal(result.data.website, null)
+    assert.equal(result.data.permitted_actions.initialize, true)
+  })
+
+  it("uses exact website API paths, institute context, query and request bodies", async () => {
+    const requests: Array<{
+      method: string
+      url: string
+      params: unknown
+      body: unknown
+      instituteId: unknown
+    }> = []
+    configureHttpAuth({
+      getAccessToken: () => "scoped-test-token",
+      refreshAccessToken: async () => "scoped-test-token",
+    })
+    configureHttpInstitute({
+      getActiveInstituteId: () => INSTITUTE_ID,
+      isTransitioning: () => false,
+      getInstituteEpoch: () => 1,
+      getRequestSignal: () => undefined,
+    })
+
+    const adapter: AxiosAdapter = async (config) => {
+      requests.push({
+        method: (config.method ?? "get").toUpperCase(),
+        url: config.url ?? "",
+        params: config.params,
+        body: typeof config.data === "string" ? JSON.parse(config.data) : config.data,
+        instituteId: config.headers?.get?.("X-Institute-Id"),
+      })
+      if (config.url?.endsWith("/website/slug-availability")) {
+        return response(config, { data: { valid: true, available: true } })
+      }
+      if (config.url?.endsWith("/website/domains")) {
+        return response(config, {
+          data: {
+            default_hostname: website.default_hostname,
+            configured_primary_hostname: null,
+            effective_primary_hostname: website.default_hostname,
+            domains: [],
+            entitlement: { custom_domain_enabled: false },
+            website_available: false,
+          },
+        })
+      }
+      if (config.method === "post" || config.method === "patch") {
+        return response(config, { data: { configured: true, website } })
+      }
+      return response(config, { data: overview })
+    }
+    http.defaults.adapter = adapter
+
+    assert.equal((await getWebsiteOverview(INSTITUTE_ID)).website?.slug, website.slug)
+    assert.equal((await getWebsiteDomainsSummary(INSTITUTE_ID)).effective_primary_hostname, website.default_hostname)
+    assert.deepEqual(await getWebsiteSlugAvailability(INSTITUTE_ID, "Northside-Academy"), {
+      valid: true,
+      available: true,
+    })
+    await initializeWebsite(INSTITUTE_ID, { slug: "northside-academy" })
+    await updateWebsiteSlug(INSTITUTE_ID, "northside-academy-2")
+
+    assert.deepEqual(
+      requests.map(({ method, url }) => [method, url]),
+      [
+        ["GET", `/institutes/${INSTITUTE_ID}/website`],
+        ["GET", `/institutes/${INSTITUTE_ID}/website/domains`],
+        ["GET", `/institutes/${INSTITUTE_ID}/website/slug-availability`],
+        ["POST", `/institutes/${INSTITUTE_ID}/website/initialize`],
+        ["PATCH", `/institutes/${INSTITUTE_ID}/website/slug`],
+      ]
+    )
+    assert.deepEqual(requests[2].params, { slug: "northside-academy" })
+    assert.deepEqual(requests[3].body, { slug: "northside-academy" })
+    assert.deepEqual(requests[4].body, { slug: "northside-academy-2" })
+    assert.ok(requests.every((request) => request.instituteId === INSTITUTE_ID))
+  })
+
+  it("does not turn API errors into an unconfigured result", async () => {
+    configureHttpAuth({
+      getAccessToken: () => "scoped-test-token",
+      refreshAccessToken: async () => "scoped-test-token",
+    })
+    configureHttpInstitute({
+      getActiveInstituteId: () => INSTITUTE_ID,
+      isTransitioning: () => false,
+      getInstituteEpoch: () => 1,
+      getRequestSignal: () => undefined,
+    })
+    http.defaults.adapter = async (config) => {
+      throw {
+        isAxiosError: true,
+        config,
+        response: {
+          status: 403,
+          statusText: "Forbidden",
+          headers: {},
+          config,
+          data: { error: { code: "PERMISSION_DENIED", message: "No website read access" } },
+        },
+      }
+    }
+    await assert.rejects(getWebsiteOverview(INSTITUTE_ID), (error: unknown) => {
+      assert.ok(error instanceof HttpError)
+      assert.equal(error.status, 403)
+      assert.equal(error.code, "PERMISSION_DENIED")
+      return true
+    })
+  })
+
+  it("explains effective unavailability and maps slug race errors", () => {
+    assert.match(getWebsiteAvailabilityReason("subscription_unavailable") ?? "", /business operations/i)
+    assert.match(getWebsiteErrorMessage(new HttpError("taken", { code: "WEBSITE_SLUG_TAKEN" })), /just claimed/i)
+    assert.match(getWebsiteErrorMessage(new HttpError("locked", { code: "WEBSITE_SLUG_LOCKED" })), /locked after its first publication/i)
+  })
+})
