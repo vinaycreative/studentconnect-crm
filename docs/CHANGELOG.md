@@ -9,7 +9,7 @@
 **Verification**
 
 - Verified website route counts and implementation source against backend route files and synchronized the public endpoint, permission, entitlement, lifecycle, hostname, and Vercel behavior documentation.
-- Documentation-only diff; no application code or dependencies changed.
+- Documentation-only diff; no application code or dependencies changed. Pushed task branch `feature/web-crm-00-api-documentation-sync` and integrated it into CRM website aggregation branch `features/website`; `dev` remains unchanged.
 
 ## FE-19 Final CRM Academic Integration Verification — 2026-12-20
 

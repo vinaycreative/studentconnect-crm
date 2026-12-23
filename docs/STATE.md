@@ -24,7 +24,7 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 
 | Feature / Stage | Status | Branch | Doc | Note |
 | --- | --- | --- | --- | --- |
-| Website API Documentation Synchronization (WEB-CRM-00) | In Progress | `feature/web-crm-00-api-documentation-sync` | `docs/api/` | Synchronizing WEB-BE-01–12 from backend `feat/websites` at `963747d`; backend `dev` intentionally remains unchanged. |
+| Website API Documentation Synchronization (WEB-CRM-00) | Completed | `features/website` | `docs/api/` | Task branch `feature/web-crm-00-api-documentation-sync` is pushed and integrated into the website aggregation branch; backend source is `feat/websites` at `963747d`. |
 | Project Understanding (Stage 1) | Completed (Scope) | `feature/crm-dashboard-ui` | `PROJECT.md`, `ARCHITECTURE.md` | `PROJECT.md` populated; backend API/auth specs deferred until feature work |
 | Project / Code Setup (Stage 2) | Completed | `feature/crm-dashboard-ui` | `ARCHITECTURE.md`, `CHANGELOG.md` | Missing foundation libs + HTTP/Query/Toast plumbing configured and verified |
 | Design System (Stage 3) | Completed (UI/Build Verified) | `feature/crm-dashboard-ui` | `DESIGN.md`, `CHANGELOG.md` | `DESIGN.md` aligned (`sidebar-08`), `/` & `/design-system` built; Chrome DevTools unavailable for live click check |
