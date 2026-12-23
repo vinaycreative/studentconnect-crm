@@ -18,6 +18,10 @@ import {
   SaveIcon,
   SmartphoneIcon,
   TypeIcon,
+  FileTextIcon,
+  MenuIcon,
+  PanelTopIcon,
+  PanelBottomIcon,
 } from "lucide-react"
 import { useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
@@ -34,10 +38,7 @@ import { useAuthorization, useInstitute } from "@/features/institutes"
 import { HttpError } from "@/lib/http"
 
 import { getWebsiteErrorMessage } from "../errors"
-import {
-  websiteEditorConfigurationSchema,
-  websiteEditorFieldsSchema,
-} from "../editor-schema"
+import { websiteEditorConfigurationSchema, websiteEditorFieldsSchema, websiteHexColorSchema } from "../editor-schema"
 import { useSaveWebsiteConfiguration } from "../hooks/use-website-mutations"
 import {
   useWebsiteConfiguration,
@@ -47,10 +48,16 @@ import {
 import type {
   WebsiteConfigurationResponse,
   WebsiteEditorConfiguration,
-  WebsiteEditorFields,
+  WebsiteEditorPage,
 } from "../types"
+import {
+  WebsiteFooterPanel,
+  WebsiteHeaderPanel,
+  WebsiteNavigationPanel,
+  WebsitePagesSectionsPanel,
+} from "./website-editor-panels"
 
-type EditorPanel = "template" | "branding" | "appearance"
+type EditorPanel = "template" | "branding" | "appearance" | "pages" | "navigation" | "header" | "footer"
 type PreviewMode = "desktop" | "mobile"
 
 const FONT_LABELS = {
@@ -68,34 +75,35 @@ function editorStatusLabel(status: string | undefined): string {
   return `${status.charAt(0).toUpperCase()}${status.slice(1)}`
 }
 
-function fieldsFromConfiguration(
-  configuration: WebsiteEditorConfiguration
-): WebsiteEditorFields {
-  return {
-    displayName: configuration.branding.display_name,
-    primaryColor: configuration.appearance.primary_color,
-    secondaryColor: configuration.appearance.secondary_color,
-    font: configuration.appearance.font,
-  }
+const PAGE_LABELS: Record<WebsiteEditorPage["type"], string> = {
+  home: "Home", about: "About", courses: "Courses", course_details: "Course details",
+  faculty: "Faculty", achievements: "Achievements", contact: "Contact",
 }
 
-function mergeEditableFields(
-  configuration: WebsiteEditorConfiguration,
-  fields: WebsiteEditorFields
-): WebsiteEditorConfiguration {
-  return websiteEditorConfigurationSchema.parse({
-    ...configuration,
-    branding: {
-      ...configuration.branding,
-      display_name: fields.displayName,
-    },
-    appearance: {
-      ...configuration.appearance,
-      primary_color: fields.primaryColor,
-      secondary_color: fields.secondaryColor,
-      font: fields.font,
-    },
-  })
+function emptyWebsiteConfiguration(displayName: string): WebsiteEditorConfiguration {
+  return {
+    schema_version: 2,
+    template: "modern",
+    branding: { display_name: displayName, logo_asset_id: null, favicon_asset_id: null },
+    appearance: { primary_color: "#1f4b99", secondary_color: "#f0a23b", font: "modern-sans", option: "clean" },
+    header: { layout: "standard", show_branding: true, show_enquiry_cta: true, enquiry_cta_label: "Enquire now", show_public_contact: false, show_student_portal_link: false },
+    navigation: [{ page: "home", label: "Home", visible: true }],
+    pages: [
+      { type: "home", enabled: true, sections: [] },
+      { type: "about", enabled: true, sections: [] },
+      { type: "courses", enabled: true, sections: [] },
+      { type: "course_details", enabled: true, sections: [] },
+      { type: "faculty", enabled: true, sections: [] },
+      { type: "achievements", enabled: true, sections: [] },
+      { type: "contact", enabled: true, sections: [] },
+    ],
+    testimonials: [],
+    footer: { layout: "standard", institute_description: "", show_quick_links: true, show_contact: true, show_social_links: false, copyright_text: `© ${new Date().getFullYear()} ${displayName}`, privacy_link_enabled: true },
+    contact: { phone: null, email: null, address: null, city: null, state: null, postal_code: null, country_code: "US", whatsapp_number: null, whatsapp_message: "", social_links: [] },
+    lead_generation: { enabled: true, success_message: "Thank you for your enquiry. Our team will contact you shortly.", floating_whatsapp_enabled: true, mobile_call_enabled: true, email_enabled: true },
+    privacy: { policy_mode: "institute_managed", sections: [] },
+    seo: { indexing_enabled: true, default_title: null, default_description: null, social_image_asset_id: null, google_verification: null, pages: {} },
+  }
 }
 
 function EditorSkeleton() {
@@ -143,66 +151,19 @@ function useUnsavedNavigationGuard(dirty: boolean) {
   }, [dirty])
 }
 
-function WebsiteAppearancePreview({
-  displayName,
-  primaryColor,
-  secondaryColor,
-  font,
-  hasLogo,
-  mode,
-}: {
-  displayName: string
-  primaryColor: string
-  secondaryColor: string
-  font: WebsiteEditorFields["font"]
-  hasLogo: boolean
+function WebsiteAppearancePreview({ configuration, selectedPage, mode }: {
+  configuration: WebsiteEditorConfiguration
+  selectedPage: WebsiteEditorPage["type"]
   mode: PreviewMode
 }) {
-  const primary = websiteEditorFieldsSchema.shape.primaryColor.safeParse(primaryColor).success
-    ? primaryColor
-    : "#1f4b99"
-  const secondary = websiteEditorFieldsSchema.shape.secondaryColor.safeParse(secondaryColor).success
-    ? secondaryColor
-    : "#f0a23b"
-  const fontClass = font === "classic-serif" ? "font-serif" : font === "geometric-sans" ? "font-sans tracking-tight" : "font-sans"
+  const primary = websiteHexColorSchema.safeParse(configuration.appearance.primary_color).success ? configuration.appearance.primary_color : "#1f4b99"
+  const secondary = websiteHexColorSchema.safeParse(configuration.appearance.secondary_color).success ? configuration.appearance.secondary_color : "#f0a23b"
+  const fontClass = configuration.appearance.font === "classic-serif" ? "font-serif" : configuration.appearance.font === "geometric-sans" ? "font-sans tracking-tight" : "font-sans"
+  const displayName = configuration.branding.display_name
+  const page = configuration.pages.find((item) => item.type === selectedPage)
+  const visibleNavigation = configuration.navigation.filter((item) => item.visible && configuration.pages.some((candidate) => candidate.type === item.page && candidate.enabled))
 
-  return (
-    <div className="min-h-0 rounded-xl border bg-muted/30 p-3 sm:p-5">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-sm font-medium"><EyeIcon className="size-4 text-muted-foreground" />Appearance preview</div>
-        <Badge variant="outline">Draft only · not the published website</Badge>
-      </div>
-      <div className={`mx-auto min-h-[420px] overflow-hidden rounded-xl border bg-background shadow-sm transition-[max-width] ${mode === "mobile" ? "max-w-[340px]" : "max-w-5xl"}`}>
-        <div className="flex h-9 items-center gap-1.5 border-b bg-muted/60 px-3" aria-hidden="true">
-          <span className="size-2 rounded-full bg-muted-foreground/30" /><span className="size-2 rounded-full bg-muted-foreground/30" /><span className="size-2 rounded-full bg-muted-foreground/30" />
-          <span className="ml-2 min-w-0 truncate rounded bg-background px-2 py-0.5 text-[10px] text-muted-foreground">Appearance preview</span>
-        </div>
-        <div className={fontClass}>
-          <div className="flex min-h-14 items-center justify-between gap-3 border-b px-4 sm:px-7">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md text-xs font-bold text-white" style={{ backgroundColor: primary }}>
-                {hasLogo ? <ImageIcon className="size-4" aria-label="Saved logo reference" /> : (displayName.trim().slice(0, 1).toUpperCase() || "I")}
-              </span>
-              <span className="truncate text-sm font-semibold">{displayName || "Institute name"}</span>
-            </div>
-            <span className="shrink-0 rounded-full px-3 py-1 text-[10px] font-medium" style={{ backgroundColor: `${primary}15`, color: primary }}>Website preview</span>
-          </div>
-          <div className="px-4 py-8 sm:px-8 sm:py-12">
-            <div className="rounded-2xl p-5 sm:p-9" style={{ background: `linear-gradient(125deg, ${primary}18, ${secondary}25)` }}>
-              <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border bg-background/80 px-2.5 py-1 text-[10px] text-muted-foreground"><span className="size-1.5 rounded-full" style={{ backgroundColor: secondary }} />Branding preview</div>
-              <h2 className="max-w-2xl text-2xl font-semibold tracking-tight sm:text-4xl">{displayName || "Your institute name"}</h2>
-              <p className="mt-3 max-w-lg text-sm text-muted-foreground">Your website name, colors, and type style will appear across the public website.</p>
-              <div className="mt-6 flex flex-wrap gap-2"><span className="rounded-md px-3 py-2 text-xs font-medium text-white" style={{ backgroundColor: primary }}>Primary color</span><span className="rounded-md border px-3 py-2 text-xs font-medium" style={{ borderColor: secondary, color: primary, backgroundColor: `${secondary}18` }}>Secondary color</span></div>
-            </div>
-            <div className="mt-5 grid gap-3 sm:grid-cols-3" aria-hidden="true">
-              <div className="h-20 rounded-xl border bg-muted/30" /><div className="h-20 rounded-xl border bg-muted/30" /><div className="h-20 rounded-xl border bg-muted/30" />
-            </div>
-            <p className="mt-4 text-center text-xs text-muted-foreground">Illustrative layout only. Content and responsive rendering are not previewed here.</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
+  return <div className="min-h-0 rounded-xl border bg-muted/30 p-3 sm:p-5"><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2 text-sm font-medium"><EyeIcon className="size-4 text-muted-foreground" />Website preview</div><Badge variant="outline">Draft only · not the published website</Badge></div><div className={`mx-auto min-h-[420px] overflow-hidden rounded-xl border bg-background shadow-sm transition-[max-width] ${mode === "mobile" ? "max-w-[340px]" : "max-w-5xl"}`}><div className="flex h-9 items-center gap-1.5 border-b bg-muted/60 px-3" aria-hidden="true"><span className="size-2 rounded-full bg-muted-foreground/30" /><span className="size-2 rounded-full bg-muted-foreground/30" /><span className="size-2 rounded-full bg-muted-foreground/30" /><span className="ml-2 min-w-0 truncate rounded bg-background px-2 py-0.5 text-[10px] text-muted-foreground">Local configuration preview</span></div><div className={fontClass}><header className={`flex min-h-14 gap-3 border-b px-4 sm:px-7 ${configuration.header.layout === "centered" ? "flex-col items-center justify-center py-3" : "items-center justify-between"}`}>{configuration.header.show_branding ? <div className="flex min-w-0 items-center gap-2.5"><span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md text-xs font-bold text-white" style={{ backgroundColor: primary }}>{configuration.branding.logo_asset_id ? <ImageIcon className="size-4" aria-label="Saved logo reference" /> : displayName.trim().slice(0, 1).toUpperCase() || "I"}</span><span className="truncate text-sm font-semibold">{displayName || "Institute name"}</span></div> : null}<div className="flex flex-wrap items-center justify-end gap-2">{visibleNavigation.map((item) => <span key={item.page} className="text-[10px] text-muted-foreground">{item.label}</span>)}{configuration.header.show_public_contact ? <span className="text-[10px] text-muted-foreground">Contact</span> : null}{configuration.header.show_student_portal_link ? <span className="text-[10px] text-muted-foreground">Student Portal</span> : null}{configuration.header.show_enquiry_cta ? <span className="rounded-full px-3 py-1 text-[10px] font-medium" style={{ backgroundColor: `${primary}15`, color: primary }}>{configuration.header.enquiry_cta_label}</span> : null}</div></header><main className="space-y-3 px-4 py-5 sm:px-8 sm:py-8"><div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground"><span className="size-1.5 rounded-full" style={{ backgroundColor: secondary }} />{PAGE_LABELS[selectedPage]} page · draft preview</div>{!page?.enabled ? <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">This page is disabled in the current draft.</div> : page.sections.filter((section) => section.enabled).map((section) => <section key={section.type} className={`rounded-xl border p-4 ${section.layout === "centered" ? "text-center" : ""}`} style={section.type === "hero" ? { background: `linear-gradient(125deg, ${primary}18, ${secondary}25)` } : undefined}><div className="mb-2 flex items-center justify-between gap-2"><h2 className="font-semibold">{section.heading || section.type.replaceAll("_", " ")}</h2><span className="rounded bg-muted px-2 py-0.5 text-[10px] capitalize">{section.layout}</span></div>{section.description ? <p className="text-sm text-muted-foreground">{section.description}</p> : null}{section.type === "hero" || section.type === "admission_enquiry" ? <span className="mt-3 inline-flex rounded-md px-3 py-1.5 text-xs font-medium text-white" style={{ backgroundColor: primary }}>{section.cta_label}</span> : <div className="mt-3 flex flex-wrap gap-2" aria-hidden="true"><span className="h-7 w-16 rounded border bg-background/60" /><span className="h-7 w-16 rounded border bg-background/60" /><span className="h-7 w-16 rounded border bg-background/60" /></div>}</section>)}<footer className={`rounded-xl border p-4 ${configuration.footer.layout === "minimal" ? "text-center" : ""}`}><p className="text-xs font-medium">{configuration.footer.copyright_text}</p>{configuration.footer.institute_description ? <p className="mt-1 text-xs text-muted-foreground">{configuration.footer.institute_description}</p> : null}<div className="mt-2 flex flex-wrap gap-2 text-[10px] text-muted-foreground">{configuration.footer.show_quick_links ? <span>Quick links</span> : null}{configuration.footer.show_contact ? <span>Contact</span> : null}{configuration.footer.show_social_links && configuration.contact.social_links.length ? <span>Social</span> : null}{configuration.footer.privacy_link_enabled ? <span>Privacy</span> : null}</div></footer><p className="pt-1 text-center text-xs text-muted-foreground">Illustrative configuration preview only. Public content and responsive rendering are not verified here.</p></main></div></div></div>
 }
 
 function WebsiteEditorForInstitute({
@@ -214,6 +175,7 @@ function WebsiteEditorForInstitute({
 }) {
   const router = useRouter()
   const [panel, setPanel] = useState<EditorPanel>("template")
+  const [selectedPage, setSelectedPage] = useState<WebsiteEditorPage["type"]>("home")
   const [previewMode, setPreviewMode] = useState<PreviewMode>("desktop")
   const [saveError, setSaveError] = useState<unknown>(null)
   const [revisionConflict, setRevisionConflict] = useState(false)
@@ -225,57 +187,54 @@ function WebsiteEditorForInstitute({
   const configurationQuery = useWebsiteConfiguration({ enabled: configured })
   const saveMutation = useSaveWebsiteConfiguration()
   const { hasPermission } = useAuthorization()
-  const form = useForm<WebsiteEditorFields>({
-    resolver: zodResolver(websiteEditorFieldsSchema),
-    defaultValues: {
-      displayName: instituteName,
-      primaryColor: "#1f4b99",
-      secondaryColor: "#f0a23b",
-      font: "modern-sans",
-    },
+  const form = useForm<WebsiteEditorConfiguration>({
+    resolver: zodResolver(websiteEditorConfigurationSchema),
+    defaultValues: emptyWebsiteConfiguration(instituteName),
     mode: "onChange",
   })
   const { reset, formState } = form
   const [editingSnapshot, setEditingSnapshot] = useState<WebsiteConfigurationResponse["data"] | null>(null)
-  const values = useWatch({ control: form.control })
+  const initializedForm = useRef(false)
+  const values = useWatch({ control: form.control }) as WebsiteEditorConfiguration
   const dirty = formState.isDirty
   useUnsavedNavigationGuard(dirty)
 
   useEffect(() => {
-    if (configurationQuery.data && !configurationQuery.isFetching && editingSnapshot === null) {
-      reset(fieldsFromConfiguration(configurationQuery.data.configuration))
+    if (editingSnapshot && !initializedForm.current) {
+      initializedForm.current = true
+      reset(editingSnapshot.configuration)
     }
-  }, [configurationQuery.data, configurationQuery.isFetching, editingSnapshot, reset])
+  }, [editingSnapshot, reset])
 
   if (configurationQuery.data && editingSnapshot === null) {
     setEditingSnapshot(configurationQuery.data)
   }
 
-  const configuration = editingSnapshot?.configuration ?? configurationQuery.data?.configuration
+  const configuration = values ?? editingSnapshot?.configuration ?? configurationQuery.data?.configuration
   const expectedRevision = editingSnapshot?.revision ?? configurationQuery.data?.revision
+  const parsedDraft = configuration ? websiteEditorConfigurationSchema.safeParse(configuration) : null
   const canEdit = Boolean(
     overview?.permitted_actions.manage_identity &&
     hasPermission("website.manage") &&
     overview.entitlement.enabled
   )
   const saveBusy = saveMutation.isPending
-  const canSave = canEdit && dirty && formState.isValid && Boolean(configuration && expectedRevision) && !saveBusy && !revisionConflict
+  const canSave = canEdit && dirty && formState.isValid && parsedDraft?.success === true && Boolean(configuration && expectedRevision) && !saveBusy && !revisionConflict
 
-  async function saveDraft(fields: WebsiteEditorFields) {
+  async function saveDraft(nextConfiguration: WebsiteEditorConfiguration) {
     const snapshot = editingSnapshot
     if (saveInFlight.current || !snapshot || !overview?.website || !canEdit) return
     saveInFlight.current = true
     setSaveError(null)
     setRevisionConflict(false)
     try {
-      const nextConfiguration = mergeEditableFields(snapshot.configuration, fields)
       const result = await saveMutation.mutateAsync({
         instituteId,
         expectedRevision: snapshot.revision,
         configuration: nextConfiguration,
       })
       setEditingSnapshot({ ...snapshot, ...result })
-      reset(fieldsFromConfiguration(result.configuration))
+      reset(result.configuration)
       toast.success("Website draft saved")
     } catch (error) {
       setSaveError(error)
@@ -290,7 +249,8 @@ function WebsiteEditorForInstitute({
     const result = await configurationQuery.refetch()
     if (result.isSuccess && result.data) {
       setEditingSnapshot(result.data)
-      reset(fieldsFromConfiguration(result.data.configuration))
+      reset(result.data.configuration)
+      initializedForm.current = true
       setSaveError(null)
       setRevisionConflict(false)
       return
@@ -324,6 +284,11 @@ function WebsiteEditorForInstitute({
   const loadedTemplate = templatesQuery.data?.find((item) => item.id === currentConfiguration.template)
   const hasSavedLogo = Boolean(currentConfiguration.branding.logo_asset_id)
   const hasSavedFavicon = Boolean(currentConfiguration.branding.favicon_asset_id)
+  const draftConfiguration = values ?? currentConfiguration
+
+  if (!loadedTemplate) {
+    return <Alert variant="destructive"><CircleAlertIcon /><AlertTitle>Website template registry is unavailable</AlertTitle><AlertDescription className="flex flex-wrap items-center justify-between gap-3"><span>{templatesQuery.error instanceof Error ? templatesQuery.error.message : "The selected template is missing from the backend registry."}</span><Button size="sm" variant="outline" onClick={() => void templatesQuery.refetch()}><RefreshCwIcon />Try again</Button></AlertDescription></Alert>
+  }
 
   return (
     <div className="space-y-4 pb-2">
@@ -332,7 +297,7 @@ function WebsiteEditorForInstitute({
           <Button variant="ghost" size="icon-sm" aria-label="Back to website overview" onClick={goBack}><ArrowLeftIcon /></Button>
           <div className="min-w-0">
             <h1 className="text-base font-semibold">Website editor</h1>
-            <p className="mt-0.5 truncate text-xs text-muted-foreground">{currentConfiguration.branding.display_name} · {overview.website?.default_hostname}</p>
+            <p className="mt-0.5 truncate text-xs text-muted-foreground">{draftConfiguration.branding.display_name} · {overview.website?.default_hostname}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:justify-end">
@@ -351,15 +316,20 @@ function WebsiteEditorForInstitute({
       {overview.website?.status === "published" ? <Alert><EyeIcon /><AlertTitle>Changes stay in draft</AlertTitle><AlertDescription>Saving branding and appearance will not change the published website. The current public version remains unchanged until a later publication workflow.</AlertDescription></Alert> : null}
       {currentSnapshot.upgrade_available ? <Alert><CircleAlertIcon /><AlertTitle>Configuration was upgraded for editing</AlertTitle><AlertDescription>The backend returned the current schema version. Saving will preserve the full normalized configuration.</AlertDescription></Alert> : null}
       {saveError ? <Alert variant="destructive"><CircleAlertIcon /><AlertTitle>{revisionConflict ? "Website draft changed elsewhere" : "Draft could not be saved"}</AlertTitle><AlertDescription className="space-y-3"><p>{getWebsiteErrorMessage(saveError, "Your changes are still here. Try saving again.")}</p>{revisionConflict ? <Button size="sm" variant="outline" onClick={() => void reloadLatestConfiguration()}><RefreshCwIcon />Reload latest configuration</Button> : null}</AlertDescription></Alert> : null}
+      {dirty && parsedDraft && !parsedDraft.success ? <Alert variant="destructive"><CircleAlertIcon /><AlertTitle>Review website configuration</AlertTitle><AlertDescription>{parsedDraft.error.issues[0]?.message ?? "One or more configuration values are invalid."}</AlertDescription></Alert> : null}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)]">
         <section className="min-w-0 rounded-xl border bg-card">
           <div className="border-b p-3">
-            <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1" role="tablist" aria-label="Website customization">
+            <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 sm:grid-cols-4" role="tablist" aria-label="Website customization">
               {([
                 ["template", "Template", TypeIcon],
                 ["branding", "Branding", ImageIcon],
                 ["appearance", "Appearance", PaletteIcon],
+                ["pages", "Pages & sections", FileTextIcon],
+                ["navigation", "Navigation", MenuIcon],
+                ["header", "Header", PanelTopIcon],
+                ["footer", "Footer", PanelBottomIcon],
               ] as const).map(([id, label, Icon]) => (
                 <button key={id} type="button" role="tab" aria-selected={panel === id} onClick={() => setPanel(id)} className={`flex min-h-9 items-center justify-center gap-1 rounded-md px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${panel === id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
                   <Icon className="size-3.5" />{label}
@@ -378,7 +348,7 @@ function WebsiteEditorForInstitute({
             {panel === "branding" ? (
               <div className="space-y-5">
                 <div><h2 className="font-semibold">Branding</h2><p className="mt-1 text-sm text-muted-foreground">These values change the public website identity only.</p></div>
-                <div className="space-y-2"><Label htmlFor="website-display-name">Website display name</Label><Input id="website-display-name" maxLength={180} disabled={!canEdit} aria-invalid={Boolean(form.formState.errors.displayName)} {...form.register("displayName")} />{form.formState.errors.displayName ? <p className="text-xs text-destructive">{form.formState.errors.displayName.message}</p> : <p className="text-xs text-muted-foreground">Does not change your operational institute name or website address.</p>}</div>
+                <div className="space-y-2"><Label htmlFor="website-display-name">Website display name</Label><Input id="website-display-name" maxLength={180} disabled={!canEdit} aria-invalid={Boolean(form.formState.errors.branding?.display_name)} {...form.register("branding.display_name")} />{form.formState.errors.branding?.display_name ? <p className="text-xs text-destructive">{form.formState.errors.branding.display_name.message}</p> : <p className="text-xs text-muted-foreground">Does not change your operational institute name or website address.</p>}</div>
                 <Separator />
                 <div className="space-y-3">
                   <div><Label>Website logo</Label><p className="mt-1 text-xs text-muted-foreground">Asset selection and uploads are handled in the later website media workflow.</p></div>
@@ -394,15 +364,20 @@ function WebsiteEditorForInstitute({
             {panel === "appearance" ? (
               <div className="space-y-5">
                 <div><h2 className="font-semibold">Appearance</h2><p className="mt-1 text-sm text-muted-foreground">Choose supported colors and a template font combination.</p></div>
-                {(["primaryColor", "secondaryColor"] as const).map((field) => {
-                  const label = field === "primaryColor" ? "Primary color" : "Secondary color"
-                  const value = values[field] ?? ""
-                  const valid = websiteEditorFieldsSchema.shape[field].safeParse(value).success
-                  return <div key={field} className="space-y-2"><Label htmlFor={field}>{label}</Label><div className="flex gap-2"><Input id={`${field}-picker`} type="color" aria-label={`${label} picker`} className="h-10 w-14 shrink-0 cursor-pointer p-1" disabled={!canEdit} value={valid ? value : "#ffffff"} onChange={(event) => form.setValue(field, event.target.value, { shouldDirty: true, shouldValidate: true })} /><Input id={field} aria-label={`${label} hexadecimal value`} className="font-mono uppercase" disabled={!canEdit} placeholder="#1F4B99" aria-invalid={Boolean(form.formState.errors[field])} {...form.register(field)} /></div>{form.formState.errors[field] ? <p className="text-xs text-destructive">Enter a six-digit hexadecimal color such as #1F4B99.</p> : <p className="text-xs text-muted-foreground">Use the six-digit hexadecimal format #RRGGBB.</p>}</div>
+                {(["primary_color", "secondary_color"] as const).map((field) => {
+                  const label = field === "primary_color" ? "Primary color" : "Secondary color"
+                  const value = values.appearance[field] ?? ""
+                  const valid = websiteEditorFieldsSchema.shape[field === "primary_color" ? "primaryColor" : "secondaryColor"].safeParse(value).success
+                  return <div key={field} className="space-y-2"><Label htmlFor={field}>{label}</Label><div className="flex gap-2"><Input id={`${field}-picker`} type="color" aria-label={`${label} picker`} className="h-10 w-14 shrink-0 cursor-pointer p-1" disabled={!canEdit} value={valid ? value : "#ffffff"} onChange={(event) => form.setValue(`appearance.${field}`, event.target.value, { shouldDirty: true, shouldValidate: true })} /><Input id={field} aria-label={`${label} hexadecimal value`} className="font-mono uppercase" disabled={!canEdit} placeholder="#1F4B99" aria-invalid={Boolean(form.formState.errors.appearance?.[field])} {...form.register(`appearance.${field}`)} /></div>{form.formState.errors.appearance?.[field] ? <p className="text-xs text-destructive">Enter a six-digit hexadecimal color such as #1F4B99.</p> : <p className="text-xs text-muted-foreground">Use the six-digit hexadecimal format #RRGGBB.</p>}</div>
                 })}
-                <fieldset className="space-y-2"><legend className="text-sm font-medium">Font combination</legend><p className="text-xs text-muted-foreground">Options are supplied by the selected template.</p><div className="space-y-2">{(loadedTemplate?.appearance.fonts ?? []).map((font) => { const selected = values.font === font; return <button key={font} type="button" disabled={!canEdit} aria-pressed={selected} onClick={() => form.setValue("font", font, { shouldDirty: true, shouldValidate: true })} className={`flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60 ${selected ? "border-primary bg-primary/5" : "hover:bg-muted/60"}`}><span><span className={`block font-medium ${font === "classic-serif" ? "font-serif" : "font-sans"}`}>{FONT_LABELS[font]}</span><span className="mt-0.5 block text-xs text-muted-foreground">{font}</span></span>{selected ? <CheckIcon className="size-4 text-primary" /> : null}</button>})}</div></fieldset>
+                <fieldset className="space-y-2"><legend className="text-sm font-medium">Font combination</legend><p className="text-xs text-muted-foreground">Options are supplied by the selected template.</p><div className="space-y-2">{(loadedTemplate.appearance.fonts ?? []).map((font) => { const selected = values.appearance.font === font; return <button key={font} type="button" disabled={!canEdit} aria-pressed={selected} onClick={() => form.setValue("appearance.font", font, { shouldDirty: true, shouldValidate: true })} className={`flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60 ${selected ? "border-primary bg-primary/5" : "hover:bg-muted/60"}`}><span><span className={`block font-medium ${font === "classic-serif" ? "font-serif" : "font-sans"}`}>{FONT_LABELS[font]}</span><span className="mt-0.5 block text-xs text-muted-foreground">{font}</span></span>{selected ? <CheckIcon className="size-4 text-primary" /> : null}</button>})}</div></fieldset>
               </div>
             ) : null}
+
+            {panel === "pages" ? <WebsitePagesSectionsPanel configuration={draftConfiguration} template={loadedTemplate} canEdit={canEdit} selectedPage={selectedPage} setSelectedPage={setSelectedPage} updateConfiguration={(update) => form.reset(update(form.getValues()), { keepDefaultValues: true })} /> : null}
+            {panel === "navigation" ? <WebsiteNavigationPanel configuration={draftConfiguration} canEdit={canEdit} updateConfiguration={(update) => form.reset(update(form.getValues()), { keepDefaultValues: true })} /> : null}
+            {panel === "header" ? <WebsiteHeaderPanel configuration={draftConfiguration} template={loadedTemplate} canEdit={canEdit} updateConfiguration={(update) => form.reset(update(form.getValues()), { keepDefaultValues: true })} /> : null}
+            {panel === "footer" ? <WebsiteFooterPanel configuration={draftConfiguration} template={loadedTemplate} canEdit={canEdit} updateConfiguration={(update) => form.reset(update(form.getValues()), { keepDefaultValues: true })} /> : null}
           </div>
         </section>
 
@@ -414,7 +389,7 @@ function WebsiteEditorForInstitute({
               <Button type="button" size="sm" variant={previewMode === "mobile" ? "secondary" : "ghost"} aria-pressed={previewMode === "mobile"} onClick={() => setPreviewMode("mobile")}><SmartphoneIcon />Mobile</Button>
             </div>
           </div>
-          <WebsiteAppearancePreview displayName={values.displayName ?? currentConfiguration.branding.display_name} primaryColor={values.primaryColor ?? currentConfiguration.appearance.primary_color} secondaryColor={values.secondaryColor ?? currentConfiguration.appearance.secondary_color} font={values.font ?? currentConfiguration.appearance.font} hasLogo={hasSavedLogo} mode={previewMode} />
+          <WebsiteAppearancePreview configuration={draftConfiguration} selectedPage={selectedPage} mode={previewMode} />
         </section>
       </div>
     </div>

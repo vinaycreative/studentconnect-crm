@@ -34,6 +34,7 @@ export type WebsiteEditorConfiguration = z.infer<
   typeof websiteEditorConfigurationSchema
 >
 export type WebsiteEditorFields = z.infer<typeof websiteEditorFieldsSchema>
+export type { WebsiteEditorPage, WebsiteEditorSection } from "./editor-schema"
 export type WebsiteTemplate = z.infer<typeof websiteTemplateSchema>
 export type WebsiteConfigurationResponse = z.infer<
   typeof websiteConfigurationResponseSchema
