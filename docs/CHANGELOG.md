@@ -12,7 +12,7 @@
 - Website suite: 11/11 passed; full CRM regression: 160/160 passed.
 - Focused ESLint, `npx tsc --noEmit`, `npm run build`, and `git diff --check` passed. Full lint reports the existing unrelated fee collection dialog error/warning.
 - Local route returned HTTP 200. Authenticated editor/save E2E was not available because no CRM login was available; no backend configuration was mutated or published.
-- Implemented on `feature/web-crm-03-pages-sections-navigation` from `features/website`; awaiting review before commit/push/merge. CRM `dev` and backend `dev` remain untouched.
+- Implemented on `feature/web-crm-03-pages-sections-navigation` and merged into CRM aggregation branch `features/website` (merge `9c6e74b`); CRM `dev` and backend `dev` remain untouched.
 
 ## WEB-CRM-02 Website Editor, Branding & Appearance — 2026-12-23
 

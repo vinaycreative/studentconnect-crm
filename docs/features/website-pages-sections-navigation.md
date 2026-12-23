@@ -1,6 +1,6 @@
 # WEB-CRM-03 — Pages, Sections, Navigation, Header & Footer
 
-Status: Implemented locally; automated checks pass; authenticated UI/save verification pending
+Status: Implemented and merged into `features/website`; automated checks pass; authenticated UI/save verification pending
 
 Branch: `feature/web-crm-03-pages-sections-navigation`
 
