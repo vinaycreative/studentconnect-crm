@@ -9,10 +9,10 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; centralized backend API/auth/tenancy contracts `[PENDING CLARIFICATION]` before API-backed features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** WEB-CRM-00 Website API Documentation Synchronization
-- **Current Phase:** Documentation synchronization on `feature/web-crm-00-api-documentation-sync`; website API contracts are being aligned to backend `feat/websites` at `963747d87a70a6f4c75c1dfa52ca5774cff3cd4b`. Backend `dev` remains untouched per the website branch workflow.
-- **Human Approval Required:** NO — WEB-CRM-00 is a documentation-only synchronization task.
-- **Blocked:** No WEB-CRM-00 contract blocker identified. Keep backend `dev` untouched until website work is finished.
+- **Current Task:** WEB-CRM-01 Website Workspace, Initialization & Overview — completed
+- **Current Phase:** Committed on `feature/web-crm-01-website-workspace` and merged into CRM aggregation branch `features/website`, which retains WEB-CRM-00 API references. CRM `dev` and backend `dev` remain untouched.
+- **Human Approval Required:** NO — user approved commit, push and aggregation-branch merge.
+- **Blocked:** No code or API contract blocker. Authenticated browser E2E was not automated; the user confirmed the live API-backed page works and provided the UI reference used for the final layout refinement.
 
 ## Foundation
 
@@ -25,6 +25,7 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 | Feature / Stage | Status | Branch | Doc | Note |
 | --- | --- | --- | --- | --- |
 | Website API Documentation Synchronization (WEB-CRM-00) | Completed | `features/website` | `docs/api/` | Task branch `feature/web-crm-00-api-documentation-sync` is pushed and integrated into the website aggregation branch; backend source is `feat/websites` at `963747d`. |
+| Website Workspace, Initialization & Overview (WEB-CRM-01) | Completed (Automated Checks Pass; User Confirmed Live API/UI) | `features/website` | `docs/features/website-workspace-initialization.md` | `/website` overview, explicit initialization, availability-checked slug changes, lifecycle/entitlement states; task branch merged into the aggregation branch and `dev` remains untouched. |
 | Project Understanding (Stage 1) | Completed (Scope) | `feature/crm-dashboard-ui` | `PROJECT.md`, `ARCHITECTURE.md` | `PROJECT.md` populated; backend API/auth specs deferred until feature work |
 | Project / Code Setup (Stage 2) | Completed | `feature/crm-dashboard-ui` | `ARCHITECTURE.md`, `CHANGELOG.md` | Missing foundation libs + HTTP/Query/Toast plumbing configured and verified |
 | Design System (Stage 3) | Completed (UI/Build Verified) | `feature/crm-dashboard-ui` | `DESIGN.md`, `CHANGELOG.md` | `DESIGN.md` aligned (`sidebar-08`), `/` & `/design-system` built; Chrome DevTools unavailable for live click check |

@@ -85,6 +85,24 @@ This records meaningful completed work, not every code change.
 
 Never edit old entries.
 
+## WEB-CRM-01 Website Workspace, Initialization & Overview — 2026-12-23
+
+**Feature**
+
+- `docs/features/website-workspace-initialization.md`
+
+**Built**
+
+- Added the permission-gated `/website` route and sidebar entry, institute-scoped overview/domain queries, explicit website initialization, server-checked slug editing, and backend-authoritative lifecycle, entitlement, and availability states.
+- Refined the welcome, initialization and configured overview layouts to follow the supplied WEB-CRM-01 three-state reference, including the default hostname suffix and setup checklist. Omitted the template value because the documented overview API does not return it; future website workflows remain unavailable from this page.
+- Based `feature/web-crm-01-website-workspace` on `features/website`, preserving WEB-CRM-00's website API references in the branch.
+
+**Verification**
+
+- Focused website tests: 7/7 pass; all feature and proxy tests: 156/156 pass.
+- TypeScript, focused ESLint, and production build pass. Full lint remains blocked by an existing unrelated fee dialog error at `features/fees/components/collect-payment-dialog.tsx:40`.
+- Local app/backend health checks return HTTP 200. The user confirmed the authenticated local page loads API data and provided the UI reference for the final layout refinement; no independent authenticated E2E was run. No database changes or reset.
+
 ## FE-17 Student Achievements & Topper Showcase — 2026-12-19
 
 **Feature**

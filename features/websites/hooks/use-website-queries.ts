@@ -1,0 +1,110 @@
+"use client"
+
+import { useQuery } from "@tanstack/react-query"
+
+import { useAuth } from "@/features/auth"
+import { useInstitute } from "@/features/institutes"
+import { HttpError, isRequestCanceledError } from "@/lib/http"
+
+import {
+  getWebsiteDomainsSummary,
+  getWebsiteOverview,
+  getWebsiteSlugAvailability,
+} from "../api"
+import { websiteQueryKeys } from "../keys"
+import { websiteSlugSchema } from "../schema"
+
+const NON_RETRYABLE_STATUSES = new Set([400, 401, 403, 404, 409])
+
+export function shouldRetryWebsiteQuery(
+  failureCount: number,
+  error: unknown
+): boolean {
+  if (isRequestCanceledError(error)) return false
+  if (error instanceof HttpError) {
+    if (
+      error.code === "CONFIG_ERROR" ||
+      error.code === "INSTITUTE_CONTEXT_TRANSITIONING" ||
+      error.code === "INSTITUTE_CONTEXT_MISSING" ||
+      error.code === "INSTITUTE_CONTEXT_MISMATCH"
+    ) {
+      return false
+    }
+    if (error.status !== null && NON_RETRYABLE_STATUSES.has(error.status)) {
+      return false
+    }
+  }
+  return failureCount < 1
+}
+
+export function useWebsiteOverview() {
+  const { isAuthenticated } = useAuth()
+  const { instituteId, isReady, isSwitching } = useInstitute()
+  const enabled = isAuthenticated && isReady && Boolean(instituteId) && !isSwitching
+
+  return useQuery({
+    queryKey: websiteQueryKeys.overview(instituteId),
+    queryFn: ({ signal }) => {
+      if (!instituteId) {
+        throw new HttpError("Active institute UUID is required.", {
+          code: "INSTITUTE_CONTEXT_MISSING",
+        })
+      }
+      return getWebsiteOverview(instituteId, { signal })
+    },
+    enabled,
+    retry: shouldRetryWebsiteQuery,
+  })
+}
+
+export function useWebsiteDomainsSummary(options?: { enabled?: boolean }) {
+  const { isAuthenticated } = useAuth()
+  const { instituteId, isReady, isSwitching } = useInstitute()
+  const enabled =
+    isAuthenticated &&
+    isReady &&
+    Boolean(instituteId) &&
+    !isSwitching &&
+    (options?.enabled ?? true)
+
+  return useQuery({
+    queryKey: websiteQueryKeys.domains(instituteId),
+    queryFn: ({ signal }) => {
+      if (!instituteId) {
+        throw new HttpError("Active institute UUID is required.", {
+          code: "INSTITUTE_CONTEXT_MISSING",
+        })
+      }
+      return getWebsiteDomainsSummary(instituteId, { signal })
+    },
+    enabled,
+    retry: shouldRetryWebsiteQuery,
+  })
+}
+
+export function useWebsiteSlugAvailability(slug: string | null) {
+  const { isAuthenticated } = useAuth()
+  const { instituteId, isReady, isSwitching } = useInstitute()
+  const parsedSlug = slug ? websiteSlugSchema.safeParse(slug) : null
+  const validSlug = parsedSlug?.success ? parsedSlug.data : null
+  const enabled =
+    isAuthenticated &&
+    isReady &&
+    Boolean(instituteId) &&
+    !isSwitching &&
+    Boolean(validSlug)
+
+  return useQuery({
+    queryKey: websiteQueryKeys.slugAvailability(instituteId, validSlug),
+    queryFn: ({ signal }) => {
+      if (!instituteId || !validSlug) {
+        throw new HttpError("A valid website slug and institute are required.", {
+          code: "VALIDATION_ERROR",
+        })
+      }
+      return getWebsiteSlugAvailability(instituteId, validSlug, { signal })
+    },
+    enabled,
+    retry: shouldRetryWebsiteQuery,
+  })
+}
