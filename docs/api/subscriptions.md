@@ -283,3 +283,7 @@ Use error codes, not message string matching; do not refresh access tokens merel
 ## Verification boundary
 
 HTTP paths, DTO fields, envelopes, query validation, owner-scoped service checks, institute snapshot formatting and subscription middleware behavior are derived from the backend application source. Live endpoint tests have not been rerun for this reference. Exact SQL-only entitlement resolution, trial lifecycle transitions, public catalog selection and quota counting internals are not independently re-audited here; server-returned values and domain errors remain authoritative.
+
+## Website feature entitlements
+
+The platform feature catalog defines two institute-scoped website capabilities: `website.enabled` controls website availability and ordinary website management/publication eligibility, and `website.custom_domain` gates custom-domain operations. Website entitlement loss preserves website configuration; public availability and hostname fallback behavior are described in [websites.md](websites.md). These keys are returned through the existing entitlement APIs when effective for the institute; this task adds no subscription endpoint.

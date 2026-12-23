@@ -1,3 +1,16 @@
+## WEB-CRM-00 Website API Documentation Synchronization — 2026-12-23
+
+**Documentation**
+
+- Added CRM API references for website foundation/configuration/lifecycle/domains, public content profiles, website media, achievements/testimonials/marketing, and public website APIs. Source: backend `feat/websites` at `963747d87a70a6f4c75c1dfa52ca5774cff3cd4b`; backend `dev` remains intentionally untouched and does not contain WEB-BE-01–12.
+- Updated API discovery, website permissions and entitlements, and the existing enquiry contract to identify current and retained legacy public intake routes. Expanded website profile validation and response guidance to match the CRM batch API reference detail.
+- Recorded the 50 implemented website handlers as 42 authenticated management routes and 8 public routes.
+
+**Verification**
+
+- Verified website route counts and implementation source against backend route files and synchronized the public endpoint, permission, entitlement, lifecycle, hostname, and Vercel behavior documentation.
+- Documentation-only diff; no application code or dependencies changed.
+
 ## FE-19 Final CRM Academic Integration Verification — 2026-12-20
 
 **Feature**

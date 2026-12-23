@@ -177,6 +177,22 @@ Example (illustrative IDs and subset of catalog):
 
 No body/query parameters. Response 200: `{ data: PermissionsCatalogResult }`. Unpaginated. `modules` groups permission objects by module; `permissions` is the flat catalog. Use returned keys and IDs rather than a hardcoded exhaustive catalog.
 
+## Website management permissions
+
+The backend permission catalog includes these website keys; the catalog endpoint above remains authoritative for returned permission IDs and descriptions. Website management routes also require institute authentication, institute context and the applicable website lifecycle/entitlement checks documented in [websites.md](websites.md) and related website contracts. Permissions do not grant subscription entitlements.
+
+| Permission | Website API use | Important gate behavior |
+| --- | --- | --- |
+| `website.read` | Identity, configuration/template, domain reads; combined with preview/publish lifecycle permissions | Read access can remain available when website subscription eligibility has ended. |
+| `website.manage` | Website initialization/slug, configuration and domain management | Ordinary writes require active subscription and `website.enabled`; domain operations also apply `website.custom_domain` where specified. |
+| `website.content.read` | Profile, achievement/testimonial reads and preview/publication composition | Preview/publish additionally require their own lifecycle permission and applicable entitlement gates. |
+| `website.content.manage` | Course/faculty/branch profiles, testimonials and media management | Ordinary mutations require active subscription and `website.enabled`; safety withdrawal/revoke paths have documented exceptions. |
+| `website.consent.manage` | Confirm or withdraw faculty/testimonial consent | Consent withdrawal requires a reason and remains available without active subscription; confirmation follows the endpoint-specific gates. |
+| `website.preview` | Draft preview | Also requires `website.read`, `website.content.read`, active subscription and `website.enabled`. |
+| `website.publish` | Publish or republish | Also requires `website.read`, `website.content.read`, active subscription, `website.enabled` and active institute. |
+| `website.unpublish` | Unpublish | Also requires `website.read`; deliberately not gated by active subscription or `website.enabled`. |
+| `website.content.revoke` | Emergency publication suppression | Also requires `website.read`; deliberately not gated by active subscription or `website.enabled`. |
+
 ## 5. Roles
 
 ### List roles
