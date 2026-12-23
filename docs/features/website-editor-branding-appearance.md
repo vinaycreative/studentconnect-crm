@@ -1,6 +1,6 @@
 # WEB-CRM-02 — Website Editor, Branding & Appearance
 
-Status: Implemented locally; automated verification passed; authenticated save E2E pending
+Status: Implemented and merged into `features/website`; automated verification passed; authenticated save E2E pending
 
 Branch: `feature/web-crm-02-website-editor`
 

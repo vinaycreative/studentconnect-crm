@@ -12,7 +12,7 @@
 - Website tests: 10/10 passed; full CRM regression: 159/159 passed.
 - Focused ESLint, `npx tsc --noEmit`, `npm run build`, and `git diff --check` passed.
 - Browser route check confirmed unauthenticated redirect to login. Authenticated editor/save E2E remains pending because no agent-controlled CRM login was available; no website data was changed or published.
-- Implemented on `feature/web-crm-02-website-editor`, based on CRM `features/website`; awaiting review before integration. CRM `dev` and backend `dev` remain untouched.
+- Implemented on `feature/web-crm-02-website-editor` and merged into CRM aggregation branch `features/website` (merge `39fc6b9`); CRM `dev` and backend `dev` remain untouched.
 
 ## WEB-CRM-00 Website API Documentation Synchronization — 2026-12-23
 
