@@ -9,10 +9,10 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; centralized backend API/auth/tenancy contracts `[PENDING CLARIFICATION]` before API-backed features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** FE-19 Final CRM Academic Integration Verification
-- **Current Phase:** Partial verification on `feature/fe19-final-academic-integration-verification`; course-report contract defect fixed and isolated `FE19 QA` records plus an online exam draft verified in local CRM. Complete lifecycle and other data-dependent verification remain unfinished.
-- **Human Approval Required:** NO — FE-19 was explicitly approved.
-- **Blocked:** Complete local end-to-end coverage requires isolated academic fixture data. Do not reset the local database without explicit user confirmation.
+- **Current Task:** WEB-CRM-00 Website API Documentation Synchronization
+- **Current Phase:** Documentation synchronization on `feature/web-crm-00-api-documentation-sync`; website API contracts are being aligned to backend `feat/websites` at `963747d87a70a6f4c75c1dfa52ca5774cff3cd4b`. Backend `dev` remains untouched per the website branch workflow.
+- **Human Approval Required:** NO — WEB-CRM-00 is a documentation-only synchronization task.
+- **Blocked:** No WEB-CRM-00 contract blocker identified. Keep backend `dev` untouched until website work is finished.
 
 ## Foundation
 
@@ -24,6 +24,7 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 
 | Feature / Stage | Status | Branch | Doc | Note |
 | --- | --- | --- | --- | --- |
+| Website API Documentation Synchronization (WEB-CRM-00) | In Progress | `feature/web-crm-00-api-documentation-sync` | `docs/api/` | Synchronizing WEB-BE-01–12 from backend `feat/websites` at `963747d`; backend `dev` intentionally remains unchanged. |
 | Project Understanding (Stage 1) | Completed (Scope) | `feature/crm-dashboard-ui` | `PROJECT.md`, `ARCHITECTURE.md` | `PROJECT.md` populated; backend API/auth specs deferred until feature work |
 | Project / Code Setup (Stage 2) | Completed | `feature/crm-dashboard-ui` | `ARCHITECTURE.md`, `CHANGELOG.md` | Missing foundation libs + HTTP/Query/Toast plumbing configured and verified |
 | Design System (Stage 3) | Completed (UI/Build Verified) | `feature/crm-dashboard-ui` | `DESIGN.md`, `CHANGELOG.md` | `DESIGN.md` aligned (`sidebar-08`), `/` & `/design-system` built; Chrome DevTools unavailable for live click check |
