@@ -9,10 +9,10 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; centralized backend API/auth/tenancy contracts `[PENDING CLARIFICATION]` before API-backed features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** WEB-CRM-02 Website Editor, Branding & Appearance — completed
-- **Current Phase:** Merged from `feature/web-crm-02-website-editor` into CRM aggregation branch `features/website` and pushed. Focused lint, typecheck, 159 CRM tests, production build, and diff check pass. Authenticated editor/save E2E remains pending because no agent-controlled CRM login is available. CRM `dev` and backend `dev` remain untouched.
-- **Human Approval Required:** NO — user approved commit, push, and merge into `features/website`.
-- **Blocked:** Authenticated local editor/save E2E requires an available CRM login; implementation and API contracts have no identified blocker.
+- **Current Task:** WEB-CRM-03 Pages, Sections, Navigation, Header & Footer
+- **Current Phase:** WEB-CRM-03 implemented locally on `feature/web-crm-03-pages-sections-navigation`, based on synchronized `features/website`. Focused lint, typecheck, 160 CRM tests, production build, and diff check pass. Authenticated UI/save verification remains pending because no agent-controlled CRM login is available.
+- **Human Approval Required:** YES — follow existing review convention before committing, pushing, or merging WEB-CRM-03.
+- **Blocked:** No API contract blocker identified. The backend has no Footer Student Portal setting; the supported Student Portal option is in Header. Authenticated local save verification requires a CRM login.
 
 ## Foundation
 
@@ -27,6 +27,7 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 | Website API Documentation Synchronization (WEB-CRM-00) | Completed | `features/website` | `docs/api/` | Task branch `feature/web-crm-00-api-documentation-sync` is pushed and integrated into the website aggregation branch; backend source is `feat/websites` at `963747d`. |
 | Website Workspace, Initialization & Overview (WEB-CRM-01) | Completed (Automated Checks Pass; User Confirmed Live API/UI) | `features/website` | `docs/features/website-workspace-initialization.md` | `/website` overview, explicit initialization, availability-checked slug changes, lifecycle/entitlement states; task branch merged into the aggregation branch and `dev` remains untouched. |
 | Website Editor, Branding & Appearance (WEB-CRM-02) | Completed (Automated Checks Pass; Authenticated Save E2E Pending) | `features/website` | `docs/features/website-editor-branding-appearance.md` | API-backed template/config reads and revision-aware full draft save; display name, colors, registered font, asset-reference fallbacks, preview, dirty navigation guard; 159 tests + focused lint + typecheck + build pass. Task branch merged and aggregation branch pushed; `dev` remains untouched. |
+| Pages, Sections, Navigation, Header & Footer (WEB-CRM-03) | Implemented Locally (Automated Checks Pass; Authenticated E2E Pending) | `feature/web-crm-03-pages-sections-navigation` | `docs/features/website-pages-sections-navigation.md` | Extended the shared revision-aware editor with fixed pages, schema-backed sections/layouts, navigation, header and footer; 160 CRM tests + focused lint + typecheck + build pass. Ready for review before integration into `features/website`. |
 | Project Understanding (Stage 1) | Completed (Scope) | `feature/crm-dashboard-ui` | `PROJECT.md`, `ARCHITECTURE.md` | `PROJECT.md` populated; backend API/auth specs deferred until feature work |
 | Project / Code Setup (Stage 2) | Completed | `feature/crm-dashboard-ui` | `ARCHITECTURE.md`, `CHANGELOG.md` | Missing foundation libs + HTTP/Query/Toast plumbing configured and verified |
 | Design System (Stage 3) | Completed (UI/Build Verified) | `feature/crm-dashboard-ui` | `DESIGN.md`, `CHANGELOG.md` | `DESIGN.md` aligned (`sidebar-08`), `/` & `/design-system` built; Chrome DevTools unavailable for live click check |

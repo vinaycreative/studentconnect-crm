@@ -1,3 +1,19 @@
+## WEB-CRM-03 Pages, Sections, Navigation, Header & Footer — 2026-12-23
+
+**Built**
+
+- Extended the existing `/website/editor` with Pages & Sections, Navigation, Header, and Footer panels using the backend's fixed page types, per-page section allowlists, layouts, and exact configuration fields.
+- Added optional page visibility with required Home protection, preserved disabled page configuration, supported section enable/disable and accessible ordering, section-specific text/list/CTA editing, fixed navigation label/visibility/order controls, and supported header/footer settings.
+- Unified all panels with the complete schema-v2 draft form and existing revision-checked Save Draft workflow. Extended the desktop/mobile illustrative preview to reflect selected page, enabled sections, navigation, header, and footer.
+- No backend APIs or dependencies changed. Student Portal visibility remains a Header setting because no Footer field exists in the backend schema.
+
+**Verification**
+
+- Website suite: 11/11 passed; full CRM regression: 160/160 passed.
+- Focused ESLint, `npx tsc --noEmit`, `npm run build`, and `git diff --check` passed. Full lint reports the existing unrelated fee collection dialog error/warning.
+- Local route returned HTTP 200. Authenticated editor/save E2E was not available because no CRM login was available; no backend configuration was mutated or published.
+- Implemented on `feature/web-crm-03-pages-sections-navigation` from `features/website`; awaiting review before commit/push/merge. CRM `dev` and backend `dev` remain untouched.
+
 ## WEB-CRM-02 Website Editor, Branding & Appearance — 2026-12-23
 
 **Built**

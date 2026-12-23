@@ -21,6 +21,7 @@ import {
   getWebsiteSlugFeedback,
 } from "./errors"
 import { websiteQueryKeys } from "./keys"
+import { moveWebsiteNavigationItem, moveWebsitePageSection, setWebsitePageEnabled } from "./editor-transforms"
 import {
   websiteConfigurationResponseSchema,
   websiteEditorConfigurationSchema,
@@ -77,15 +78,23 @@ const editorConfiguration = {
     font: "modern-sans",
     option: "clean",
   },
-  header: { layout: "standard", show_branding: true },
-  pages: [{ type: "home", enabled: true, sections: [{ type: "hero", enabled: true }] }],
+  header: { layout: "standard", show_branding: true, show_enquiry_cta: true, enquiry_cta_label: "Enquire now", show_public_contact: false, show_student_portal_link: false },
+  pages: [
+    { type: "home", enabled: true, sections: [{ type: "hero", enabled: true, layout: "split", heading: "Welcome", description: "A preserved section.", image_asset_id: null, cta_label: "Contact us", cta_action: "contact" }, { type: "featured_courses", enabled: true, layout: "cards", course_ids: ["33333333-3333-4333-8333-333333333333"] }] },
+    { type: "about", enabled: true, sections: [{ type: "about", enabled: true, layout: "standard", image_asset_id: null, introduction: "Our story" }] },
+    { type: "courses", enabled: true, sections: [] },
+    { type: "course_details", enabled: true, sections: [] },
+    { type: "faculty", enabled: true, sections: [] },
+    { type: "achievements", enabled: true, sections: [] },
+    { type: "contact", enabled: true, sections: [] },
+  ],
   navigation: [{ page: "home", label: "Home", visible: true }],
-  testimonials: [{ id: "testimonial-1", quote: "Existing content remains intact." }],
-  footer: { layout: "standard", copyright_text: "© Northside" },
-  contact: { email: "office@example.test", social_links: [] },
-  lead_generation: { enabled: true },
+  testimonials: [],
+  footer: { layout: "standard", institute_description: "Local classes", show_quick_links: true, show_contact: true, show_social_links: false, copyright_text: "© Northside", privacy_link_enabled: true },
+  contact: { phone: null, email: "office@example.test", address: null, city: null, state: null, postal_code: null, country_code: "US", whatsapp_number: null, whatsapp_message: "Hello", social_links: [] },
+  lead_generation: { enabled: true, success_message: "Thanks", floating_whatsapp_enabled: true, mobile_call_enabled: true, email_enabled: true },
   privacy: { policy_mode: "institute_managed", sections: [] },
-  seo: { indexing_enabled: true, default_title: null },
+  seo: { indexing_enabled: true, default_title: null, default_description: null, social_image_asset_id: null, google_verification: null, pages: {} },
 }
 
 const templateRegistry = {
@@ -98,7 +107,19 @@ const templateRegistry = {
     default_primary_color: "#1f4b99",
     default_secondary_color: "#f0a23b",
   },
-  pages: ["home", "about", "courses"],
+  pages: ["home", "about", "courses", "course_details", "faculty", "achievements", "contact"],
+  sections: {
+    home: ["hero", "institute_highlights", "about", "featured_courses", "why_choose_us", "faculty_showcase", "achievements", "testimonials", "branches", "admission_enquiry"],
+    about: ["about", "institute_highlights", "why_choose_us", "faculty_showcase", "testimonials", "branches"],
+    courses: ["featured_courses", "admission_enquiry"],
+    course_details: ["featured_courses", "admission_enquiry"],
+    faculty: ["faculty_showcase"],
+    achievements: ["achievements", "testimonials"],
+    contact: ["branches", "admission_enquiry"],
+  },
+  layouts: ["standard", "split", "centered", "cards", "minimal"],
+  header_layouts: ["standard", "centered", "compact"],
+  footer_layouts: ["standard", "columns", "minimal"],
   default_configuration: { template: "modern" },
 }
 
@@ -314,7 +335,7 @@ describe("WEB-CRM-01 Website Workspace", () => {
   })
 })
 
-describe("WEB-CRM-02 Website Editor", () => {
+describe("WEB-CRM-03 Website configuration editor", () => {
   const originalAdapter = http.defaults.adapter
 
   afterEach(() => {
@@ -323,10 +344,12 @@ describe("WEB-CRM-02 Website Editor", () => {
     configureHttpInstitute(null)
   })
 
-  it("validates the actual template registry and editable fields while preserving unrelated configuration", () => {
+  it("validates registry page, section, and layout values and preserves unrelated configuration", () => {
     const templates = websiteTemplatesResponseSchema.parse({ data: { templates: [templateRegistry] } })
     assert.equal(templates.data.templates[0].id, "modern")
     assert.deepEqual(templates.data.templates[0].appearance.fonts, ["modern-sans", "classic-serif", "geometric-sans"])
+    assert.deepEqual(templates.data.templates[0].pages, ["home", "about", "courses", "course_details", "faculty", "achievements", "contact"])
+    assert.deepEqual(templates.data.templates[0].layouts, ["standard", "split", "centered", "cards", "minimal"])
     assert.equal(websiteEditorFieldsSchema.safeParse({ displayName: "", primaryColor: "red", secondaryColor: "#ffffff", font: "custom" }).success, false)
     const parsed = websiteEditorConfigurationSchema.parse(editorConfiguration)
     const edited = websiteEditorConfigurationSchema.parse({
@@ -344,6 +367,32 @@ describe("WEB-CRM-02 Website Editor", () => {
     assert.deepEqual(edited.lead_generation, editorConfiguration.lead_generation)
     assert.deepEqual(edited.privacy, editorConfiguration.privacy)
     assert.deepEqual(edited.seo, editorConfiguration.seo)
+    assert.deepEqual(edited.pages[0].sections[1], editorConfiguration.pages[0].sections[1])
+    assert.equal(websiteEditorConfigurationSchema.safeParse({ ...parsed, pages: parsed.pages.map((page) => page.type === "home" ? { ...page, enabled: false } : page) }).success, false)
+    assert.equal(websiteEditorConfigurationSchema.safeParse({ ...parsed, pages: parsed.pages.map((page) => page.type === "about" ? { ...page, sections: [{ type: "hero", enabled: true, layout: "standard", image_asset_id: null }] } : page) }).success, false)
+    assert.equal(websiteEditorConfigurationSchema.safeParse({ ...parsed, pages: parsed.pages.map((page) => page.type === "home" ? { ...page, sections: [...page.sections, page.sections[0]] } : page) }).success, false)
+    assert.equal(websiteEditorConfigurationSchema.safeParse({ ...parsed, navigation: [{ page: "course_details", label: "Course details", visible: true }] }).success, false)
+    assert.equal(websiteEditorConfigurationSchema.safeParse({ ...parsed, seo: { ...parsed.seo, mode: "deferred" } }).success, true)
+  })
+
+  it("keeps disabled page configuration and section content stable while moving ordered items", () => {
+    const withAboutNav = websiteEditorConfigurationSchema.parse({
+      ...editorConfiguration,
+      navigation: [
+        { page: "home", label: "Start", visible: true },
+        { page: "about", label: "Our story", visible: true },
+      ],
+    })
+    const disabled = setWebsitePageEnabled(withAboutNav, "about", false)
+    assert.equal(disabled.pages.find((page) => page.type === "about")?.sections[0].type, "about")
+    assert.deepEqual(disabled.navigation[1], { page: "about", label: "Our story", visible: false })
+    assert.equal(setWebsitePageEnabled(disabled, "home", false), disabled)
+    const movedSections = moveWebsitePageSection(withAboutNav, "home", 0, 1)
+    assert.equal(movedSections.pages[0].sections[0].type, "featured_courses")
+    assert.deepEqual((movedSections.pages[0].sections[0] as { course_ids: string[] }).course_ids, ["33333333-3333-4333-8333-333333333333"])
+    const movedNavigation = moveWebsiteNavigationItem(withAboutNav, 1, -1)
+    assert.deepEqual(movedNavigation.navigation.map((item) => item.page), ["about", "home"])
+    assert.equal(moveWebsiteNavigationItem(withAboutNav, 0, -1), withAboutNav)
   })
 
   it("loads templates and configuration and saves the complete configuration with expected revision", async () => {
