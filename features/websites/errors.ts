@@ -21,6 +21,10 @@ export function getWebsiteErrorMessage(
       return "Website changes are unavailable while this institute is inactive."
     case "WEBSITE_NOT_CONFIGURED":
       return "The website has not been initialized yet. Refresh the overview and try again."
+    case "WEBSITE_DRAFT_REVISION_CONFLICT":
+      return "The website configuration changed elsewhere. Reload the latest draft before saving your changes."
+    case "WEBSITE_CONFIGURATION_INVALID":
+      return "Some website settings are invalid. Review the highlighted values and try again."
     case "PERMISSION_DENIED":
       return "Your role does not have permission to make this website change."
     default:

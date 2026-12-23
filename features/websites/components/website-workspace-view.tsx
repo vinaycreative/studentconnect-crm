@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import Link from "next/link"
 import { zodResolver } from "@hookform/resolvers/zod"
 import {
   CheckIcon,
@@ -308,7 +309,7 @@ function WebsiteWorkspaceForInstitute({ instituteId, instituteName }: { institut
                 </ol>
                 <div className="mt-5 flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-xs text-muted-foreground">Draft revision {website.draft_revision}{website.published_revision !== null ? ` · Published revision ${website.published_revision}` : ""}{website.has_unpublished_changes ? " · Unpublished changes" : ""}</p>
-                  <Button variant="outline" disabled title="Website design tools are coming in a later setup step">Customize website<SparklesIcon /></Button>
+                  <Button variant="outline" render={<Link href="/website/editor" />}>Customize website<SparklesIcon /></Button>
                 </div>
               </div>
               {domainsQuery.isError ? <Alert variant="destructive"><CircleAlertIcon /><AlertTitle>Domain details could not be loaded</AlertTitle><AlertDescription className="flex flex-wrap items-center justify-between gap-3"><span>{domainsQuery.error instanceof Error ? domainsQuery.error.message : "The request failed."}</span><Button size="xs" variant="outline" onClick={() => void domainsQuery.refetch()}>Retry</Button></AlertDescription></Alert> : null}

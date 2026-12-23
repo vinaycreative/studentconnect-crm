@@ -8,8 +8,10 @@ import { HttpError, isRequestCanceledError } from "@/lib/http"
 
 import {
   getWebsiteDomainsSummary,
+  getWebsiteConfiguration,
   getWebsiteOverview,
   getWebsiteSlugAvailability,
+  getWebsiteTemplates,
 } from "../api"
 import { websiteQueryKeys } from "../keys"
 import { websiteSlugSchema } from "../schema"
@@ -103,6 +105,56 @@ export function useWebsiteSlugAvailability(slug: string | null) {
         })
       }
       return getWebsiteSlugAvailability(instituteId, validSlug, { signal })
+    },
+    enabled,
+    retry: shouldRetryWebsiteQuery,
+  })
+}
+
+export function useWebsiteTemplates(options?: { enabled?: boolean }) {
+  const { isAuthenticated } = useAuth()
+  const { instituteId, isReady, isSwitching } = useInstitute()
+  const enabled =
+    isAuthenticated &&
+    isReady &&
+    Boolean(instituteId) &&
+    !isSwitching &&
+    (options?.enabled ?? true)
+
+  return useQuery({
+    queryKey: websiteQueryKeys.templates(instituteId),
+    queryFn: ({ signal }) => {
+      if (!instituteId) {
+        throw new HttpError("Active institute UUID is required.", {
+          code: "INSTITUTE_CONTEXT_MISSING",
+        })
+      }
+      return getWebsiteTemplates(instituteId, { signal })
+    },
+    enabled,
+    retry: shouldRetryWebsiteQuery,
+  })
+}
+
+export function useWebsiteConfiguration(options?: { enabled?: boolean }) {
+  const { isAuthenticated } = useAuth()
+  const { instituteId, isReady, isSwitching } = useInstitute()
+  const enabled =
+    isAuthenticated &&
+    isReady &&
+    Boolean(instituteId) &&
+    !isSwitching &&
+    (options?.enabled ?? true)
+
+  return useQuery({
+    queryKey: websiteQueryKeys.configuration(instituteId),
+    queryFn: ({ signal }) => {
+      if (!instituteId) {
+        throw new HttpError("Active institute UUID is required.", {
+          code: "INSTITUTE_CONTEXT_MISSING",
+        })
+      }
+      return getWebsiteConfiguration(instituteId, { signal })
     },
     enabled,
     retry: shouldRetryWebsiteQuery,

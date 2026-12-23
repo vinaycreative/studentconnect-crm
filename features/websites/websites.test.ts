@@ -7,9 +7,12 @@ import { HttpError, configureHttpAuth, configureHttpInstitute, http } from "@/li
 
 import {
   getWebsiteDomainsSummary,
+  getWebsiteConfiguration,
   getWebsiteOverview,
   getWebsiteSlugAvailability,
+  getWebsiteTemplates,
   initializeWebsite,
+  saveWebsiteConfiguration,
   updateWebsiteSlug,
 } from "./api"
 import {
@@ -18,6 +21,12 @@ import {
   getWebsiteSlugFeedback,
 } from "./errors"
 import { websiteQueryKeys } from "./keys"
+import {
+  websiteConfigurationResponseSchema,
+  websiteEditorConfigurationSchema,
+  websiteEditorFieldsSchema,
+  websiteTemplatesResponseSchema,
+} from "./editor-schema"
 import {
   websiteOverviewResponseSchema,
   websiteSlugSchema,
@@ -52,6 +61,45 @@ const overview = {
     unpublish: false,
     revoke_content: false,
   },
+}
+
+const editorConfiguration = {
+  schema_version: 2,
+  template: "modern",
+  branding: {
+    display_name: "Northside Academy",
+    logo_asset_id: null,
+    favicon_asset_id: null,
+  },
+  appearance: {
+    primary_color: "#1f4b99",
+    secondary_color: "#f0a23b",
+    font: "modern-sans",
+    option: "clean",
+  },
+  header: { layout: "standard", show_branding: true },
+  pages: [{ type: "home", enabled: true, sections: [{ type: "hero", enabled: true }] }],
+  navigation: [{ page: "home", label: "Home", visible: true }],
+  testimonials: [{ id: "testimonial-1", quote: "Existing content remains intact." }],
+  footer: { layout: "standard", copyright_text: "© Northside" },
+  contact: { email: "office@example.test", social_links: [] },
+  lead_generation: { enabled: true },
+  privacy: { policy_mode: "institute_managed", sections: [] },
+  seo: { indexing_enabled: true, default_title: null },
+}
+
+const templateRegistry = {
+  id: "modern",
+  display_name: "Modern",
+  description: "A clean, responsive institute website foundation.",
+  appearance: {
+    fonts: ["modern-sans", "classic-serif", "geometric-sans"],
+    options: ["clean", "warm", "bold"],
+    default_primary_color: "#1f4b99",
+    default_secondary_color: "#f0a23b",
+  },
+  pages: ["home", "about", "courses"],
+  default_configuration: { template: "modern" },
 }
 
 function response(config: Parameters<AxiosAdapter>[0], data: unknown): AxiosResponse {
@@ -124,6 +172,11 @@ describe("WEB-CRM-01 Website Workspace", () => {
     const navItem = findNavItem("/website")
     assert.equal(navItem?.title, "Website")
     assert.deepEqual(navItem?.access?.anyPermissions, ["website.read"])
+    assert.equal(findNavItem("/website/editor")?.title, "Website Editor")
+    assert.notDeepEqual(
+      websiteQueryKeys.configuration(INSTITUTE_ID),
+      websiteQueryKeys.configuration("33333333-3333-4333-8333-333333333333")
+    )
   })
 
   it("parses an unconfigured overview as a successful empty state", () => {
@@ -258,5 +311,107 @@ describe("WEB-CRM-01 Website Workspace", () => {
     assert.match(getWebsiteAvailabilityReason("subscription_unavailable") ?? "", /business operations/i)
     assert.match(getWebsiteErrorMessage(new HttpError("taken", { code: "WEBSITE_SLUG_TAKEN" })), /just claimed/i)
     assert.match(getWebsiteErrorMessage(new HttpError("locked", { code: "WEBSITE_SLUG_LOCKED" })), /locked after its first publication/i)
+  })
+})
+
+describe("WEB-CRM-02 Website Editor", () => {
+  const originalAdapter = http.defaults.adapter
+
+  afterEach(() => {
+    http.defaults.adapter = originalAdapter
+    configureHttpAuth(null)
+    configureHttpInstitute(null)
+  })
+
+  it("validates the actual template registry and editable fields while preserving unrelated configuration", () => {
+    const templates = websiteTemplatesResponseSchema.parse({ data: { templates: [templateRegistry] } })
+    assert.equal(templates.data.templates[0].id, "modern")
+    assert.deepEqual(templates.data.templates[0].appearance.fonts, ["modern-sans", "classic-serif", "geometric-sans"])
+    assert.equal(websiteEditorFieldsSchema.safeParse({ displayName: "", primaryColor: "red", secondaryColor: "#ffffff", font: "custom" }).success, false)
+    const parsed = websiteEditorConfigurationSchema.parse(editorConfiguration)
+    const edited = websiteEditorConfigurationSchema.parse({
+      ...parsed,
+      branding: { ...parsed.branding, display_name: "Northside Learning" },
+      appearance: { ...parsed.appearance, primary_color: "#123456" },
+    })
+    assert.equal(edited.branding.logo_asset_id, null)
+    assert.deepEqual(edited.pages, editorConfiguration.pages)
+    assert.deepEqual(edited.navigation, editorConfiguration.navigation)
+    assert.deepEqual(edited.header, editorConfiguration.header)
+    assert.deepEqual(edited.testimonials, editorConfiguration.testimonials)
+    assert.deepEqual(edited.footer, editorConfiguration.footer)
+    assert.deepEqual(edited.contact, editorConfiguration.contact)
+    assert.deepEqual(edited.lead_generation, editorConfiguration.lead_generation)
+    assert.deepEqual(edited.privacy, editorConfiguration.privacy)
+    assert.deepEqual(edited.seo, editorConfiguration.seo)
+  })
+
+  it("loads templates and configuration and saves the complete configuration with expected revision", async () => {
+    const requests: Array<{ method: string; url: string; body: unknown; instituteId: unknown }> = []
+    configureHttpAuth({
+      getAccessToken: () => "scoped-test-token",
+      refreshAccessToken: async () => "scoped-test-token",
+    })
+    configureHttpInstitute({
+      getActiveInstituteId: () => INSTITUTE_ID,
+      isTransitioning: () => false,
+      getInstituteEpoch: () => 1,
+      getRequestSignal: () => undefined,
+    })
+    http.defaults.adapter = async (config) => {
+      const body = typeof config.data === "string" ? JSON.parse(config.data) : config.data
+      requests.push({
+        method: (config.method ?? "get").toUpperCase(),
+        url: config.url ?? "",
+        body,
+        instituteId: config.headers?.get?.("X-Institute-Id"),
+      })
+      if (config.url?.endsWith("/website/templates")) {
+        return response(config, { data: { templates: [templateRegistry] } })
+      }
+      const configData = {
+        website: { id: WEBSITE_ID, slug: website.slug },
+        revision: config.method === "put" ? 2 : 1,
+        schema_version: 2,
+        configuration: body && config.method === "put" ? body.configuration : editorConfiguration,
+      }
+      return response(config, config.method === "put"
+        ? { data: configData }
+        : { data: { ...configData, effective_navigation: [{ page: "home", label: "Home", visible: true }], upgrade_available: false } })
+    }
+
+    const templates = await getWebsiteTemplates(INSTITUTE_ID)
+    const loaded = await getWebsiteConfiguration(INSTITUTE_ID)
+    const updated = await saveWebsiteConfiguration(INSTITUTE_ID, loaded.revision, {
+      ...loaded.configuration,
+      branding: { ...loaded.configuration.branding, display_name: "Northside Learning" },
+    })
+    assert.equal(templates[0].id, "modern")
+    assert.equal(loaded.revision, 1)
+    assert.equal(updated.revision, 2)
+    assert.equal(updated.configuration.branding.display_name, "Northside Learning")
+    assert.deepEqual(updated.configuration.pages, editorConfiguration.pages)
+    assert.deepEqual(
+      requests.map(({ method, url }) => [method, url]),
+      [
+        ["GET", `/institutes/${INSTITUTE_ID}/website/templates`],
+        ["GET", `/institutes/${INSTITUTE_ID}/website/configuration`],
+        ["PUT", `/institutes/${INSTITUTE_ID}/website/configuration`],
+      ]
+    )
+    assert.equal((requests[2].body as { expected_revision: number }).expected_revision, 1)
+    assert.deepEqual(
+      (requests[2].body as { configuration: typeof editorConfiguration }).configuration.pages,
+      editorConfiguration.pages
+    )
+    assert.ok(requests.every((request) => request.instituteId === INSTITUTE_ID))
+    assert.equal(websiteConfigurationResponseSchema.safeParse({ data: loaded }).success, true)
+  })
+
+  it("maps stale draft revisions to actionable reload guidance", () => {
+    assert.match(
+      getWebsiteErrorMessage(new HttpError("stale", { code: "WEBSITE_DRAFT_REVISION_CONFLICT" })),
+      /changed elsewhere/i
+    )
   })
 })

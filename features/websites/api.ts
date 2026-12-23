@@ -12,11 +12,22 @@ import {
   websiteSlugSchema,
   websiteUpdateSlugPayloadSchema,
 } from "./schema"
+import {
+  websiteConfigurationResponseSchema,
+  websiteEditorConfigurationSchema,
+  websiteSaveConfigurationPayloadSchema,
+  websiteSaveConfigurationResponseSchema,
+  websiteTemplatesResponseSchema,
+} from "./editor-schema"
 import type {
   WebsiteDomainsSummary,
+  WebsiteConfigurationResponse,
+  WebsiteEditorConfiguration,
   WebsiteMutationResult,
   WebsiteOverviewResult,
+  WebsiteSaveConfigurationResult,
   WebsiteSlugAvailability,
+  WebsiteTemplate,
 } from "./types"
 
 const uuidSchema = z.string().uuid()
@@ -103,4 +114,46 @@ export async function updateWebsiteSlug(
     { instituteId: id }
   )
   return websiteMutationResponseSchema.parse(data).data
+}
+
+export async function getWebsiteTemplates(
+  instituteId: string,
+  options?: { signal?: AbortSignal }
+): Promise<WebsiteTemplate[]> {
+  const id = validateInstituteId(instituteId)
+  const { data } = await http.get(`/institutes/${id}/website/templates`, {
+    instituteId: id,
+    signal: options?.signal,
+  })
+  return websiteTemplatesResponseSchema.parse(data).data.templates
+}
+
+export async function getWebsiteConfiguration(
+  instituteId: string,
+  options?: { signal?: AbortSignal }
+): Promise<WebsiteConfigurationResponse["data"]> {
+  const id = validateInstituteId(instituteId)
+  const { data } = await http.get(`/institutes/${id}/website/configuration`, {
+    instituteId: id,
+    signal: options?.signal,
+  })
+  return websiteConfigurationResponseSchema.parse(data).data
+}
+
+export async function saveWebsiteConfiguration(
+  instituteId: string,
+  expectedRevision: number,
+  configuration: WebsiteEditorConfiguration
+): Promise<WebsiteSaveConfigurationResult["data"]> {
+  const id = validateInstituteId(instituteId)
+  const payload = websiteSaveConfigurationPayloadSchema.parse({
+    expected_revision: expectedRevision,
+    configuration: websiteEditorConfigurationSchema.parse(configuration),
+  })
+  const { data } = await http.put(
+    `/institutes/${id}/website/configuration`,
+    payload,
+    { instituteId: id }
+  )
+  return websiteSaveConfigurationResponseSchema.parse(data).data
 }

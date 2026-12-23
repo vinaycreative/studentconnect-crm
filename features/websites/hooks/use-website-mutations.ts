@@ -5,8 +5,16 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useInstituteStore } from "@/features/institutes/store"
 import { HttpError } from "@/lib/http"
 
-import { initializeWebsite, updateWebsiteSlug } from "../api"
+import {
+  initializeWebsite,
+  saveWebsiteConfiguration,
+  updateWebsiteSlug,
+} from "../api"
 import { websiteQueryKeys } from "../keys"
+import type {
+  WebsiteConfigurationResponse,
+  WebsiteEditorConfiguration,
+} from "../types"
 
 function assertExpectedInstitute(instituteId: string): void {
   const state = useInstituteStore.getState()
@@ -47,5 +55,41 @@ export function useUpdateWebsiteSlug() {
       queryClient.invalidateQueries({
         queryKey: websiteQueryKeys.root(variables.instituteId),
       }),
+  })
+}
+
+export function useSaveWebsiteConfiguration() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (variables: {
+      instituteId: string
+      expectedRevision: number
+      configuration: WebsiteEditorConfiguration
+    }) => {
+      assertExpectedInstitute(variables.instituteId)
+      return saveWebsiteConfiguration(
+        variables.instituteId,
+        variables.expectedRevision,
+        variables.configuration
+      )
+    },
+    onSuccess: (result, variables) => {
+      queryClient.setQueryData<WebsiteConfigurationResponse["data"]>(
+        websiteQueryKeys.configuration(variables.instituteId),
+        (current) => {
+          if (!current) return current
+          return {
+            ...current,
+            website: result.website,
+            revision: result.revision,
+            schema_version: result.schema_version,
+            configuration: result.configuration,
+          }
+        }
+      )
+      return queryClient.invalidateQueries({
+        queryKey: websiteQueryKeys.overview(variables.instituteId),
+      })
+    },
   })
 }

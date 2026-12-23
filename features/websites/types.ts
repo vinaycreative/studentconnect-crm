@@ -8,6 +8,13 @@ import type {
   websiteSlugFormSchema,
   websiteStatusSchema,
 } from "./schema"
+import type {
+  websiteConfigurationResponseSchema,
+  websiteEditorConfigurationSchema,
+  websiteEditorFieldsSchema,
+  websiteSaveConfigurationResponseSchema,
+  websiteTemplateSchema,
+} from "./editor-schema"
 
 export type WebsiteStatus = z.infer<typeof websiteStatusSchema>
 export type WebsiteOverviewResult = z.infer<typeof websiteOverviewResponseSchema>
@@ -22,6 +29,18 @@ export type WebsiteMutationResult = z.infer<
   typeof websiteMutationResponseSchema
 >["data"]
 export type WebsiteSlugFormInput = z.input<typeof websiteSlugFormSchema>
+
+export type WebsiteEditorConfiguration = z.infer<
+  typeof websiteEditorConfigurationSchema
+>
+export type WebsiteEditorFields = z.infer<typeof websiteEditorFieldsSchema>
+export type WebsiteTemplate = z.infer<typeof websiteTemplateSchema>
+export type WebsiteConfigurationResponse = z.infer<
+  typeof websiteConfigurationResponseSchema
+>
+export type WebsiteSaveConfigurationResult = z.infer<
+  typeof websiteSaveConfigurationResponseSchema
+>
 
 export type WebsiteSlugFeedback = {
   state: "invalid" | "waiting" | "checking" | "available" | "taken" | "reserved" | "error"
