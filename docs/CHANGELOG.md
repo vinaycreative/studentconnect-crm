@@ -1,3 +1,19 @@
+## WEB-CRM-02 Website Editor, Branding & Appearance — 2026-12-23
+
+**Built**
+
+- Added `/website/editor` with institute-scoped template/configuration queries and revision-aware full draft configuration saves.
+- Added template, branding, and appearance panels for the actual `modern` template, website display name, registered colors and font, with logo/favicon reference fallbacks and a lightweight desktop/mobile preview.
+- Preserved unedited configuration fields, gated edits by website permissions and entitlement, protected unsaved changes, and added explicit revision-conflict reload handling.
+- Connected the Website overview's Customize action and sidebar navigation to the editor. No backend endpoints or dependencies changed.
+
+**Verification**
+
+- Website tests: 10/10 passed; full CRM regression: 159/159 passed.
+- Focused ESLint, `npx tsc --noEmit`, `npm run build`, and `git diff --check` passed.
+- Browser route check confirmed unauthenticated redirect to login. Authenticated editor/save E2E remains pending because no agent-controlled CRM login was available; no website data was changed or published.
+- Implemented on `feature/web-crm-02-website-editor`, based on CRM `features/website`; awaiting review before integration. CRM `dev` and backend `dev` remain untouched.
+
 ## WEB-CRM-00 Website API Documentation Synchronization — 2026-12-23
 
 **Documentation**
