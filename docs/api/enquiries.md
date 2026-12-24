@@ -106,7 +106,7 @@ export interface FollowupResponse {
 }
 ```
 
-Course interests are UUIDs, not embedded course objects. `website_attribution` is null for non-website enquiries and contains the accepted website hostname, landing path, referrer and UTM attribution fields for website-originated records; consent timestamps and policy reference are not returned. Member and branch names are not hydrated. Resolve labels using existing authorized APIs. `created_by` is the current institute member for created enquiries; it is nullable in the response type for existing data.
+Course interests are UUIDs, not embedded course objects. `website_attribution` is null for non-website enquiries and contains the accepted website hostname, landing path, referrer and UTM attribution fields for website-originated records. The current allowlist is `hostname`, `landing_path`, `referrer`, `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, and `utm_term`; any field can be null. Consent timestamps and policy reference are not returned. Member and branch names are not hydrated. Resolve labels using existing authorized APIs. `created_by` is the current institute member for created enquiries; it is nullable in the response type for existing data.
 
 ## 1. List enquiries
 

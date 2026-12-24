@@ -306,6 +306,12 @@ export const navGroups: NavGroup[] = [
         icon: BookOpenIcon,
         access: { anyPermissions: ["website.content.read"] },
       },
+      {
+        title: "Website Settings",
+        href: "/website/settings",
+        icon: SettingsIcon,
+        access: { anyPermissions: ["website.read"] },
+      },
     ],
   },
   {
