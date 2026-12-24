@@ -9,9 +9,9 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; centralized backend API/auth/tenancy contracts `[PENDING CLARIFICATION]` before API-backed features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** WEB-CRM-03 Pages, Sections, Navigation, Header & Footer
-- **Current Phase:** WEB-CRM-03 merged from `feature/web-crm-03-pages-sections-navigation` into CRM aggregation branch `features/website` and pushed. Focused lint, typecheck, 160 CRM tests, production build, and diff check pass. Authenticated UI/save verification remains pending because no agent-controlled CRM login is available.
-- **Human Approval Required:** NO — user approved commit, push, and merge into `features/website`.
+- **Current Task:** WEB-CRM-05 Achievements, Testimonials & Marketing Content
+- **Current Phase:** WEB-CRM-05 implementation and automated checks complete on `feature/web-crm-05-achievements-testimonials-marketing`, based on `features/website`. Commit, push, and merge are approved and in progress. Authenticated local mutation and browser workflow verification remain unavailable without a CRM session and safe test records.
+- **Human Approval Required:** NO — user explicitly approved commit, push, and merge of WEB-CRM-05 into `features/website`.
 - **Blocked:** No API contract blocker identified. The backend has no Footer Student Portal setting; the supported Student Portal option is in Header. Authenticated local save verification requires a CRM login.
 
 ## Foundation
@@ -28,6 +28,7 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 | Website Workspace, Initialization & Overview (WEB-CRM-01) | Completed (Automated Checks Pass; User Confirmed Live API/UI) | `features/website` | `docs/features/website-workspace-initialization.md` | `/website` overview, explicit initialization, availability-checked slug changes, lifecycle/entitlement states; task branch merged into the aggregation branch and `dev` remains untouched. |
 | Website Editor, Branding & Appearance (WEB-CRM-02) | Completed (Automated Checks Pass; Authenticated Save E2E Pending) | `features/website` | `docs/features/website-editor-branding-appearance.md` | API-backed template/config reads and revision-aware full draft save; display name, colors, registered font, asset-reference fallbacks, preview, dirty navigation guard; 159 tests + focused lint + typecheck + build pass. Task branch merged and aggregation branch pushed; `dev` remains untouched. |
 | Public Course, Faculty & Branch Management (WEB-CRM-04) | Implemented (Focused Checks + Build Pass; Full Lint Has Existing Blocker) | `feature/web-crm-04-public-content-management` → `features/website` | `docs/features/website-public-content-management.md` | `/website/content` uses combined operational/profile APIs, draft profile editing, consent actions, profile removal/revocation, and revision-checked featured content selections. No authenticated live mutation was performed. |
+| Achievements, Testimonials & Marketing Content (WEB-CRM-05) | Implemented (24/24 Focused Tests, Changed-File Lint, Typecheck, Build Pass; Full Lint Has Existing Blocker) | `feature/web-crm-05-achievements-testimonials-marketing` | `docs/features/website-achievements-testimonials-marketing.md` | Adds achievement eligibility/selection and supported external record handling, consent-aware testimonial management, revocation, and actual marketing values in the existing editor preview. No authenticated live mutation was performed. |
 | Pages, Sections, Navigation, Header & Footer (WEB-CRM-03) | Completed (Automated Checks Pass; Authenticated E2E Pending) | `features/website` | `docs/features/website-pages-sections-navigation.md` | Extended the shared revision-aware editor with fixed pages, schema-backed sections/layouts, navigation, header and footer; 160 CRM tests + focused lint + typecheck + build pass. Task branch merged and aggregation branch pushed; `dev` remains untouched. |
 | Project Understanding (Stage 1) | Completed (Scope) | `feature/crm-dashboard-ui` | `PROJECT.md`, `ARCHITECTURE.md` | `PROJECT.md` populated; backend API/auth specs deferred until feature work |
 | Project / Code Setup (Stage 2) | Completed | `feature/crm-dashboard-ui` | `ARCHITECTURE.md`, `CHANGELOG.md` | Missing foundation libs + HTTP/Query/Toast plumbing configured and verified |
@@ -79,7 +80,7 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 
 ## Current Focus
 
-WEB-CRM-04 Public Course, Faculty & Branch Management is being implemented on `feature/web-crm-04-public-content-management`, based on the `features/website` CRM aggregation branch. Verification and documentation are tracked in `docs/features/website-public-content-management.md`. No task commit, push or merge has been requested.
+WEB-CRM-05 Achievements, Testimonials & Marketing Content is being implemented on `feature/web-crm-05-achievements-testimonials-marketing`, based on the `features/website` CRM aggregation branch. Verification and documentation are tracked in `docs/features/website-achievements-testimonials-marketing.md`. No task commit, push or merge has been requested.
 
 ## Next
 

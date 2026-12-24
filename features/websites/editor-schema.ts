@@ -141,7 +141,7 @@ const websiteNavigationItemSchema = z.object({
   visible: z.boolean(),
 }).strict()
 
-const testimonialSchema = z.object({
+export const websiteTestimonialSchema = z.object({
   id: z.string().uuid(),
   author_name: shortTextSchema,
   author_type: z.enum(["student", "parent"]),
@@ -219,7 +219,7 @@ export const websiteEditorConfigurationSchema = z.object({
     })
     if (!seen.has("home")) ctx.addIssue({ code: "custom", path: [], message: "Home page is required." })
   }),
-  testimonials: z.array(testimonialSchema).max(40).superRefine((items, ctx) => {
+  testimonials: z.array(websiteTestimonialSchema).max(40).superRefine((items, ctx) => {
     const ids = new Set<string>()
     items.forEach((item, index) => {
       if (ids.has(item.id)) ctx.addIssue({ code: "custom", path: [index, "id"], message: "Testimonial identifiers must be unique." })

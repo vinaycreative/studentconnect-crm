@@ -11,6 +11,10 @@ export const websiteQueryKeys = {
     instituteQueryKeys.scoped(instituteId, "website", "templates"),
   configuration: (instituteId: string | null | undefined) =>
     instituteQueryKeys.scoped(instituteId, "website", "configuration"),
+  eligibleAchievements: (instituteId: string | null | undefined, offset = 0) =>
+    instituteQueryKeys.scoped(instituteId, "website", "eligible-achievements", offset),
+  testimonials: (instituteId: string | null | undefined) =>
+    instituteQueryKeys.scoped(instituteId, "website", "testimonials"),
   slugAvailability: (
     instituteId: string | null | undefined,
     slug: string | null | undefined
