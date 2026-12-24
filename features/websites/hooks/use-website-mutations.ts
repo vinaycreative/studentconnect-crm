@@ -7,8 +7,12 @@ import { HttpError } from "@/lib/http"
 
 import {
   initializeWebsite,
+  createWebsiteDomain,
+  disconnectWebsiteDomain,
   saveWebsiteConfiguration,
+  selectWebsitePrimaryDomain,
   updateWebsiteSlug,
+  verifyWebsiteDomain,
 } from "../api"
 import { websiteQueryKeys } from "../keys"
 import type {
@@ -65,6 +69,45 @@ export function useUpdateWebsiteSlug() {
       queryClient.invalidateQueries({
         queryKey: websiteQueryKeys.root(variables.instituteId),
       }),
+  })
+}
+
+function invalidateWebsiteDomains(queryClient: ReturnType<typeof useQueryClient>, instituteId: string) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: websiteQueryKeys.domains(instituteId) }),
+    queryClient.invalidateQueries({ queryKey: websiteQueryKeys.overview(instituteId) }),
+  ])
+}
+
+export function useCreateWebsiteDomain() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (value: { instituteId: string; hostname: string }) => { assertExpectedInstitute(value.instituteId); return createWebsiteDomain(value.instituteId, value.hostname) },
+    onSuccess: (_result, value) => invalidateWebsiteDomains(queryClient, value.instituteId),
+  })
+}
+
+export function useVerifyWebsiteDomain() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (value: { instituteId: string; domainId: string }) => { assertExpectedInstitute(value.instituteId); return verifyWebsiteDomain(value.instituteId, value.domainId) },
+    onSuccess: (_result, value) => invalidateWebsiteDomains(queryClient, value.instituteId),
+  })
+}
+
+export function useSelectWebsitePrimaryDomain() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (value: { instituteId: string; domainId: string | null }) => { assertExpectedInstitute(value.instituteId); return selectWebsitePrimaryDomain(value.instituteId, value.domainId) },
+    onSuccess: (_result, value) => invalidateWebsiteDomains(queryClient, value.instituteId),
+  })
+}
+
+export function useDisconnectWebsiteDomain() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (value: { instituteId: string; domainId: string }) => { assertExpectedInstitute(value.instituteId); return disconnectWebsiteDomain(value.instituteId, value.domainId) },
+    onSuccess: (_result, value) => invalidateWebsiteDomains(queryClient, value.instituteId),
   })
 }
 

@@ -780,3 +780,9 @@ Never edit old entries.
 
 - BE-09 has no file upload, file picker/listing, preview, download, signed URL, or private-file resolution endpoint. Document/image materials can only reference an existing `shared_files` UUID.
 - Repository-wide lint has an existing unrelated error in the fee collection dialog. The feature files pass targeted lint; production build passes using Webpack because the default Turbopack build is blocked by the sandbox's port-binding restriction.
+# WEB-CRM-08 — Domain Management
+
+- Added `/website/domains` for the default hostname, custom domain state, DNS instructions, ownership/routing/SSL checks, verification refresh, primary domain, fallback and disconnection/cleanup state.
+- Reused the WEB-CRM-01 slug editor and institute-scoped website API/query infrastructure; added no dependencies or backend changes.
+- Added contract tests for domain route scoping, hostname input shape and backend lifecycle states.
+- Live Vercel, DNS, SSL, public serving and authenticated mutation verification were not performed.

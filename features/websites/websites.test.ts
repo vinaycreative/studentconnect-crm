@@ -199,6 +199,8 @@ describe("WEB-CRM-01 Website Workspace", () => {
     assert.deepEqual(findNavItem("/website/content")?.access?.anyPermissions, ["website.content.read"])
     assert.equal(findNavItem("/website/settings")?.title, "Website Settings")
     assert.deepEqual(findNavItem("/website/settings")?.access?.anyPermissions, ["website.read"])
+    assert.equal(findNavItem("/website/domains")?.title, "Domains")
+    assert.deepEqual(findNavItem("/website/domains")?.access?.anyPermissions, ["website.read"])
     assert.notDeepEqual(
       websiteQueryKeys.configuration(INSTITUTE_ID),
       websiteQueryKeys.configuration("33333333-3333-4333-8333-333333333333")

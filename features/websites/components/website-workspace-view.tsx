@@ -295,6 +295,10 @@ function WebsiteWorkspaceForInstitute({ instituteId, instituteName }: { institut
                 <div className="flex min-w-0 items-center gap-3 rounded-xl border bg-card p-4"><div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><RefreshCwIcon className="size-5" /></div><div className="min-w-0"><p className="text-xs text-muted-foreground">Last published</p><p className="font-semibold">{formatDate(website.published_at)}</p></div></div>
                 <div className="flex min-w-0 items-center gap-3 rounded-xl border bg-card p-4"><div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><GlobeIcon className="size-5" /></div><div className="min-w-0"><p className="text-xs text-muted-foreground">Custom domain</p><p className="font-semibold">{domainsQuery.isPending ? "Loading…" : domainsQuery.data?.domains.some((domain) => domain.active) ? "Connected" : "Not connected"}</p></div></div>
               </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/20 p-3">
+                <div><p className="text-sm font-medium">Domain management</p><p className="text-xs text-muted-foreground">Connect a custom domain, review DNS status, or change the effective hostname.</p></div>
+                <Button size="sm" variant="outline" render={<Link href="/website/domains" />}>Manage domains<GlobeIcon /></Button>
+              </div>
               <div className="rounded-xl border p-4 sm:p-5">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                   <div><h3 className="font-semibold">Get your website ready</h3><p className="mt-1 text-sm text-muted-foreground">Your website identity is set up. Continue with the remaining setup steps as they become available.</p></div>

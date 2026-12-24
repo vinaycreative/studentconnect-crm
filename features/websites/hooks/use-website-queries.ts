@@ -8,6 +8,7 @@ import { HttpError, isRequestCanceledError } from "@/lib/http"
 
 import {
   getWebsiteDomainsSummary,
+  getWebsiteDomain,
   getWebsiteConfiguration,
   getWebsiteOverview,
   getWebsiteSlugAvailability,
@@ -81,6 +82,21 @@ export function useWebsiteDomainsSummary(options?: { enabled?: boolean }) {
         })
       }
       return getWebsiteDomainsSummary(instituteId, { signal })
+    },
+    enabled,
+    retry: shouldRetryWebsiteQuery,
+  })
+}
+
+export function useWebsiteDomainDetails(domainId: string | null) {
+  const { isAuthenticated } = useAuth()
+  const { instituteId, isReady, isSwitching } = useInstitute()
+  const enabled = isAuthenticated && isReady && Boolean(instituteId && domainId) && !isSwitching
+  return useQuery({
+    queryKey: [...websiteQueryKeys.domains(instituteId), "detail", domainId],
+    queryFn: ({ signal }) => {
+      if (!instituteId || !domainId) throw new HttpError("Website domain and institute are required.", { code: "INSTITUTE_CONTEXT_MISSING" })
+      return getWebsiteDomain(instituteId, domainId, { signal })
     },
     enabled,
     retry: shouldRetryWebsiteQuery,

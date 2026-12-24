@@ -13,6 +13,15 @@ import {
   websiteUpdateSlugPayloadSchema,
 } from "./schema"
 import {
+  websiteDomainCreatePayloadSchema,
+  websiteDomainCreateResponseSchema,
+  websiteDomainDetailResponseSchema,
+  websiteDomainDisconnectResponseSchema,
+  websiteDomainVerifyResponseSchema,
+  websitePrimaryDomainPayloadSchema,
+  websitePrimaryDomainResponseSchema,
+} from "./domain-schema"
+import {
   websiteConfigurationResponseSchema,
   websiteEditorConfigurationSchema,
   websiteSaveConfigurationPayloadSchema,
@@ -68,6 +77,41 @@ export async function getWebsiteDomainsSummary(
     signal: options?.signal,
   })
   return websiteDomainsSummaryResponseSchema.parse(data).data
+}
+
+export async function getWebsiteDomain(instituteId: string, domainId: string, options?: { signal?: AbortSignal }) {
+  const id = validateInstituteId(instituteId)
+  const domain = uuidSchema.parse(domainId)
+  const { data } = await http.get(`/institutes/${id}/website/domains/${domain}`, { instituteId: id, signal: options?.signal })
+  return websiteDomainDetailResponseSchema.parse(data).data.domain
+}
+
+export async function createWebsiteDomain(instituteId: string, hostname: string) {
+  const id = validateInstituteId(instituteId)
+  const payload = websiteDomainCreatePayloadSchema.parse({ hostname })
+  const { data } = await http.post(`/institutes/${id}/website/domains`, payload, { instituteId: id })
+  return websiteDomainCreateResponseSchema.parse(data).data.domain
+}
+
+export async function verifyWebsiteDomain(instituteId: string, domainId: string) {
+  const id = validateInstituteId(instituteId)
+  const domain = uuidSchema.parse(domainId)
+  const { data } = await http.post(`/institutes/${id}/website/domains/${domain}/verify`, {}, { instituteId: id })
+  return websiteDomainVerifyResponseSchema.parse(data).data.domain
+}
+
+export async function selectWebsitePrimaryDomain(instituteId: string, domainId: string | null) {
+  const id = validateInstituteId(instituteId)
+  const payload = websitePrimaryDomainPayloadSchema.parse({ domain_id: domainId })
+  const { data } = await http.put(`/institutes/${id}/website/domains/primary`, payload, { instituteId: id })
+  return websitePrimaryDomainResponseSchema.parse(data).data
+}
+
+export async function disconnectWebsiteDomain(instituteId: string, domainId: string) {
+  const id = validateInstituteId(instituteId)
+  const domain = uuidSchema.parse(domainId)
+  const { data } = await http.delete(`/institutes/${id}/website/domains/${domain}`, { instituteId: id })
+  return websiteDomainDisconnectResponseSchema.parse(data).data.domain
 }
 
 export async function getWebsiteSlugAvailability(
