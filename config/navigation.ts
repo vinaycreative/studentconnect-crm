@@ -300,6 +300,12 @@ export const navGroups: NavGroup[] = [
         icon: PaletteIcon,
         access: { anyPermissions: ["website.read"] },
       },
+      {
+        title: "Public Content",
+        href: "/website/content",
+        icon: BookOpenIcon,
+        access: { anyPermissions: ["website.content.read"] },
+      },
     ],
   },
   {
