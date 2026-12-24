@@ -312,6 +312,12 @@ export const navGroups: NavGroup[] = [
         icon: SettingsIcon,
         access: { anyPermissions: ["website.read"] },
       },
+      {
+        title: "Domains",
+        href: "/website/domains",
+        icon: GlobeIcon,
+        access: { anyPermissions: ["website.read"] },
+      },
     ],
   },
   {

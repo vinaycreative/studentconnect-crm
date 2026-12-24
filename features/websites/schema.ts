@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { websiteDomainRecordSchema } from "./domain-schema"
+
 export const websiteStatusSchema = z.enum(["draft", "published", "unpublished"])
 
 /** Mirrors the backend slug format. Platform-reserved names are left to the API. */
@@ -67,12 +69,14 @@ export const websiteDomainsSummaryResponseSchema = z.object({
     configured_primary_hostname: z.string().min(1).nullable(),
     effective_primary_hostname: z.string().min(1),
     domains: z.array(
-      z.object({
-        id: z.string().uuid(),
-        hostname: z.string().min(1),
-        status: z.string(),
-        is_primary: z.boolean(),
+      websiteDomainRecordSchema.extend({
+        registrable_domain: z.string().min(1),
+        verification_token: z.string().nullable(),
+        verified: z.boolean(),
         active: z.boolean(),
+        created_at: z.string().datetime(),
+        updated_at: z.string().datetime(),
+        permitted_actions: z.object({ disconnect: z.boolean(), verify: z.boolean() }),
       })
     ),
     entitlement: z.object({ custom_domain_enabled: z.boolean() }),
