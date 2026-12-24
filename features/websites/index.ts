@@ -1,5 +1,6 @@
 export { WebsiteWorkspaceView } from "./components/website-workspace-view"
 export { WebsiteEditorView } from "./components/website-editor-view"
+export { PublicContentView } from "./components/public-content-view"
 export {
   getWebsiteAvailabilityReason,
   getWebsiteErrorMessage,

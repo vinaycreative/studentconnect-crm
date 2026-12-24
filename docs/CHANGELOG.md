@@ -1,3 +1,16 @@
+## WEB-CRM-04 Public Course, Faculty & Branch Management — 2026-12-23
+
+**Built**
+
+- Added `/website/content` with Courses, Faculty and Branches tabs backed by the combined paginated operational/profile APIs. Added public profile forms, server-side search, eligibility and draft visibility states, consent confirmation/withdrawal, revision-aware profile removal, and authorized emergency revocation.
+- Added existing homepage section selection controls for Featured Courses, Faculty Showcase and Branches using the complete revision-checked configuration save. Connected Website Overview and sidebar navigation.
+- Added strict request and response schemas for supported course marketing price, faculty consent, branch public contact/opening hours and revocation contracts. Operational fees, private records and operational CRUD remain outside the workspace.
+
+**Verification**
+
+- Public website schema/editor tests: 15/15 pass; changed-file ESLint and `npx tsc --noEmit` pass; `npm run build -- --webpack` passes; `http://localhost:3001/website/content` returns HTTP 200. `npm run lint` is blocked by existing `react-hooks/set-state-in-effect` error and a dependency warning in `features/fees/components/collect-payment-dialog.tsx:40`. No authenticated local mutation, consent withdrawal, revocation or publication was performed.
+- Implemented on `feature/web-crm-04-public-content-management`, based on `features/website`; task changes remain uncommitted and unpushed.
+
 ## WEB-CRM-03 Pages, Sections, Navigation, Header & Footer — 2026-12-23
 
 **Built**
