@@ -16,6 +16,8 @@ import {
 import { websiteQueryKeys } from "../keys"
 import { websiteSlugSchema } from "../schema"
 import { getEligibleWebsiteAchievements, getWebsiteTestimonials } from "../marketing-api"
+import { getWebsiteAssetPreview, getWebsiteAssets } from "../media-api"
+import type { WebsiteAssetType } from "../media-schema"
 
 const NON_RETRYABLE_STATUSES = new Set([400, 401, 403, 404, 409])
 
@@ -186,6 +188,37 @@ export function useWebsiteTestimonials(options?: { enabled?: boolean }) {
       return getWebsiteTestimonials(instituteId, signal)
     },
     enabled: isAuthenticated && isReady && Boolean(instituteId) && !isSwitching && (options?.enabled ?? true),
+    retry: shouldRetryWebsiteQuery,
+  })
+}
+
+export function useWebsiteAssets(options: { assetType?: WebsiteAssetType; status?: "available" | "revoked"; offset?: number; enabled?: boolean } = {}) {
+  const { isAuthenticated } = useAuth()
+  const { instituteId, isReady, isSwitching } = useInstitute()
+  return useQuery({
+    queryKey: websiteQueryKeys.assets(instituteId, options.assetType, options.status ?? "available", options.offset ?? 0),
+    queryFn: ({ signal }) => {
+      if (!instituteId) throw new HttpError("Active institute UUID is required.", { code: "INSTITUTE_CONTEXT_MISSING" })
+      return getWebsiteAssets(instituteId, { assetType: options.assetType, status: options.status, limit: 50, offset: options.offset ?? 0, signal })
+    },
+    enabled: isAuthenticated && isReady && Boolean(instituteId) && !isSwitching && (options.enabled ?? true),
+    retry: shouldRetryWebsiteQuery,
+  })
+}
+
+export function useWebsiteAssetPreview(assetId: string | null, enabled = true) {
+  const { isAuthenticated } = useAuth()
+  const { instituteId, isReady, isSwitching } = useInstitute()
+  return useQuery({
+    queryKey: websiteQueryKeys.assetPreview(instituteId, assetId),
+    queryFn: ({ signal }) => {
+      if (!instituteId || !assetId) throw new HttpError("An active institute and website asset are required.", { code: "INSTITUTE_CONTEXT_MISSING" })
+      return getWebsiteAssetPreview(instituteId, assetId, signal)
+    },
+    enabled: enabled && isAuthenticated && isReady && Boolean(instituteId && assetId) && !isSwitching,
+    staleTime: 25_000,
+    gcTime: 45_000,
+    refetchOnWindowFocus: false,
     retry: shouldRetryWebsiteQuery,
   })
 }
