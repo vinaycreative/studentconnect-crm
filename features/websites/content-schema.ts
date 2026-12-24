@@ -50,4 +50,4 @@ export const branchProfilePayloadSchema = z.object({
   description: z.string().trim().max(5000), public_phone: publicPhone, public_email: z.string().email().nullable(), whatsapp_number: publicPhone,
   opening_hours: openingHoursSchema, maps_url: z.string().url().refine(v => /^https?:\/\//i.test(v), "Use an HTTP(S) map URL.").nullable(), cover_asset_id: uuid.nullable(), is_visible: z.boolean(), display_order: z.number().int().min(0).max(100000),
 }).strict()
-export const revocationPayloadSchema = z.object({ target_type: z.enum(["course_profile", "faculty_profile", "branch_profile"]), target_id: uuid, reason: z.string().trim().min(1).max(1000) }).strict()
+export const revocationPayloadSchema = z.object({ target_type: z.enum(["course_profile", "faculty_profile", "branch_profile", "achievement", "testimonial"]), target_id: uuid, reason: z.string().trim().min(1).max(1000) }).strict()

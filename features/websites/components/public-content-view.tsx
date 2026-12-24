@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react"
 import Link from "next/link"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { BookOpen, Building2, UserRound, Search, Pencil, Trash2, ShieldAlert, CheckCircle2 } from "lucide-react"
+import { Award, BookOpen, Building2, MessageSquareQuote, UserRound, Search, Pencil, Trash2, ShieldAlert, CheckCircle2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { PageHeader } from "@/components/shared/page-header"
@@ -24,6 +24,7 @@ import { getWebsiteBranches, getWebsiteCourses, getWebsiteFaculty, removeWebsite
 import { useSaveWebsiteConfiguration } from "../hooks/use-website-mutations"
 import { useWebsiteConfiguration, useWebsiteOverview } from "../hooks/use-website-queries"
 import { websiteQueryKeys } from "../keys"
+import { WebsiteAchievementsPanel, WebsiteTestimonialsPanel } from "./website-marketing-content"
 
 type Kind = "courses" | "faculty" | "branches"
 type Item = { id: string; label: string; summary: string; status: string; configured: boolean; eligible: boolean; profile: Record<string, unknown> | null; raw: unknown }
@@ -45,6 +46,7 @@ function PublicContentWorkspace() {
   const auth = useAuthorization()
   const queryClient = useQueryClient()
   const [kind, setKind] = useState<Kind>("courses")
+  const [activeTab, setActiveTab] = useState<Kind | "achievements" | "testimonials">("courses")
   const [search, setSearch] = useState("")
   const [selected, setSelected] = useState<Item | null>(null)
   const [selectedInstituteId, setSelectedInstituteId] = useState<string | null>(null)
@@ -61,7 +63,7 @@ function PublicContentWorkspace() {
   const canEditConfiguration = canManageWebsite && Boolean(overviewQuery.data?.configured && overviewQuery.data.entitlement.enabled)
   const canConsent = auth.hasPermission("website.consent.manage")
   const canRevoke = auth.hasPermission("website.content.revoke")
-  const enabled = !!instituteId && isReady && !isSwitching && canRead
+  const enabled = !!instituteId && isReady && !isSwitching && canRead && activeTab !== "achievements" && activeTab !== "testimonials"
   const queryKey = [...websiteQueryKeys.root(instituteId), "public-content", kind, search]
   const query = useQuery({ queryKey, enabled, queryFn: ({signal}) => {
     if (!instituteId) throw new Error("Choose an institute first.")
@@ -119,12 +121,15 @@ function PublicContentWorkspace() {
     openItem(item);setForm(next)
   }
   const tabs: {id:Kind;label:string;icon:LucideIcon}[]=[{id:"courses",label:"Courses",icon:BookOpen},{id:"faculty",label:"Faculty",icon:UserRound},{id:"branches",label:"Branches",icon:Building2}]
+  const workspaceTabs: {id:Kind | "achievements" | "testimonials";label:string;icon:LucideIcon}[]=[...tabs,{id:"achievements",label:"Achievements",icon:Award},{id:"testimonials",label:"Testimonials",icon:MessageSquareQuote}]
   const recordLabel = kind === "courses" ? "course" : kind === "faculty" ? "faculty" : "branch"
   if (!canRead) return <Card><CardHeader><CardTitle>Public Content access required</CardTitle><CardDescription>You need website.content.read permission to view website profiles.</CardDescription></CardHeader></Card>
+  if (overviewQuery.data?.configured === false) return <Card><CardHeader><CardTitle>Set up your website first</CardTitle><CardDescription>Public content needs an initialized website. Opening setup will not create one automatically.</CardDescription></CardHeader><CardContent><Button render={<Link href="/website"/>}>Open Website setup</Button></CardContent></Card>
   if (query.isError && query.error instanceof HttpError && query.error.code === "WEBSITE_NOT_CONFIGURED") return <Card><CardHeader><CardTitle>Set up your website first</CardTitle><CardDescription>Public content profiles need an initialized website. Opening the setup page will not create one automatically.</CardDescription></CardHeader><CardContent><Button render={<Link href="/website"/>}>Open Website setup</Button></CardContent></Card>
+  if (activeTab === "achievements" || activeTab === "testimonials") return <div className="space-y-5"><PageHeader title="Public Content" description="Manage eligible achievements and consented testimonials for your website draft."/><div className="flex flex-wrap gap-2" role="tablist" aria-label="Public content type">{workspaceTabs.map(t=>{const Icon=t.icon;return <Button key={t.id} role="tab" aria-selected={activeTab===t.id} variant={activeTab===t.id?"default":"outline"} onClick={()=>{setActiveTab(t.id);if(t.id==="courses"||t.id==="faculty"||t.id==="branches")setKind(t.id)}}><Icon className="mr-2 size-4"/>{t.label}</Button>})}</div>{activeTab==="achievements"?<WebsiteAchievementsPanel key={instituteId ?? "none"}/>:<WebsiteTestimonialsPanel key={instituteId ?? "none"}/>}</div>
   return <div className="space-y-5">
     <PageHeader title="Public Content" description="Manage website profiles for your existing courses, faculty and branches. Changes remain in draft until publication." />
-    <div className="flex flex-wrap gap-2" role="tablist" aria-label="Public content type">{tabs.map(t=>{const Icon=t.icon;return <Button key={t.id} role="tab" aria-selected={kind===t.id} variant={kind===t.id?"default":"outline"} onClick={()=>{setKind(t.id);setSearch("")}}><Icon className="mr-2 size-4"/>{t.label}</Button>})}</div>
+    <div className="flex flex-wrap gap-2" role="tablist" aria-label="Public content type">{workspaceTabs.map(t=>{const Icon=t.icon;return <Button key={t.id} role="tab" aria-selected={activeTab===t.id} variant={activeTab===t.id?"default":"outline"} onClick={()=>{setActiveTab(t.id);if(t.id==="courses"||t.id==="faculty"||t.id==="branches"){setKind(t.id);setSearch("")}}}><Icon className="mr-2 size-4"/>{t.label}</Button>})}</div>
     {configurationQuery.isSuccess&&featuredSection&&<Card><CardHeader><CardTitle className="text-base">Homepage {tabs.find(t=>t.id===kind)?.label} selection</CardTitle><CardDescription>{featuredSection.enabled?"Choose configured profiles for this existing section. Selection saves the website draft and does not publish it.":"This homepage section is disabled. Enable it in Website Editor before selecting profiles."}</CardDescription></CardHeader><CardContent className="flex flex-wrap gap-3">{list.filter(item=>item.configured&&item.eligible&&item.profile).map(item=><label key={item.id} className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm"><input type="checkbox" checked={selectedProfileIds.includes(item.profile!.id as string)} disabled={!featuredSection.enabled||!canEditConfiguration||saveConfiguration.isPending} onChange={e=>void toggleFeatured(item.profile!.id as string,e.target.checked)}/>{item.label}</label>)}{!list.some(item=>item.configured&&item.eligible&&item.profile)&&<p className="text-sm text-muted-foreground">Configure an eligible public profile to add it here.</p>}</CardContent></Card>}
     <Card><CardHeader className="pb-3"><div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><CardTitle>{tabs.find(t=>t.id===kind)?.label}</CardTitle><CardDescription>Operational records are read-only here. Configure a separate public website profile.</CardDescription></div><div className="relative w-full sm:max-w-xs"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground"/><Input className="pl-9" aria-label={`Search ${kind}`} placeholder="Search records" value={search} onChange={e=>setSearch(e.target.value)}/></div></div></CardHeader><CardContent>
       {query.isPending?<p className="py-10 text-center text-muted-foreground">Loading {kind}…</p>:query.isError?<div className="space-y-3 py-8 text-center"><p className="text-destructive">Could not load website content: {message(query.error)}</p><Button variant="outline" onClick={()=>void query.refetch()}>Try again</Button></div>:list.length===0?<p className="py-10 text-center text-muted-foreground">No matching operational records found.</p>:<div className="divide-y">{list.map(item=><div key={item.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="font-medium">{item.label}</p><p className="truncate text-sm text-muted-foreground">{item.summary||"No public summary"}</p><div className="mt-2 flex flex-wrap gap-2"><Badge variant={item.eligible?"secondary":"destructive"}>{item.eligible?`Operational: ${item.status}`:`Ineligible: ${item.status}`}</Badge><Badge variant={item.configured?"outline":"secondary"}>{item.configured?(Boolean(item.profile?.is_visible)?"Visible in draft":"Configured · hidden in draft"):"Not configured"}</Badge>{kind==="faculty"&&<Badge variant={hasCurrentConsent(item.profile)?"outline":"destructive"}>{hasCurrentConsent(item.profile)?"Consent confirmed":"Consent required"}</Badge>}</div></div><div className="flex flex-wrap gap-2"><Button variant="outline" disabled={!canEditProfiles||isSwitching} onClick={()=>edit(item)}><Pencil className="mr-2 size-4"/>{item.configured?"Edit profile":"Configure"}</Button>{item.configured&&canEditProfiles&&<Button variant="ghost" size="icon" aria-label="Remove website profile" onClick={()=>{openItem(item);setConfirm("remove")}}><Trash2 className="size-4"/></Button>}{kind==="faculty"&&item.configured&&canConsent&&hasCurrentConsent(item.profile)&&<Button variant="outline" disabled={isSwitching} onClick={()=>{openItem(item);setConfirm("withdraw")}}>Withdraw consent</Button>}{item.configured&&canRevoke&&<Button variant="destructive" size="icon" aria-label="Immediately revoke public profile" disabled={isSwitching} onClick={()=>{openItem(item);setRevocationReason("");setConfirm("revoke")}}><ShieldAlert className="size-4"/></Button>}</div></div>)}</div>}

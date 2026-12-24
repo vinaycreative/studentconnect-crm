@@ -15,6 +15,7 @@ import {
 } from "../api"
 import { websiteQueryKeys } from "../keys"
 import { websiteSlugSchema } from "../schema"
+import { getEligibleWebsiteAchievements, getWebsiteTestimonials } from "../marketing-api"
 
 const NON_RETRYABLE_STATUSES = new Set([400, 401, 403, 404, 409])
 
@@ -157,6 +158,34 @@ export function useWebsiteConfiguration(options?: { enabled?: boolean }) {
       return getWebsiteConfiguration(instituteId, { signal })
     },
     enabled,
+    retry: shouldRetryWebsiteQuery,
+  })
+}
+
+export function useEligibleWebsiteAchievements(offset = 0, options?: { enabled?: boolean }) {
+  const { isAuthenticated } = useAuth()
+  const { instituteId, isReady, isSwitching } = useInstitute()
+  return useQuery({
+    queryKey: websiteQueryKeys.eligibleAchievements(instituteId, offset),
+    queryFn: ({ signal }) => {
+      if (!instituteId) throw new HttpError("Active institute UUID is required.", { code: "INSTITUTE_CONTEXT_MISSING" })
+      return getEligibleWebsiteAchievements(instituteId, { limit: 50, offset, signal })
+    },
+    enabled: isAuthenticated && isReady && Boolean(instituteId) && !isSwitching && (options?.enabled ?? true),
+    retry: shouldRetryWebsiteQuery,
+  })
+}
+
+export function useWebsiteTestimonials(options?: { enabled?: boolean }) {
+  const { isAuthenticated } = useAuth()
+  const { instituteId, isReady, isSwitching } = useInstitute()
+  return useQuery({
+    queryKey: websiteQueryKeys.testimonials(instituteId),
+    queryFn: ({ signal }) => {
+      if (!instituteId) throw new HttpError("Active institute UUID is required.", { code: "INSTITUTE_CONTEXT_MISSING" })
+      return getWebsiteTestimonials(instituteId, signal)
+    },
+    enabled: isAuthenticated && isReady && Boolean(instituteId) && !isSwitching && (options?.enabled ?? true),
     retry: shouldRetryWebsiteQuery,
   })
 }

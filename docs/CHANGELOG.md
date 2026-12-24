@@ -1,3 +1,17 @@
+## WEB-CRM-05 Achievements, Testimonials & Marketing Content — 2026-12-24
+
+**Built**
+
+- Extended `/website/content` with Achievements and Testimonials tabs, reusing eligible website achievement selection, the existing academic external achievement create/verify API, testimonial CRUD and consent endpoints, draft revision handling, and website emergency revocation.
+- Added explicit consent and publication state messaging, reasoned withdrawal/revocation dialogs, no-photo restrictions, and links to the existing Academic Achievements workflow for student-linked approval and consent operations.
+- Reused existing editor fields for highlights, About content, facilities, Why Choose Us, and admissions. The editor preview now renders configured marketing content and only consent-cleared visible testimonials.
+- Added WEB-CRM-05 API/schema contract tests and documented workflow/limitations. Updated synchronized `docs/api/student-achievements.md` for external record endpoints and current filters.
+
+**Verification**
+
+- Website and achievement contract suites: 24/24 passed. Changed-file ESLint, `npx tsc --noEmit`, and `npm run build -- --webpack` pass. The existing dev route returned HTTP 200. Full `npm run lint` reports the existing unrelated `react-hooks/set-state-in-effect` error and dependency warning in `features/fees/components/collect-payment-dialog.tsx:40–41`. Authenticated browser and live mutation workflows were not verified; no test data was mutated or website published.
+- Implemented on `feature/web-crm-05-achievements-testimonials-marketing`, based on synchronized `features/website`; user approved finalization into the aggregation branch.
+
 ## WEB-CRM-04 Public Course, Faculty & Branch Management — 2026-12-23
 
 **Built**
