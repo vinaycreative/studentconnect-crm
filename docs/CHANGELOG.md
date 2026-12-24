@@ -1,3 +1,18 @@
+## WEB-CRM-06 Website Media Management — 2026-12-24
+
+**Built**
+
+- Added a reusable, institute-scoped website media picker and image field for website logo, favicon, hero and About images, course covers, faculty photos, and branch covers.
+- Added backend-contract schemas and clients for image listing, raw-byte upload, short-lived authenticated preview, asset metadata editing, unreferenced removal, and immediate revocation. Client checks match documented MIME, extension, file-size, image-axis, decoded-pixel, and favicon constraints.
+- Integrated picker selection into existing draft/profile save flows. Asset-level alternative text remains shared across usages; metadata changes refresh a clean editor or require an explicit reload when the editor has unsaved changes. Faculty image selection remains separate from consent.
+- Documented backend limitations and UI behavior in `docs/features/website-media-management.md`; no backend or dependency changes were needed.
+
+**Verification**
+
+- Website and achievement contract suites: 30/30 passed. Changed-file ESLint and `npx tsc --noEmit` passed. `npm run build -- --webpack` passed; `/website/editor` auth redirect resolved to HTTP 200.
+- Authenticated upload, preview, edit, removal, revocation, and publication were not performed. No live website data was mutated.
+- Implemented on `feature/web-crm-06-website-media-management`, based on synchronized `features/website` at `1a5bd1c`. Changes await user review; no commit, push, or merge has been performed.
+
 ## WEB-CRM-05 Achievements, Testimonials & Marketing Content — 2026-12-24
 
 **Built**

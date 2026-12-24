@@ -23,6 +23,8 @@ import {
   withdrawWebsiteTestimonialConsent,
 } from "../marketing-api"
 import type { WebsiteTestimonialPayload } from "../marketing-schema"
+import { removeWebsiteAsset, updateWebsiteAsset, uploadWebsiteAsset } from "../media-api"
+import type { WebsiteAssetType } from "../media-schema"
 
 function assertExpectedInstitute(instituteId: string): void {
   const state = useInstituteStore.getState()
@@ -147,5 +149,49 @@ export function useWithdrawWebsiteTestimonialConsent() {
   return useMutation({
     mutationFn: (v: { instituteId: string; testimonialId: string; expectedRevision: number; reason: string }) => { assertExpectedInstitute(v.instituteId); return withdrawWebsiteTestimonialConsent(v.instituteId, v.testimonialId, v.expectedRevision, v.reason) },
     onSuccess: (_data, v) => invalidateWebsiteMarketing(queryClient, v.instituteId),
+  })
+}
+
+function invalidateWebsiteMedia(queryClient: ReturnType<typeof useQueryClient>, instituteId: string) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: websiteQueryKeys.root(instituteId) }),
+    queryClient.invalidateQueries({ queryKey: websiteQueryKeys.configuration(instituteId) }),
+    queryClient.invalidateQueries({ queryKey: websiteQueryKeys.overview(instituteId) }),
+  ])
+}
+
+export function useUploadWebsiteAsset() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (value: { instituteId: string; file: File; assetType: WebsiteAssetType; altText: string; onUploadProgress?: (progress: number | null) => void }) => {
+      assertExpectedInstitute(value.instituteId)
+      return uploadWebsiteAsset(value.instituteId, value)
+    },
+    onSuccess: (_data, value) => invalidateWebsiteMedia(queryClient, value.instituteId),
+  })
+}
+
+export function useUpdateWebsiteAsset() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (value: { instituteId: string; assetId: string; input: { alt_text?: string; asset_type?: WebsiteAssetType } }) => {
+      assertExpectedInstitute(value.instituteId)
+      return updateWebsiteAsset(value.instituteId, value.assetId, value.input)
+    },
+    onSuccess: (_data, value) => invalidateWebsiteMedia(queryClient, value.instituteId),
+  })
+}
+
+export function useRemoveWebsiteAsset() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (value: { instituteId: string; assetId: string; mode: "remove" | "revoke" }) => {
+      assertExpectedInstitute(value.instituteId)
+      return removeWebsiteAsset(value.instituteId, value.assetId, value.mode)
+    },
+    onSuccess: (_data, value) => {
+      queryClient.removeQueries({ queryKey: websiteQueryKeys.assetPreview(value.instituteId, value.assetId) })
+      return invalidateWebsiteMedia(queryClient, value.instituteId)
+    },
   })
 }
