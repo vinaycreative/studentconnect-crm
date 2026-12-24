@@ -32,6 +32,7 @@ import {
   websiteOverviewResponseSchema,
   websiteSlugSchema,
 } from "./schema"
+import { websiteSettingsConfigurationSchema } from "./settings-schema"
 
 const INSTITUTE_ID = "11111111-1111-4111-8111-111111111111"
 const WEBSITE_ID = "22222222-2222-4222-8222-222222222222"
@@ -196,6 +197,8 @@ describe("WEB-CRM-01 Website Workspace", () => {
     assert.equal(findNavItem("/website/editor")?.title, "Website Editor")
     assert.equal(findNavItem("/website/content")?.title, "Public Content")
     assert.deepEqual(findNavItem("/website/content")?.access?.anyPermissions, ["website.content.read"])
+    assert.equal(findNavItem("/website/settings")?.title, "Website Settings")
+    assert.deepEqual(findNavItem("/website/settings")?.access?.anyPermissions, ["website.read"])
     assert.notDeepEqual(
       websiteQueryKeys.configuration(INSTITUTE_ID),
       websiteQueryKeys.configuration("33333333-3333-4333-8333-333333333333")
@@ -395,6 +398,13 @@ describe("WEB-CRM-03 Website configuration editor", () => {
     const movedNavigation = moveWebsiteNavigationItem(withAboutNav, 1, -1)
     assert.deepEqual(movedNavigation.navigation.map((item) => item.page), ["about", "home"])
     assert.equal(moveWebsiteNavigationItem(withAboutNav, 0, -1), withAboutNav)
+  })
+
+  it("validates website settings without allowing success-message markup or unsupported verification values", () => {
+    assert.equal(websiteSettingsConfigurationSchema.safeParse(editorConfiguration).success, true)
+    assert.equal(websiteSettingsConfigurationSchema.safeParse({ ...editorConfiguration, lead_generation: { ...editorConfiguration.lead_generation, success_message: "<script>alert(1)</script>" } }).success, false)
+    assert.equal(websiteSettingsConfigurationSchema.safeParse({ ...editorConfiguration, seo: { ...editorConfiguration.seo, google_verification: "<meta>" } }).success, false)
+    assert.equal(websiteSettingsConfigurationSchema.safeParse({ ...editorConfiguration, contact: { ...editorConfiguration.contact, social_links: [{ platform: "instagram", url: "javascript:alert(1)" }] } }).success, false)
   })
 
   it("loads templates and configuration and saves the complete configuration with expected revision", async () => {

@@ -1,3 +1,20 @@
+## WEB-CRM-07 Contact, Lead Generation & SEO Settings — 2026-12-24
+
+**Built**
+
+- Added `/website/settings` with Contact, Lead Generation and SEO tabs, routed through the existing Website navigation. Settings edit the shared complete website draft with expected-revision Save Draft behavior; no settings automatically publish.
+- Added website contact, WhatsApp, supported social links, enquiry form display toggles, success message, header enquiry CTA and plain-text privacy policy editing/preview. Required visitor name and affirmative contact/privacy acknowledgement are described from the actual public enquiry contract.
+- Added global and fixed-page SEO overrides, social image selection through WEB-CRM-06, indexing preference, Google verification token validation, and an illustrative result/canonical preview using the backend effective hostname.
+- Added course SEO fields to the existing course profile form and displayed allowlisted website attribution in existing CRM enquiry details. Updated `docs/api/enquiries.md` for current attribution fields and response omissions.
+- No backend, enquiry lifecycle, database, or dependency changes were made.
+
+**Verification**
+
+- Website and enquiry regression contracts: 35/35 passed. Changed-file ESLint, `npx tsc --noEmit`, `npm run build -- --webpack`, and `git diff --check` passed; `/website/settings` returned HTTP 200.
+- Full `npm run lint` still reports the existing unrelated fee collection dialog error and dependency warning at `features/fees/components/collect-payment-dialog.tsx:40–41`.
+- Authenticated settings/course saves and public enquiry submissions were not performed. No website was published or operational data changed.
+- Implemented on `feature/web-crm-07-contact-lead-generation-seo`, based on synchronized `features/website` at `f27dce7`. Changes await user review; no commit, push, or merge has been performed.
+
 ## WEB-CRM-06 Website Media Management — 2026-12-24
 
 **Built**
