@@ -53,11 +53,13 @@ Existing WEB-BE-13 local integration tests cover authorization, ticket exchange,
 
 The approved API response and revocation consumer are documented in backend/CRM API and feature docs. Website docs explicitly state that the CRM-only session ID is not sent to or used by the renderer. Repository state and changelogs identify remaining fixture-dependent work.
 
-All changes are uncommitted on `feature/m05-final-integration-recovery`:
+Current Git status after CRM integration:
 
-- **Backend:** WEB-BE-13 route response, integration test, API/feature docs, state and changelog.
-- **CRM:** lifecycle schema/API, explicit revocation and dialog sizing, tests, API/feature docs, state, changelog and this report.
-- **Website:** API/feature handoff docs, state and changelog; no application source change.
+- **Backend:** on `feature/m05-final-integration-recovery` based on `feat/websites`; WEB-BE-13 route response and related tests/docs are uncommitted and unpushed. No task commit or merge.
+- **CRM:** commit `96df50e` (`fix(websites): finalize M05 preview integration`) is pushed on `feature/m05-final-integration-recovery` and merged into `features/website` by merge commit `b273ea7`. No merge into `dev` was performed.
+- **Website:** on `feature/m05-final-integration-recovery` based on its `features/website` base; API/feature handoff docs, state and changelog are uncommitted and unpushed. No website source change.
+
+No repository was merged into `dev`.
 
 ## 6. Readiness
 

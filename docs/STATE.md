@@ -10,9 +10,9 @@
 - **Architecture:** PARTIAL (Frontend foundation ready; centralized backend API/auth/tenancy contracts `[PENDING CLARIFICATION]` before API-backed features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
 - **Current Task:** M05-FINAL Integration Recovery & Release Readiness
-- **Current Phase:** One authenticated local CRM-to-API-to-production-renderer preview succeeded; WEB-BE-13 session revocation contract is synchronized. Two-institute and full permission/asset safety verification remain blocked by missing eligible local fixture coverage.
-- **Active Branch:** `feature/m05-final-integration-recovery`, based on `features/website`.
-- **Human Approval Required:** YES before commit/push/merge; merge target is `features/website`. Do not merge the website integration branch into `dev` without explicit approval.
+- **Current Phase:** CRM M05-FINAL implementation is committed, pushed and integrated into `features/website`; the user's authenticated local preview passed. Cross-tenant and full permission/asset safety verification remain incomplete, so Milestone 05 is not ready to close.
+- **Active Branch:** `features/website`.
+- **Human Approval Required:** Do not merge the website integration branch into `dev` without explicit approval.
 - **Blocked:** Exercise cross-tenant denial between the supplied account and existing separate local institute fixture; establish a restricted user fixture; complete permission-removal, logout, protected-asset, expiry and lifecycle coverage.
 
 ## Foundation
