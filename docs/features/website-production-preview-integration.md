@@ -7,7 +7,7 @@ Branch: `feature/web-crm-11-production-preview` (based on `features/website`)
 ## Contract
 
 - CRM requests `POST /v1/institutes/:instituteId/website/preview-sessions` through the shared institute-aware HTTP client with `{ expected_revision }`.
-- Backend returns a single-use ticket, 120-second ticket lifetime, and `preview_origin`. CRM accepts the origin only if it exactly matches `NEXT_PUBLIC_WEBSITE_PREVIEW_ORIGIN` for the running environment.
+- Backend returns the authenticated CRM member's `session_id`, a single-use ticket, 120-second ticket lifetime, and `preview_origin`. CRM accepts the origin only if it exactly matches `NEXT_PUBLIC_WEBSITE_PREVIEW_ORIGIN` for the running environment. The session ID is a locator, not a credential.
 - CRM creates the short-lived launch URL at `/preview/launch?ticket=...` and assigns it to the existing editor preview iframe. The website server exchanges the ticket, owns the HttpOnly preview cookie, and redirects to a clean `/preview` URL. CRM never receives the restricted preview credential or sends CRM tokens to the website.
 - The old `GET /v1/institutes/:instituteId/website/preview` remains the publication preflight source. It is no longer used to paint the saved preview.
 
@@ -17,7 +17,7 @@ Branch: `feature/web-crm-11-production-preview` (based on `features/website`)
 - Preview launch is single-flight, reports ticket/origin/backend errors, and uses the backend-confirmed saved revision. A stale revision remains a conflict and leaves editor values intact.
 - The production renderer stays mounted while switching desktop/mobile viewport sizes, preserving in-frame navigation and the active session. Re-launch requests a new ticket for the current saved revision. An institute switch unmounts the keyed editor and removes the old iframe.
 - Ticket URL exists only in transient iframe state for the website's immediate single-use exchange. It is not written to persistent storage or application logs. CRM does not implement cross-frame messaging.
-- Preview authorization lasts up to 10 minutes. Website handles session expiry/revocation in-frame; CRM offers relaunch. The current ticket response does not expose a preview session ID, so CRM cannot call the backend's session-ID revocation route for one session. Closing/switching removes the preview surface; backend authorization still expires and rechecks the session.
+- Preview authorization lasts up to 10 minutes. Website handles session expiry/revocation in-frame; CRM offers relaunch. CRM keeps `session_id` only in transient component memory and calls the existing authenticated revoke route on close, relaunch and institute-editor unmount. Backend continues to enforce bearer, institute, member and permission checks; a session ID alone cannot revoke a session.
 
 ## Configuration and browser boundary
 

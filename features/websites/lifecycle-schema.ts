@@ -59,6 +59,7 @@ export const websiteDraftPreviewResponseSchema = z.object({
 
 export const websitePreviewSessionResponseSchema = z.object({
   data: z.object({
+    session_id: z.string().uuid(),
     ticket: z.string().min(32).max(512).regex(/^[A-Za-z0-9._~-]+$/),
     expires_in_seconds: z.literal(120),
     preview_origin: z.string().url(),

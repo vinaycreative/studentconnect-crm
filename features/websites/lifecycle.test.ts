@@ -4,7 +4,7 @@ import type { AxiosAdapter } from "axios"
 
 import { configureHttpAuth, configureHttpInstitute, http } from "@/lib/http"
 
-import { createWebsitePreviewSession, getWebsiteDraftPreview, publishWebsite, unpublishWebsite } from "./api"
+import { createWebsitePreviewSession, getWebsiteDraftPreview, publishWebsite, revokeWebsitePreviewSession, unpublishWebsite } from "./api"
 import { isWebsiteDraftRevisionPublishable } from "./lifecycle-schema"
 
 const instituteId = "11111111-1111-4111-8111-111111111111"
@@ -69,6 +69,7 @@ function response(config: Parameters<AxiosAdapter>[0], data: unknown) {
 
 describe("website preview and lifecycle API contracts", () => {
   it("issues a preview ticket for the saved institute revision and validates the configured website origin", async () => {
+    const sessionId = "33333333-3333-4333-8333-333333333333"
     const ticket = "Q".repeat(43)
     const requests: Array<{ method: string; url: string; body: unknown; institute: unknown }> = []
     setup(async (config) => {
@@ -78,11 +79,11 @@ describe("website preview and lifecycle API contracts", () => {
         body: config.data ? JSON.parse(String(config.data)) : null,
         institute: config.headers?.get?.("X-Institute-Id"),
       })
-      return response(config, { data: { ticket, expires_in_seconds: 120, preview_origin: "http://localhost:3002" } })
+      return response(config, { data: { session_id: sessionId, ticket, expires_in_seconds: 120, preview_origin: "http://localhost:3002" } })
     })
 
     const session = await createWebsitePreviewSession(instituteId, 7)
-    assert.deepEqual(session, { ticket, previewOrigin: "http://localhost:3002", expiresInSeconds: 120 })
+    assert.deepEqual(session, { sessionId, ticket, previewOrigin: "http://localhost:3002", expiresInSeconds: 120 })
     assert.deepEqual(requests, [{
       method: "POST",
       url: `/institutes/${instituteId}/website/preview-sessions`,
@@ -90,17 +91,37 @@ describe("website preview and lifecycle API contracts", () => {
       institute: instituteId,
     }])
 
-    setup(async (config) => response(config, { data: { ticket, expires_in_seconds: 120, preview_origin: "https://unexpected.example" } }))
+    setup(async (config) => response(config, { data: { session_id: sessionId, ticket, expires_in_seconds: 120, preview_origin: "https://unexpected.example" } }))
     await assert.rejects(
       () => createWebsitePreviewSession(instituteId, 7),
       (error: unknown) => error instanceof Error && "code" in error && error.code === "WEBSITE_PREVIEW_ORIGIN_MISMATCH",
     )
 
-    setup(async (config) => response(config, { data: { ticket, expires_in_seconds: 120, preview_origin: "http://user@localhost:3002" } }))
+    setup(async (config) => response(config, { data: { session_id: sessionId, ticket, expires_in_seconds: 120, preview_origin: "http://user@localhost:3002" } }))
     await assert.rejects(
       () => createWebsitePreviewSession(instituteId, 7),
       (error: unknown) => error instanceof Error && "code" in error && error.code === "WEBSITE_PREVIEW_ORIGIN_MISMATCH",
     )
+  })
+
+  it("revokes a preview session through the authenticated institute-scoped route", async () => {
+    const sessionId = "33333333-3333-4333-8333-333333333333"
+    const requests: Array<{ method: string; url: string; institute: unknown }> = []
+    setup(async (config) => {
+      requests.push({
+        method: (config.method ?? "get").toUpperCase(),
+        url: config.url ?? "",
+        institute: config.headers?.get?.("X-Institute-Id"),
+      })
+      return { data: null, status: 204, statusText: "No Content", headers: {}, config }
+    })
+
+    await revokeWebsitePreviewSession(instituteId, sessionId)
+    assert.deepEqual(requests, [{
+      method: "DELETE",
+      url: `/institutes/${instituteId}/website/preview-sessions/${sessionId}`,
+      institute: instituteId,
+    }])
   })
 
 
