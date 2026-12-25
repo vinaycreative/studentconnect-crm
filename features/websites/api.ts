@@ -120,7 +120,13 @@ export async function createWebsitePreviewSession(instituteId: string, expectedR
       code: "WEBSITE_PREVIEW_ORIGIN_MISMATCH",
     })
   }
-  return { ticket: result.ticket, previewOrigin: origin.origin, expiresInSeconds: result.expires_in_seconds }
+  return { sessionId: result.session_id, ticket: result.ticket, previewOrigin: origin.origin, expiresInSeconds: result.expires_in_seconds }
+}
+
+export async function revokeWebsitePreviewSession(instituteId: string, sessionId: string): Promise<void> {
+  const id = validateInstituteId(instituteId)
+  const previewSessionId = z.string().uuid().parse(sessionId)
+  await http.delete(`/institutes/${id}/website/preview-sessions/${previewSessionId}`, { instituteId: id })
 }
 
 export async function publishWebsite(instituteId: string, expectedRevision: number) {

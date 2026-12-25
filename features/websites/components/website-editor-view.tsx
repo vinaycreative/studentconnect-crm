@@ -59,7 +59,7 @@ import type {
 } from "../types"
 import { isWebsiteDraftRevisionPublishable, websiteLifecycleIssueSchema } from "../lifecycle-schema"
 import type { WebsiteLifecycleIssue } from "../lifecycle-schema"
-import { createWebsitePreviewSession } from "../api"
+import { createWebsitePreviewSession, revokeWebsitePreviewSession } from "../api"
 import {
   WebsiteFooterPanel,
   WebsiteHeaderPanel,
@@ -228,6 +228,8 @@ function WebsiteEditorForInstitute({
   const [revisionConflict, setRevisionConflict] = useState(false)
   const saveInFlight = useRef(false)
   const previewLaunchInFlight = useRef(false)
+  const previewSessionId = useRef<string | null>(null)
+  const editorMounted = useRef(false)
   const overviewQuery = useWebsiteOverview()
   const overview = overviewQuery.data
   const configured = Boolean(overview?.configured && overview.website)
@@ -256,6 +258,18 @@ function WebsiteEditorForInstitute({
       reset(editingSnapshot.configuration)
     }
   }, [editingSnapshot, reset])
+
+  useEffect(() => {
+    editorMounted.current = true
+    return () => {
+      editorMounted.current = false
+      const sessionId = previewSessionId.current
+      if (sessionId) {
+        previewSessionId.current = null
+        void revokeWebsitePreviewSession(instituteId, sessionId).catch(() => undefined)
+      }
+    }
+  }, [instituteId])
 
   if (configurationQuery.data && editingSnapshot === null) {
     setEditingSnapshot(configurationQuery.data)
@@ -308,6 +322,26 @@ function WebsiteEditorForInstitute({
     return savedRevision
   }
 
+  async function revokeActivePreviewSession(): Promise<void> {
+    const sessionId = previewSessionId.current
+    if (!sessionId) return
+    await revokeWebsitePreviewSession(instituteId, sessionId)
+    if (previewSessionId.current === sessionId) previewSessionId.current = null
+  }
+
+  function closeSavedDraftPreview(): void {
+    const sessionId = previewSessionId.current
+    setPreviewLaunchUrl(null)
+    setPreviewLaunchError(null)
+    setPreviewLaunchRevision(null)
+    setSavedPreviewOpen(false)
+    if (sessionId) {
+      void revokeActivePreviewSession().catch(() => {
+        toast.error("Preview access could not be revoked. The backend will still expire it automatically.")
+      })
+    }
+  }
+
   async function requestSavedDraftPreview(): Promise<void> {
     if (previewLaunchInFlight.current) return
     if (!canPreview) {
@@ -321,12 +355,18 @@ function WebsiteEditorForInstitute({
     previewLaunchInFlight.current = true
     setPreviewLaunchPending(true)
     try {
+      await revokeActivePreviewSession()
       const expectedRevision = await saveUnsavedDraft()
       if (expectedRevision === null) {
         setSavedPreviewOpen(false)
         return
       }
       const session = await createWebsitePreviewSession(instituteId, expectedRevision)
+      if (!editorMounted.current) {
+        await revokeWebsitePreviewSession(instituteId, session.sessionId)
+        return
+      }
+      previewSessionId.current = session.sessionId
       const launchUrl = new URL("/preview/launch", session.previewOrigin)
       launchUrl.searchParams.set("ticket", session.ticket)
       setPreviewLaunchRevision(expectedRevision)
@@ -556,14 +596,10 @@ function WebsiteEditorForInstitute({
 
       <Dialog open={savedPreviewOpen} onOpenChange={(open) => {
         if (!open && previewLaunchPending) return
-        if (!open) {
-          setPreviewLaunchUrl(null)
-          setPreviewLaunchError(null)
-          setPreviewLaunchRevision(null)
-        }
-        setSavedPreviewOpen(open)
+        if (!open) closeSavedDraftPreview()
+        else setSavedPreviewOpen(true)
       }}>
-        <DialogContent className="max-h-[92vh] max-w-7xl overflow-y-auto">
+        <DialogContent className="max-h-[92vh] max-w-7xl overflow-y-auto sm:max-w-7xl">
           <DialogHeader><DialogTitle>Production website preview</DialogTitle><DialogDescription>This uses the public website renderer with an authorized saved-draft session. Unsaved editor values are not sent to the website. Preview access expires after 10 minutes; relaunch to create a new session.</DialogDescription></DialogHeader>
           {previewLaunchPending ? <div className="flex items-center gap-2 py-10 text-sm text-muted-foreground"><Loader2Icon className="size-4 animate-spin" />Saving the current changes and requesting a secure preview…</div> : null}
           {previewLaunchError ? <Alert variant="destructive"><CircleAlertIcon /><AlertTitle>{isRevisionConflict(previewLaunchError) ? "The saved draft changed" : "Production preview unavailable"}</AlertTitle><AlertDescription className="space-y-3"><p>{getWebsiteErrorMessage(previewLaunchError, "The website preview could not be started.")}</p>{isRevisionConflict(previewLaunchError) ? <Button size="sm" variant="outline" onClick={() => void reloadLatestConfiguration()}><RefreshCwIcon />Reload latest configuration</Button> : null}<Button size="sm" variant="outline" disabled={previewLaunchPending} onClick={() => void requestSavedDraftPreview()}><RefreshCwIcon />Retry preview</Button></AlertDescription></Alert> : null}
@@ -576,10 +612,7 @@ function WebsiteEditorForInstitute({
           </div> : null}
           {!previewLaunchUrl && !previewLaunchPending && !previewLaunchError && draftPreviewQuery.data ? <Alert variant="destructive"><ShieldAlertIcon /><AlertTitle>Publication is blocked</AlertTitle><AlertDescription>{draftPreviewQuery.data.validation.errors.length ? <ul className="list-disc space-y-1 pl-5">{draftPreviewQuery.data.validation.errors.map((item, index) => <li key={`${item.code}-${item.path}-${index}`}>{item.message} <span className="text-xs">({item.path})</span></li>)}</ul> : "The backend has not approved this saved revision for publication."}{draftPreviewQuery.data.validation.warnings.length ? <p className="mt-2">Warnings: {draftPreviewQuery.data.validation.warnings.map((item) => item.message).join("; ")}</p> : null}</AlertDescription></Alert> : null}
           <DialogFooter><Button variant="outline" disabled={previewLaunchPending} onClick={() => {
-            setPreviewLaunchUrl(null)
-            setPreviewLaunchError(null)
-            setPreviewLaunchRevision(null)
-            setSavedPreviewOpen(false)
+            closeSavedDraftPreview()
           }}>Close preview</Button></DialogFooter>
         </DialogContent>
       </Dialog>

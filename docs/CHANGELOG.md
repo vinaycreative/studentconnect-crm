@@ -817,3 +817,15 @@ Never edit old entries.
 - Confirmed authenticated end-to-end checks remain blocked by missing CRM test session, backend listener returning `NOT_FOUND` for WEB-BE-13 ticket issuance, and website CSP denying CRM framing.
 - Documented the backend preview-ticket response gap: issue response omits the session ID required by the explicit revocation endpoint. No backend or website source was changed.
 - Added PR-01 through PR-05 traceability and classified CRM readiness as CONDITIONALLY READY in `docs/features/website-final-integration-verification.md`.
+
+## M05-FINAL — Milestone 05 integration recovery
+
+- Restarted local backend and website processes from current source/configuration, resolving stale backend listener and preview-specific framing allowlist issues. Verified authenticated single-institute preview launch through CRM, website ticket exchange and production renderer.
+- With user approval, synchronized WEB-BE-13 ticket response `session_id` locator and CRM explicit close/relaunch/unmount revocation over the existing authenticated route. No access authority is granted by the identifier.
+- Fixed the production preview dialog breakpoint width so desktop/mobile controls render 1152px/390px viewports in the local browser. Backend 85/282 tests and gates pass; CRM 189 tests and gates pass, plus 5/5 lifecycle contracts after final correction. Full CRM lint retains its unrelated fees dialog error.
+- Two-institute authenticated verification remains blocked by the inconsistent existing local seed scenario; no DB reset was performed. See `docs/features/m05-final-integration-recovery.md`. No push, merge, remote DB or production infrastructure operation was performed.
+
+### M05-FINAL active-account verification follow-up
+
+- Corrected the prior fixture-only browser check after the user identified the account mismatch. Authenticated a fresh ephemeral browser with the user-supplied account, loaded its CRM website editor, launched its saved draft in the production website iframe, and observed issue `201` plus authenticated close/revoke `204`.
+- No save, publish, enquiry, or contact action was performed. The ephemeral browser was closed; credentials are not recorded in repository files. Cross-tenant and restricted-user checks remain pending.
