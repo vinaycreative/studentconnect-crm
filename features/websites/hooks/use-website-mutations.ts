@@ -7,11 +7,13 @@ import { HttpError } from "@/lib/http"
 
 import {
   initializeWebsite,
+  publishWebsite,
   createWebsiteDomain,
   disconnectWebsiteDomain,
   saveWebsiteConfiguration,
   selectWebsitePrimaryDomain,
   updateWebsiteSlug,
+  unpublishWebsite,
   verifyWebsiteDomain,
 } from "../api"
 import { websiteQueryKeys } from "../keys"
@@ -77,6 +79,35 @@ function invalidateWebsiteDomains(queryClient: ReturnType<typeof useQueryClient>
     queryClient.invalidateQueries({ queryKey: websiteQueryKeys.domains(instituteId) }),
     queryClient.invalidateQueries({ queryKey: websiteQueryKeys.overview(instituteId) }),
   ])
+}
+
+function invalidateWebsiteLifecycle(queryClient: ReturnType<typeof useQueryClient>, instituteId: string) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: websiteQueryKeys.root(instituteId) }),
+    queryClient.invalidateQueries({ queryKey: websiteQueryKeys.domains(instituteId) }),
+  ])
+}
+
+export function usePublishWebsite() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (value: { instituteId: string; expectedRevision: number }) => {
+      assertExpectedInstitute(value.instituteId)
+      return publishWebsite(value.instituteId, value.expectedRevision)
+    },
+    onSuccess: (_result, value) => invalidateWebsiteLifecycle(queryClient, value.instituteId),
+  })
+}
+
+export function useUnpublishWebsite() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (value: { instituteId: string; expectedRevision: number }) => {
+      assertExpectedInstitute(value.instituteId)
+      return unpublishWebsite(value.instituteId, value.expectedRevision)
+    },
+    onSuccess: (_result, value) => invalidateWebsiteLifecycle(queryClient, value.instituteId),
+  })
 }
 
 export function useCreateWebsiteDomain() {

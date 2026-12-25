@@ -786,3 +786,18 @@ Never edit old entries.
 - Reused the WEB-CRM-01 slug editor and institute-scoped website API/query infrastructure; added no dependencies or backend changes.
 - Added contract tests for domain route scoping, hostname input shape and backend lifecycle states.
 - Live Vercel, DNS, SSL, public serving and authenticated mutation verification were not performed.
+
+# WEB-CRM-09 — Draft Preview & Publication Workflow
+
+- Connected the editor to the authenticated, institute-scoped backend draft preview and reused its lightweight desktop/mobile renderer for saved snapshots, validation, suppressed-content and availability feedback, eligible content summaries, and short-lived authorized asset previews.
+- Added revision-confirmed first publication, publish changes and republication, with compact confirmation, backend validation/error details, conflict reload guidance, and query refresh after confirmed mutation.
+- Added permission-gated overview unpublication with explicit preservation messaging and backend expected revision.
+- Added lifecycle API contract coverage and documented the preview/public-renderer boundary and unverified deployment-dependent behavior in `docs/features/website-draft-preview-publication.md`.
+- No authenticated local backend lifecycle, customer website publication, DNS/domain mutation, or public serving verification was performed.
+
+## WEB-CRM-09 verification follow-up
+
+- Closed the publication-preflight gap: publish confirmation now requires a successful, publishable preview for the exact saved revision; failed preview requests keep confirmation disabled and provide retry.
+- Added exact-revision preflight contract coverage. All 37 website tests, changed-file lint, typecheck, and production build pass; full lint still reports the existing unrelated fees-file error.
+- Verified the authenticated local backend lifecycle on the isolated seeded `active-academic` fixture: draft persistence/revision, saved preview, first publication, changed-draft tracking without replacing the published revision, unpublication with draft preservation, republication, stale-publication conflict rejection with the published revision preserved, and manually-unpublished availability. The fixture was left unpublished.
+- Anonymous preview was rejected (401), and cross-institute access was rejected (403). Authenticated CRM browser verification confirmed the saved preview, desktop/mobile and page controls, inert contact/enquiry interactions, and that failed preview validation blocks publication until retry succeeds. The complete subscription, permissions, and immediate-safety matrix remains pending; no remote website, DNS, or deployment was changed.

@@ -16,6 +16,7 @@ import {
   SparklesIcon,
   BookOpenIcon,
   EyeIcon,
+  ShieldAlertIcon,
 } from "lucide-react"
 import { useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
@@ -33,7 +34,7 @@ import { useAuthorization, useInstitute } from "@/features/institutes"
 import { HttpError } from "@/lib/http"
 
 import { getWebsiteAvailabilityReason, getWebsiteErrorMessage, getWebsiteSlugFeedback } from "../errors"
-import { useInitializeWebsite, useUpdateWebsiteSlug } from "../hooks/use-website-mutations"
+import { useInitializeWebsite, useUnpublishWebsite, useUpdateWebsiteSlug } from "../hooks/use-website-mutations"
 import { useWebsiteDomainsSummary, useWebsiteOverview, useWebsiteSlugAvailability } from "../hooks/use-website-queries"
 import { websiteSlugFormSchema, websiteSlugSchema } from "../schema"
 import type { WebsiteSlugFormInput, WebsiteStatus } from "../types"
@@ -212,11 +213,14 @@ function WebsiteSlugDialog({
 
 function WebsiteWorkspaceForInstitute({ instituteId, instituteName }: { instituteId: string; instituteName: string }) {
   const [slugDialog, setSlugDialog] = useState<"initialize" | "update" | null>(null)
+  const [unpublishOpen, setUnpublishOpen] = useState(false)
+  const [unpublishError, setUnpublishError] = useState<unknown>(null)
   const overviewQuery = useWebsiteOverview()
   const overview = overviewQuery.data
   const website = overview?.website ?? null
   const domainsQuery = useWebsiteDomainsSummary({ enabled: Boolean(overview?.configured && website) })
   const { hasPermission } = useAuthorization()
+  const unpublishMutation = useUnpublishWebsite()
 
   async function copyAddress(hostname: string) {
     try {
@@ -240,6 +244,7 @@ function WebsiteWorkspaceForInstitute({ instituteId, instituteName }: { institut
   const canManageWebsite = hasPermission("website.manage")
   const canInitialize = canManageWebsite && overview.permitted_actions.initialize
   const canEditSlug = canManageWebsite && overview.permitted_actions.manage_identity && Boolean(website && !website.first_published_at)
+  const canUnpublish = Boolean(website?.status === "published" && overview.permitted_actions.unpublish && hasPermission("website.read") && hasPermission("website.unpublish"))
   const available = overview.effective_availability.available
   const effectiveHostname = domainsQuery.data?.effective_primary_hostname ?? null
   const publicAddressReady = Boolean(
@@ -299,6 +304,7 @@ function WebsiteWorkspaceForInstitute({ instituteId, instituteName }: { institut
                 <div><p className="text-sm font-medium">Domain management</p><p className="text-xs text-muted-foreground">Connect a custom domain, review DNS status, or change the effective hostname.</p></div>
                 <Button size="sm" variant="outline" render={<Link href="/website/domains" />}>Manage domains<GlobeIcon /></Button>
               </div>
+              {website.status === "published" ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3"><div><p className="text-sm font-medium">Publication lifecycle</p><p className="text-xs text-muted-foreground">Draft revision {website.draft_revision} · Published revision {website.published_revision ?? "Unavailable"}{website.has_unpublished_changes ? " · Draft has unpublished changes" : " · Draft matches published revision"}</p></div>{canUnpublish ? <Button size="sm" variant="outline" onClick={() => { setUnpublishError(null); setUnpublishOpen(true) }}>Unpublish website</Button> : null}</div> : null}
               <div className="rounded-xl border p-4 sm:p-5">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                   <div><h3 className="font-semibold">Get your website ready</h3><p className="mt-1 text-sm text-muted-foreground">Your website identity is set up. Continue with the remaining setup steps as they become available.</p></div>
@@ -336,6 +342,14 @@ function WebsiteWorkspaceForInstitute({ instituteId, instituteName }: { institut
           onComplete={() => { setSlugDialog(null); void overviewQuery.refetch(); void domainsQuery.refetch() }}
         />
       ) : null}
+      <Dialog open={unpublishOpen} onOpenChange={(open) => { if (!unpublishMutation.isPending) setUnpublishOpen(open) }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Unpublish this website?</DialogTitle><DialogDescription>Public serving will stop when the backend and deployment apply this lifecycle change.</DialogDescription></DialogHeader>
+          <div className="space-y-3 text-sm"><p>Unpublishing preserves the saved draft, published snapshot history, domains, website settings, public content, and media. You can review and publish a later draft again.</p><div className="rounded-lg border bg-muted/20 p-3"><p><strong>Website:</strong> {instituteName}</p><p className="mt-1 break-all"><strong>Effective hostname:</strong> {effectiveHostname ?? website?.default_hostname}</p><p className="mt-1"><strong>Current published revision:</strong> {website?.published_revision ?? "Unavailable"}</p></div></div>
+          {unpublishError ? <Alert variant="destructive"><CircleAlertIcon /><AlertTitle>Unpublish was not confirmed</AlertTitle><AlertDescription>{getWebsiteErrorMessage(unpublishError, "The backend rejected the unpublish request.")}</AlertDescription></Alert> : null}
+          <DialogFooter><Button variant="outline" disabled={unpublishMutation.isPending} onClick={() => setUnpublishOpen(false)}>Cancel</Button><Button variant="destructive" disabled={!website || unpublishMutation.isPending} onClick={async () => { if (!website) return; setUnpublishError(null); try { await unpublishMutation.mutateAsync({ instituteId, expectedRevision: website.draft_revision }); setUnpublishOpen(false); toast.success("Website unpublication confirmed"); await Promise.all([overviewQuery.refetch(), domainsQuery.refetch()]) } catch (error) { setUnpublishError(error) } }}>{unpublishMutation.isPending ? <Loader2Icon className="animate-spin" /> : <ShieldAlertIcon />}{unpublishMutation.isPending ? "Unpublishing…" : "Confirm unpublish"}</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

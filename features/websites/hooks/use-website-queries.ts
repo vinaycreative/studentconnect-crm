@@ -9,6 +9,7 @@ import { HttpError, isRequestCanceledError } from "@/lib/http"
 import {
   getWebsiteDomainsSummary,
   getWebsiteDomain,
+  getWebsiteDraftPreview,
   getWebsiteConfiguration,
   getWebsiteOverview,
   getWebsiteSlugAvailability,
@@ -99,6 +100,22 @@ export function useWebsiteDomainDetails(domainId: string | null) {
       return getWebsiteDomain(instituteId, domainId, { signal })
     },
     enabled,
+    retry: shouldRetryWebsiteQuery,
+  })
+}
+
+export function useWebsiteDraftPreview(options?: { enabled?: boolean }) {
+  const { isAuthenticated } = useAuth()
+  const { instituteId, isReady, isSwitching } = useInstitute()
+  const enabled = isAuthenticated && isReady && Boolean(instituteId) && !isSwitching && (options?.enabled ?? false)
+  return useQuery({
+    queryKey: websiteQueryKeys.draftPreview(instituteId),
+    queryFn: ({ signal }) => {
+      if (!instituteId) throw new HttpError("Active institute UUID is required.", { code: "INSTITUTE_CONTEXT_MISSING" })
+      return getWebsiteDraftPreview(instituteId, { signal })
+    },
+    enabled,
+    staleTime: 0,
     retry: shouldRetryWebsiteQuery,
   })
 }

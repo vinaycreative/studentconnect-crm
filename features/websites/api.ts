@@ -22,6 +22,12 @@ import {
   websitePrimaryDomainResponseSchema,
 } from "./domain-schema"
 import {
+  websiteDraftPreviewResponseSchema,
+  websiteLifecycleMutationPayloadSchema,
+  websitePublishResponseSchema,
+  websiteUnpublishResponseSchema,
+} from "./lifecycle-schema"
+import {
   websiteConfigurationResponseSchema,
   websiteEditorConfigurationSchema,
   websiteSaveConfigurationPayloadSchema,
@@ -84,6 +90,26 @@ export async function getWebsiteDomain(instituteId: string, domainId: string, op
   const domain = uuidSchema.parse(domainId)
   const { data } = await http.get(`/institutes/${id}/website/domains/${domain}`, { instituteId: id, signal: options?.signal })
   return websiteDomainDetailResponseSchema.parse(data).data.domain
+}
+
+export async function getWebsiteDraftPreview(instituteId: string, options?: { signal?: AbortSignal }) {
+  const id = validateInstituteId(instituteId)
+  const { data } = await http.get(`/institutes/${id}/website/preview`, { instituteId: id, signal: options?.signal })
+  return websiteDraftPreviewResponseSchema.parse(data).data
+}
+
+export async function publishWebsite(instituteId: string, expectedRevision: number) {
+  const id = validateInstituteId(instituteId)
+  const payload = websiteLifecycleMutationPayloadSchema.parse({ expected_revision: expectedRevision })
+  const { data } = await http.post(`/institutes/${id}/website/publish`, payload, { instituteId: id })
+  return websitePublishResponseSchema.parse(data).data
+}
+
+export async function unpublishWebsite(instituteId: string, expectedRevision: number) {
+  const id = validateInstituteId(instituteId)
+  const payload = websiteLifecycleMutationPayloadSchema.parse({ expected_revision: expectedRevision })
+  const { data } = await http.post(`/institutes/${id}/website/unpublish`, payload, { instituteId: id })
+  return websiteUnpublishResponseSchema.parse(data).data
 }
 
 export async function createWebsiteDomain(instituteId: string, hostname: string) {

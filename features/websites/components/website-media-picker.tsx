@@ -30,10 +30,12 @@ function formatBytes(value: number | null) {
   return `${(value / (1024 * 1024)).toFixed(1)} MB`
 }
 
-export function WebsiteAssetPreview({ assetId, alt, className = "", width = 160, height = 100 }: { assetId: string | null; alt?: string; className?: string; width?: number; height?: number }) {
-  const query = useWebsiteAssetPreview(assetId, Boolean(assetId))
+export function WebsiteAssetPreview({ assetId, alt, className = "", width = 160, height = 100, previewUrl, allowAuthorizedLookup = true }: { assetId: string | null; alt?: string; className?: string; width?: number; height?: number; previewUrl?: string | null; allowAuthorizedLookup?: boolean }) {
+  const query = useWebsiteAssetPreview(assetId, Boolean(assetId && !previewUrl && allowAuthorizedLookup))
   const [imageFailed, setImageFailed] = useState(false)
   if (!assetId) return <div className={`flex items-center justify-center rounded-md border border-dashed bg-muted/50 text-xs text-muted-foreground ${className}`} style={{ width, height }}>No image selected</div>
+  if (previewUrl && !imageFailed) return <Image src={previewUrl} alt={alt ?? "Website image preview"} width={width} height={height} unoptimized className={`rounded-md border object-cover ${className}`} onError={() => setImageFailed(true)} />
+  if (!allowAuthorizedLookup) return <div className={`flex items-center justify-center rounded-md border border-dashed bg-muted/50 px-2 text-center text-xs text-muted-foreground ${className}`} style={{ width, height }}>Authorized preview unavailable</div>
   if (query.isPending) return <div className={`flex items-center justify-center rounded-md border bg-muted/50 ${className}`} style={{ width, height }}><LoaderCircle className="size-4 animate-spin text-muted-foreground" aria-label="Loading authorized image preview" /></div>
   if (!query.data?.url || imageFailed) return <div className={`flex flex-col items-center justify-center gap-2 rounded-md border border-dashed bg-muted/50 p-2 text-center text-xs text-muted-foreground ${className}`} style={{ width, height }}><span>Authorized preview is unavailable.</span><Button type="button" size="xs" variant="outline" disabled={query.isFetching} onClick={() => { setImageFailed(false); void query.refetch() }}>Refresh preview</Button></div>
   return <Image src={query.data.url} alt={alt ?? "Website image preview"} width={width} height={height} unoptimized className={`rounded-md border object-cover ${className}`} onError={() => setImageFailed(true)} />
