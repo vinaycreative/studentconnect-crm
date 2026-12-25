@@ -23,6 +23,7 @@ export const websiteOverviewSchema = z.object({
   slug: z.string(),
   status: websiteStatusSchema,
   default_hostname: z.string().min(1),
+  default_website_url: z.string().url(),
   draft_revision: z.number().int().nonnegative(),
   published_revision: z.number().int().nonnegative().nullable(),
   first_published_at: z.string().nullable(),
@@ -34,6 +35,7 @@ export const websiteOverviewSchema = z.object({
 export const websiteOverviewResponseSchema = z.object({
   data: z.object({
     configured: z.boolean(),
+    default_domain_suffix: z.string().min(1),
     website: websiteOverviewSchema.nullable(),
     entitlement: z.object({
       enabled: z.boolean(),
@@ -65,9 +67,12 @@ export const websiteOverviewResponseSchema = z.object({
 
 export const websiteDomainsSummaryResponseSchema = z.object({
   data: z.object({
+    default_domain_suffix: z.string().min(1),
     default_hostname: z.string().min(1),
+    default_website_url: z.string().url(),
     configured_primary_hostname: z.string().min(1).nullable(),
     effective_primary_hostname: z.string().min(1),
+    effective_primary_url: z.string().url(),
     domains: z.array(
       websiteDomainRecordSchema.extend({
         registrable_domain: z.string().min(1),

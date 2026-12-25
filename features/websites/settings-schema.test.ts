@@ -3,10 +3,12 @@ import test from "node:test"
 
 import { getWebsiteCanonicalPreview, getWebsitePageTitlePreview, getWebsiteWhatsAppPreviewLink } from "./settings-schema"
 
-test("canonical preview uses only the supplied effective hostname and fixed path", () => {
-  assert.equal(getWebsiteCanonicalPreview("academy.example.org", "/about"), "https://academy.example.org/about")
+test("canonical preview uses the backend-supplied primary origin and fixed path", () => {
+  assert.equal(getWebsiteCanonicalPreview("http://academy.localhost:3002/", "/about"), "http://academy.localhost:3002/about")
+  assert.equal(getWebsiteCanonicalPreview("https://academy.example.org/", "/about"), "https://academy.example.org/about")
   assert.equal(getWebsiteCanonicalPreview(null, "/about"), null)
-  assert.equal(getWebsiteCanonicalPreview("academy.example.org", "https://evil.example"), null)
+  assert.equal(getWebsiteCanonicalPreview("https://academy.example.org/", "//evil.example"), null)
+  assert.equal(getWebsiteCanonicalPreview("javascript:alert(1)", "/about"), null)
 })
 
 test("page title preview follows page override and documented fallback order", () => {

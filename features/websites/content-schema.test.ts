@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
-import { branchProfilePayloadSchema, courseProfilePayloadSchema, facultyProfilePayloadSchema, openingHoursSchema, revocationPayloadSchema, websiteCourseListSchema } from "./content-schema"
+import { branchProfilePayloadFromForm, branchProfilePayloadSchema, courseProfilePayloadFromForm, courseProfilePayloadSchema, facultyProfilePayloadFromForm, facultyProfilePayloadSchema, openingHoursSchema, revocationPayloadSchema, websiteCourseListSchema } from "./content-schema"
 
 const id = "11111111-1111-4111-8111-111111111111"
 
@@ -12,6 +12,28 @@ describe("website public profile contracts", () => {
     assert.equal(courseProfilePayloadSchema.safeParse({...base,display_price:50}).success, false)
     assert.equal(courseProfilePayloadSchema.safeParse({...base,price_display_mode:"fixed",display_price:-1}).success, false)
     assert.equal(courseProfilePayloadSchema.safeParse({...base,slug:"BAD SLUG"}).success, false)
+  })
+
+  it("strips course editor helpers and backend metadata from the strict save payload", () => {
+    const payload = courseProfilePayloadFromForm({
+      id, institute_id: id, website_id: id, slug: "neet-medical-entrance", short_description: "Focused NEET preparation",
+      description: "12-month preparation for medical entrance examinations with biology-led coaching.",
+      eligibility: "Contact the institute for current requirements.", highlightsText: '[{"title":"Duration","description":"12 months"}]',
+      cover_asset_id: null, price_display_mode: "hidden", display_price: "", seo: { title: null, description: null, social_image_asset_id: null },
+      is_visible: true, display_order: "0",
+    })
+    assert.deepEqual(payload.highlights, [{ title: "Duration", description: "12 months" }])
+    assert.equal("highlightsText" in payload, false)
+    assert.equal("website_id" in payload, false)
+  })
+
+  it("strips faculty and branch editor helpers from strict save payloads", () => {
+    const faculty = facultyProfilePayloadFromForm({ id, display_name: "Teacher", designation: "Instructor", qualification: "", experience_years: "", specializationsText: "Physics, Biology", biography: "", photo_asset_id: null, is_visible: true, display_order: "0" })
+    assert.deepEqual(faculty.specializations, ["Physics", "Biology"])
+    assert.equal(faculty.experience_years, null)
+    const branch = branchProfilePayloadFromForm({ id, description: "Main Branch", public_phone: "+919764796379", public_email: "herossix@gmail.com", whatsapp_number: "", opening_hours: "{}", maps_url: "", cover_asset_id: null, is_visible: true, display_order: "0" })
+    assert.deepEqual(branch.opening_hours, {})
+    assert.equal("id" in branch, false)
   })
 
   it("requires explicit faculty consent confirmation and rejects backend-managed fields", () => {

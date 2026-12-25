@@ -26,6 +26,7 @@ import { useWebsiteConfiguration, useWebsiteOverview } from "../hooks/use-websit
 import { websiteQueryKeys } from "../keys"
 import { WebsiteAchievementsPanel, WebsiteTestimonialsPanel } from "./website-marketing-content"
 import { WebsiteImageField } from "./website-media-picker"
+import { branchProfilePayloadFromForm, courseProfilePayloadFromForm, facultyProfilePayloadFromForm } from "../content-schema"
 
 type Kind = "courses" | "faculty" | "branches"
 type Item = { id: string; label: string; summary: string; status: string; configured: boolean; eligible: boolean; profile: Record<string, unknown> | null; raw: unknown }
@@ -88,9 +89,9 @@ function PublicContentWorkspace() {
     if (!canEditProfiles) throw new HttpError("Website profile editing requires an initialized website, website.content.manage, and the website entitlement.",{code:"ENTITLEMENT_DISABLED"})
     if (useInstituteStore.getState().activeInstituteId !== instituteId || useInstituteStore.getState().isSwitching) throw new HttpError("Institute changed. Reopen this profile before saving.",{code:"INSTITUTE_CONTEXT_MISMATCH"})
     const id=selected.id
-    if (kind === "courses") return saveWebsiteCourseProfile(instituteId,id,{...form, slug: asText(form.slug) || undefined, highlights: asText(form.highlightsText) ? JSON.parse(asText(form.highlightsText)) : [], display_price: form.price_display_mode === "hidden" ? null : Number(form.display_price)})
-    if (kind === "faculty") return saveWebsiteFacultyProfile(instituteId,id,{...form, experience_years: form.experience_years === "" ? null : Number(form.experience_years), specializations: asText(form.specializationsText) ? asText(form.specializationsText).split(",").map(s=>s.trim()).filter(Boolean) : []})
-    return saveWebsiteBranchProfile(instituteId,id,{...form, public_phone:asText(form.public_phone) || null, public_email:asText(form.public_email) || null, whatsapp_number:asText(form.whatsapp_number) || null, maps_url:asText(form.maps_url) || null, opening_hours:asText(form.opening_hours) ? JSON.parse(asText(form.opening_hours)) : {}})
+    if (kind === "courses") return saveWebsiteCourseProfile(instituteId,id,courseProfilePayloadFromForm(form))
+    if (kind === "faculty") return saveWebsiteFacultyProfile(instituteId,id,facultyProfilePayloadFromForm(form))
+    return saveWebsiteBranchProfile(instituteId,id,branchProfilePayloadFromForm(form))
   }, onSuccess: async () => { toast.success("Website profile saved to draft"); setSelected(null); await refresh() }, onError: e => toast.error(message(e)) })
   const remove = useMutation({ mutationFn: async () => { if (!instituteId || !selected || selectedInstituteId !== instituteId) throw new HttpError("Institute changed. Reopen this profile before removing it.",{code:"INSTITUTE_CONTEXT_MISMATCH"}); if(!canEditProfiles)throw new HttpError("Profile removal requires website.content.manage and the website entitlement.",{code:"ENTITLEMENT_DISABLED"}); const overview=await getWebsiteOverview(instituteId); if (!overview.website) throw new Error("Website is not configured."); return removeWebsiteProfile(instituteId,kind,selected.id,overview.website.draft_revision) }, onSuccess: async()=>{toast.success("Website profile removed; the operational record remains.");setSelected(null);setSelectedInstituteId(null);setConfirm(null);await refresh()},onError:e=>toast.error(message(e)) })
   const withdraw = useMutation({mutationFn:async()=>{if(!instituteId||!selected||selectedInstituteId!==instituteId)throw new HttpError("Institute changed. Reopen this profile before withdrawing consent.",{code:"INSTITUTE_CONTEXT_MISMATCH"});return withdrawFacultyConsent(instituteId,selected.id)},onSuccess:async()=>{toast.success("Faculty consent withdrawn and profile hidden.");setConfirm(null);setSelected(null);setSelectedInstituteId(null);await refresh()},onError:e=>toast.error(message(e))})

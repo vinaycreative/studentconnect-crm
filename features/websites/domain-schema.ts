@@ -64,7 +64,7 @@ export const websiteDomainCreateResponseSchema = z.object({
 export const websiteDomainVerifyResponseSchema = websiteDomainCreateResponseSchema
 export const websitePrimaryDomainPayloadSchema = z.object({ domain_id: z.string().uuid().nullable() }).strict()
 export const websitePrimaryDomainResponseSchema = z.object({
-  data: z.object({ configured_primary_hostname: z.string().nullable(), effective_primary_hostname: z.string().min(1) }),
+  data: z.object({ configured_primary_hostname: z.string().nullable(), effective_primary_hostname: z.string().min(1), effective_primary_url: z.string().url() }),
 })
 export const websiteDomainDisconnectResponseSchema = z.object({
   data: z.object({ domain: z.object({ id: z.string().uuid(), hostname: z.string().min(1), status: z.literal("disconnected"), cleanup_pending: z.boolean(), error_code: z.string().nullable().optional() }) }),

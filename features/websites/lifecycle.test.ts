@@ -14,6 +14,7 @@ const website = {
   slug: "northside-academy",
   status: "published",
   default_hostname: "northside-academy.studentconnect.com",
+  default_website_url: "https://northside-academy.studentconnect.com",
   draft_revision: 7,
   published_revision: 6,
   first_published_at: "2026-01-01T00:00:00.000Z",
@@ -163,13 +164,14 @@ describe("website preview and lifecycle API contracts", () => {
     const requests: Array<{ method: string; url: string; body: unknown; institute: unknown }> = []
     setup(async (config) => {
       requests.push({ method: (config.method ?? "get").toUpperCase(), url: config.url ?? "", body: config.data ? JSON.parse(String(config.data)) : null, institute: config.headers?.get?.("X-Institute-Id") })
-      const updated = config.url?.endsWith("/unpublish") ? { ...website, status: "unpublished", unpublished_at: "2026-01-03T00:00:00.000Z" } : website
+      const publishedWebsite = { website_id: websiteId, slug: website.slug, status: "published", draft_revision: 7, published_revision: 7, first_published_at: "2026-01-01T00:00:00.000Z", published_at: "2026-01-03T00:00:00.000Z", unpublished_at: null }
+      const updated = config.url?.endsWith("/unpublish") ? { ...website, status: "unpublished", unpublished_at: "2026-01-03T00:00:00.000Z" } : publishedWebsite
       return response(config, { data: { website: updated, validation: { warnings: [], suppressed: [] } } })
     })
 
     const published = await publishWebsite(instituteId, 7)
     const unpublished = await unpublishWebsite(instituteId, 7)
-    assert.equal(published.website.published_revision, 6)
+    assert.equal(published.website.published_revision, 7)
     assert.equal(unpublished.website.status, "unpublished")
     assert.deepEqual(requests.map(({ method, url, body, institute }) => [method, url, body, institute]), [
       ["POST", `/institutes/${instituteId}/website/publish`, { expected_revision: 7 }, instituteId],

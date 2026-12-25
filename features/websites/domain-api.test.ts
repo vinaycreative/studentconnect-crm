@@ -50,7 +50,7 @@ describe("WEB-CRM-08 domain API", () => {
     http.defaults.adapter = async (config) => {
       requests.push({ method: (config.method ?? "get").toUpperCase(), url: config.url ?? "", body: typeof config.data === "string" ? JSON.parse(config.data) : config.data, institute: config.headers?.get?.("X-Institute-Id") })
       if (config.url?.endsWith("/verify")) return response(config, { data: { domain: { ...domain, provider: { ...domain.provider, last_checked_at: "2026-01-02T00:00:00.000Z" } } } })
-      if (config.url?.endsWith("/primary")) return response(config, { data: { configured_primary_hostname: "www.example.org", effective_primary_hostname: "www.example.org" } })
+      if (config.url?.endsWith("/primary")) return response(config, { data: { configured_primary_hostname: "www.example.org", effective_primary_hostname: "www.example.org", effective_primary_url: "https://www.example.org" } })
       if (config.method === "delete") return response(config, { data: { domain: { id: domainId, hostname: domain.hostname, status: "disconnected", cleanup_pending: true, error_code: "VERCEL_TIMEOUT" } } })
       if (config.method === "post") return response(config, { data: { domain } })
       return response(config, { data: { domain } })

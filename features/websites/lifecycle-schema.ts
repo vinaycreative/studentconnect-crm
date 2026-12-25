@@ -70,7 +70,16 @@ export const websiteLifecycleMutationPayloadSchema = z.object({ expected_revisio
 
 export const websitePublishResponseSchema = z.object({
   data: z.object({
-    website: websiteOverviewSchema,
+    website: z.object({
+      website_id: z.string().uuid(),
+      slug: z.string(),
+      status: z.enum(["draft", "published", "unpublished"]),
+      draft_revision: z.number().int().nonnegative(),
+      published_revision: z.number().int().nonnegative().nullable(),
+      first_published_at: z.string().nullable(),
+      published_at: z.string().nullable(),
+      unpublished_at: z.string().nullable(),
+    }),
     validation: z.object({ warnings: z.array(websiteLifecycleIssueSchema), suppressed: z.array(websiteLifecycleIssueSchema) }),
   }),
 })

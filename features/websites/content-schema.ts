@@ -50,4 +50,57 @@ export const branchProfilePayloadSchema = z.object({
   description: z.string().trim().max(5000), public_phone: publicPhone, public_email: z.string().email().nullable(), whatsapp_number: publicPhone,
   opening_hours: openingHoursSchema, maps_url: z.string().url().refine(v => /^https?:\/\//i.test(v), "Use an HTTP(S) map URL.").nullable(), cover_asset_id: uuid.nullable(), is_visible: z.boolean(), display_order: z.number().int().min(0).max(100000),
 }).strict()
+function formText(value: unknown): string { return typeof value === "string" ? value : "" }
+function formList(value: unknown): string[] { return formText(value).split(",").map((item) => item.trim()).filter(Boolean) }
+function formJson(value: unknown, fallback: unknown): unknown { const text = formText(value); return text ? JSON.parse(text) : fallback }
+
+/** Maps course editor-only fields into the strict backend profile contract. */
+export function courseProfilePayloadFromForm(form: Record<string, unknown>) {
+  const priceMode = form.price_display_mode === "starting_from" || form.price_display_mode === "fixed" ? form.price_display_mode : "hidden"
+  return courseProfilePayloadSchema.parse({
+    slug: formText(form.slug).trim() || undefined,
+    short_description: formText(form.short_description),
+    description: formText(form.description),
+    eligibility: formText(form.eligibility),
+    highlights: formJson(form.highlightsText, Array.isArray(form.highlights) ? form.highlights : []),
+    cover_asset_id: typeof form.cover_asset_id === "string" ? form.cover_asset_id : null,
+    price_display_mode: priceMode,
+    display_price: priceMode === "hidden" ? null : Number(form.display_price),
+    seo: form.seo,
+    is_visible: form.is_visible === true,
+    display_order: Number(form.display_order ?? 0),
+  })
+}
+
+/** Maps faculty editor-only fields into the strict backend profile contract. */
+export function facultyProfilePayloadFromForm(form: Record<string, unknown>) {
+  const years = form.experience_years
+  return facultyProfilePayloadSchema.parse({
+    display_name: formText(form.display_name),
+    designation: formText(form.designation),
+    qualification: formText(form.qualification),
+    experience_years: years === null || formText(years) === "" ? null : Number(years),
+    specializations: formList(form.specializationsText),
+    biography: formText(form.biography),
+    photo_asset_id: typeof form.photo_asset_id === "string" ? form.photo_asset_id : null,
+    is_visible: form.is_visible === true,
+    display_order: Number(form.display_order ?? 0),
+  })
+}
+
+/** Maps branch editor-only JSON/contact fields into the strict backend profile contract. */
+export function branchProfilePayloadFromForm(form: Record<string, unknown>) {
+  return branchProfilePayloadSchema.parse({
+    description: formText(form.description),
+    public_phone: formText(form.public_phone).trim() || null,
+    public_email: formText(form.public_email).trim() || null,
+    whatsapp_number: formText(form.whatsapp_number).trim() || null,
+    opening_hours: typeof form.opening_hours === "string" ? formJson(form.opening_hours, {}) : form.opening_hours ?? {},
+    maps_url: formText(form.maps_url).trim() || null,
+    cover_asset_id: typeof form.cover_asset_id === "string" ? form.cover_asset_id : null,
+    is_visible: form.is_visible === true,
+    display_order: Number(form.display_order ?? 0),
+  })
+}
+
 export const revocationPayloadSchema = z.object({ target_type: z.enum(["course_profile", "faculty_profile", "branch_profile", "achievement", "testimonial"]), target_id: uuid, reason: z.string().trim().min(1).max(1000) }).strict()

@@ -6,9 +6,15 @@ export const websiteSettingsConfigurationSchema = websiteEditorConfigurationSche
   }
 })
 
-export function getWebsiteCanonicalPreview(hostname: string | null, path: string) {
-  if (!hostname || !path.startsWith("/")) return null
-  return `https://${hostname}${path}`
+export function getWebsiteCanonicalPreview(primaryUrl: string | null, path: string) {
+  if (!primaryUrl || !path.startsWith("/")) return null
+  try {
+    const url = new URL(primaryUrl)
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.pathname !== "/" || url.search || url.hash) return null
+    return new URL(path, url).toString()
+  } catch {
+    return null
+  }
 }
 
 export function getWebsitePageTitlePreview(input: { page: string; pageLabel: string; websiteName: string; globalTitle: string | null; override: string | null | undefined }) {

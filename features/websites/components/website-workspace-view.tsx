@@ -39,8 +39,6 @@ import { useWebsiteDomainsSummary, useWebsiteOverview, useWebsiteSlugAvailabilit
 import { websiteSlugFormSchema, websiteSlugSchema } from "../schema"
 import type { WebsiteSlugFormInput, WebsiteStatus } from "../types"
 
-const DEFAULT_WEBSITE_BASE_DOMAIN = "studentconnect.com"
-
 function WebsiteOverviewSkeleton() {
   return (
     <div className="space-y-6" aria-busy="true" aria-label="Loading website overview">
@@ -87,6 +85,7 @@ function WebsiteSlugDialog({
   instituteId,
   instituteName,
   currentSlug,
+  defaultDomainSuffix,
   onComplete,
 }: {
   open: boolean
@@ -95,6 +94,7 @@ function WebsiteSlugDialog({
   instituteId: string
   instituteName: string
   currentSlug?: string
+  defaultDomainSuffix: string
   onComplete: () => void
 }) {
   const [debouncedSlug, setDebouncedSlug] = useState("")
@@ -183,7 +183,7 @@ function WebsiteSlugDialog({
                 className="h-full min-w-0 flex-1 rounded-none border-0 bg-transparent shadow-none focus-visible:ring-0"
                 {...form.register("slug", { onChange: () => setSubmitError(null) })}
               />
-              <span className="shrink-0 px-3 text-sm text-muted-foreground">.{DEFAULT_WEBSITE_BASE_DOMAIN}</span>
+              <span className="shrink-0 px-3 text-sm text-muted-foreground">.{defaultDomainSuffix}</span>
             </div>
             <p className="text-xs text-muted-foreground">Use 3–63 lowercase letters, numbers, and hyphens. Start and end with a letter or number.</p>
             {form.formState.errors.slug ? <p className="text-xs text-destructive">{form.formState.errors.slug.message}</p> : null}
@@ -218,13 +218,14 @@ function WebsiteWorkspaceForInstitute({ instituteId, instituteName }: { institut
   const overviewQuery = useWebsiteOverview()
   const overview = overviewQuery.data
   const website = overview?.website ?? null
+  const defaultDomainSuffix = overview?.default_domain_suffix ?? "studentconnect.com"
   const domainsQuery = useWebsiteDomainsSummary({ enabled: Boolean(overview?.configured && website) })
   const { hasPermission } = useAuthorization()
   const unpublishMutation = useUnpublishWebsite()
 
-  async function copyAddress(hostname: string) {
+  async function copyAddress(address: string) {
     try {
-      await navigator.clipboard.writeText(hostname)
+      await navigator.clipboard.writeText(address)
       toast.success("Website address copied")
     } catch {
       toast.error("Could not copy the website address. Select and copy it instead.")
@@ -285,8 +286,8 @@ function WebsiteWorkspaceForInstitute({ instituteId, instituteName }: { institut
               <div className="min-w-0 space-y-2">
                 <CardTitle className="text-2xl">{instituteName}</CardTitle>
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                  {publicAddressReady ? <a className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline" href={`https://${effectiveHostname}`} target="_blank" rel="noopener noreferrer"><ExternalLinkIcon className="size-4" />{effectiveHostname}</a> : <span className="font-mono text-muted-foreground">{website.default_hostname}</span>}
-                  <Button size="icon-xs" variant="ghost" aria-label="Copy website address" onClick={() => void copyAddress(website.default_hostname)}><CopyIcon /></Button>
+                  {publicAddressReady && domainsQuery.data?.effective_primary_url ? <a className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline" href={domainsQuery.data.effective_primary_url} target="_blank" rel="noopener noreferrer"><ExternalLinkIcon className="size-4" />{domainsQuery.data.effective_primary_url}</a> : <span className="font-mono text-muted-foreground">{website.default_website_url}</span>}
+                  <Button size="icon-xs" variant="ghost" aria-label="Copy website address" onClick={() => void copyAddress(domainsQuery.data?.effective_primary_url ?? website.default_website_url)}><CopyIcon /></Button>
                   {canEditSlug ? <Button size="xs" variant="ghost" onClick={() => setSlugDialog("update")}>Edit address</Button> : null}
                 </div>
               </div>
@@ -339,6 +340,7 @@ function WebsiteWorkspaceForInstitute({ instituteId, instituteName }: { institut
           instituteId={instituteId}
           instituteName={instituteName}
           currentSlug={slugDialog === "update" ? website?.slug : undefined}
+          defaultDomainSuffix={defaultDomainSuffix}
           onComplete={() => { setSlugDialog(null); void overviewQuery.refetch(); void domainsQuery.refetch() }}
         />
       ) : null}

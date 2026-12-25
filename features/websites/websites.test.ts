@@ -42,6 +42,7 @@ const website = {
   slug: "northside-academy",
   status: "draft",
   default_hostname: "northside-academy.studentconnect.com",
+  default_website_url: "https://northside-academy.studentconnect.com",
   draft_revision: 1,
   published_revision: null,
   first_published_at: null,
@@ -52,6 +53,7 @@ const website = {
 
 const overview = {
   configured: true,
+  default_domain_suffix: "studentconnect.com",
   website,
   entitlement: { enabled: true, subscription_status: "active" },
   effective_availability: { available: false, reason: "not_published" },
@@ -262,9 +264,12 @@ describe("WEB-CRM-01 Website Workspace", () => {
       if (config.url?.endsWith("/website/domains")) {
         return response(config, {
           data: {
+            default_domain_suffix: "studentconnect.com",
             default_hostname: website.default_hostname,
+            default_website_url: website.default_website_url,
             configured_primary_hostname: null,
             effective_primary_hostname: website.default_hostname,
+            effective_primary_url: website.default_website_url,
             domains: [],
             entitlement: { custom_domain_enabled: false },
             website_available: false,

@@ -75,13 +75,13 @@ function WebsiteSettingsForInstitute({ instituteId }: { instituteId: string }) {
   }
 
   const parsed = useMemo(() => draft ? websiteSettingsConfigurationSchema.safeParse(draft) : null, [draft])
-  const hostname = domainsQuery.data?.effective_primary_hostname ?? null
+  const primaryUrl = domainsQuery.data?.effective_primary_url ?? null
   const page = seoPages.find((item) => item.id === seoPage)!
   const configuredPage = draft?.pages.find((item) => item.type === seoPage)
   const pageSeo = draft?.seo.pages[seoPage] ?? {}
   const effectiveTitle = draft ? getWebsitePageTitlePreview({ page: seoPage, pageLabel: page.label, websiteName: draft.branding.display_name || "Your institute website", globalTitle: draft.seo.default_title, override: pageSeo.title }) : "Your institute website"
   const effectiveDescription = pageSeo.description?.trim() || draft?.seo.default_description?.trim() || draft?.footer.institute_description?.trim() || "Website description will use the published content fallback."
-  const canonicalUrl = getWebsiteCanonicalPreview(hostname, page.path)
+  const canonicalUrl = getWebsiteCanonicalPreview(primaryUrl, page.path)
   const whatsappPreviewLink = getWebsiteWhatsAppPreviewLink(draft?.contact.whatsapp_number ?? null, draft?.contact.whatsapp_message ?? "")
   const canSave = Boolean(canEdit && dirty && parsed?.success && revision && !revisionConflict && !saveMutation.isPending)
 

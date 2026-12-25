@@ -104,3 +104,11 @@ M05-FINAL recovery is on `feature/m05-final-integration-recovery`, based on `fea
 
 - For API-backed features: Centralized backend API base URL/protocol, authentication/RBAC boundary, and multi-tenant request scoping contract remain `[PENDING CLARIFICATION]` in `docs/ARCHITECTURE.md`.
 - Note on verification: Automated headless Chrome DevTools check could not connect (`DevToolsActivePort` missing). TypeScript, ESLint, production build, and HTTP 200 responses on `/`, `/design-system`, and `/dashboard` passed.
+
+## M05-ENV-01 update
+
+CRM website slug guidance and visit/copy actions now use backend-provided suffix and effective URLs. Typecheck and production build pass. The repository has no test script; full lint still reports an unrelated existing issue in the fees feature.
+
+## M05 publish response follow-up
+
+The CRM publish response schema now matches the backend lifecycle response, so published revision state parses correctly. Bright Academy draft revision 2 is published and verified at its local URL.
