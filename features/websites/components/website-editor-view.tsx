@@ -58,7 +58,8 @@ import type {
   WebsiteEditorSection,
 } from "../types"
 import { isWebsiteDraftRevisionPublishable, websiteLifecycleIssueSchema } from "../lifecycle-schema"
-import type { WebsiteDraftPreview, WebsiteLifecycleIssue } from "../lifecycle-schema"
+import type { WebsiteLifecycleIssue } from "../lifecycle-schema"
+import { createWebsitePreviewSession } from "../api"
 import {
   WebsiteFooterPanel,
   WebsiteHeaderPanel,
@@ -86,28 +87,6 @@ function renderPreviewContent(section: WebsiteEditorSection, configuration: Webs
 }
 type PreviewMode = "desktop" | "mobile"
 
-const PUBLIC_PREVIEW_PAGES: WebsiteEditorPage["type"][] = ["home", "about", "courses", "faculty", "achievements", "contact"]
-
-function previewConfiguration(preview: WebsiteDraftPreview): WebsiteEditorConfiguration | null {
-  const snapshot = preview.snapshot
-  const result = websiteEditorConfigurationSchema.safeParse({
-    schema_version: snapshot.schema_version,
-    template: snapshot.template,
-    branding: snapshot.branding,
-    appearance: snapshot.appearance,
-    header: snapshot.header,
-    navigation: snapshot.navigation,
-    pages: snapshot.pages,
-    testimonials: [],
-    footer: snapshot.footer,
-    contact: snapshot.contact,
-    lead_generation: snapshot.lead_generation,
-    privacy: snapshot.privacy,
-    seo: snapshot.seo,
-  })
-  return result.success ? result.data : null
-}
-
 function publicationIssuesFromError(error: unknown): WebsiteLifecycleIssue[] {
   if (!(error instanceof HttpError) || !error.data || typeof error.data !== "object") return []
   const body = error.data as { error?: { details?: unknown } }
@@ -116,17 +95,6 @@ function publicationIssuesFromError(error: unknown): WebsiteLifecycleIssue[] {
     const parsed = websiteLifecycleIssueSchema.safeParse(issue)
     return parsed.success ? [parsed.data] : []
   })
-}
-
-function SnapshotContentSummary({ preview }: { preview: WebsiteDraftPreview }) {
-  const groups = [
-    { label: "Courses", items: preview.snapshot.content.courses, title: "name", detail: "short_description" },
-    { label: "Faculty", items: preview.snapshot.content.faculty, title: "display_name", detail: "designation" },
-    { label: "Branches", items: preview.snapshot.content.branches, title: "name", detail: "city" },
-    { label: "Achievements", items: preview.snapshot.content.achievements, title: "title", detail: "year" },
-    { label: "Testimonials", items: preview.snapshot.content.testimonials, title: "author_name", detail: "text" },
-  ]
-  return <div className="grid gap-3 md:grid-cols-2">{groups.map((group) => <section key={group.label} className="rounded-lg border p-3"><h3 className="text-sm font-semibold">{group.label} <span className="font-normal text-muted-foreground">({group.items.length})</span></h3>{group.items.length ? <ul className="mt-2 space-y-2">{group.items.slice(0, 4).map((item, index) => <li key={typeof item.id === "string" ? item.id : `${group.label}-${index}`} className="min-w-0"><p className="truncate text-sm font-medium">{String(item[group.title] ?? "")}</p><p className="line-clamp-2 text-xs text-muted-foreground">{String(item[group.detail] ?? "")}</p></li>)}</ul> : <p className="mt-2 text-xs text-muted-foreground">No eligible items in the saved draft preview.</p>}{group.items.length > 4 ? <p className="mt-2 text-xs text-muted-foreground">Showing 4 of {group.items.length} eligible items.</p> : null}</section>)}</div>
 }
 
 const FONT_LABELS = {
@@ -249,12 +217,17 @@ function WebsiteEditorForInstitute({
   const [selectedPage, setSelectedPage] = useState<WebsiteEditorPage["type"]>("home")
   const [previewMode, setPreviewMode] = useState<PreviewMode>("desktop")
   const [savedPreviewOpen, setSavedPreviewOpen] = useState(false)
+  const [previewLaunchUrl, setPreviewLaunchUrl] = useState<string | null>(null)
+  const [previewLaunchError, setPreviewLaunchError] = useState<unknown>(null)
+  const [previewLaunchRevision, setPreviewLaunchRevision] = useState<number | null>(null)
+  const [previewLaunchPending, setPreviewLaunchPending] = useState(false)
   const [publishDialogOpen, setPublishDialogOpen] = useState(false)
   const [publishRevision, setPublishRevision] = useState<number | null>(null)
   const [publicationError, setPublicationError] = useState<unknown>(null)
   const [saveError, setSaveError] = useState<unknown>(null)
   const [revisionConflict, setRevisionConflict] = useState(false)
   const saveInFlight = useRef(false)
+  const previewLaunchInFlight = useRef(false)
   const overviewQuery = useWebsiteOverview()
   const overview = overviewQuery.data
   const configured = Boolean(overview?.configured && overview.website)
@@ -335,26 +308,36 @@ function WebsiteEditorForInstitute({
     return savedRevision
   }
 
-  async function requestSavedDraftPreview(): Promise<WebsiteDraftPreview | null> {
+  async function requestSavedDraftPreview(): Promise<void> {
+    if (previewLaunchInFlight.current) return
     if (!canPreview) {
       toast.error("Your role cannot access the authenticated draft preview.")
-      return null
-    }
-    const expectedRevision = await saveUnsavedDraft()
-    if (expectedRevision === null) return null
-    const result = await draftPreviewQuery.refetch()
-    if (result.isError || !result.data) {
-      setSavedPreviewOpen(true)
-      return null
-    }
-    if (result.data.draft_revision !== expectedRevision) {
-      setSaveError(new HttpError("The preview returned a different saved draft revision. Review the latest draft before continuing.", { code: "WEBSITE_DRAFT_REVISION_CONFLICT" }))
-      setRevisionConflict(true)
-      setSavedPreviewOpen(true)
-      return null
+      return
     }
     setSavedPreviewOpen(true)
-    return result.data
+    setPreviewLaunchUrl(null)
+    setPreviewLaunchRevision(null)
+    setPreviewLaunchError(null)
+    previewLaunchInFlight.current = true
+    setPreviewLaunchPending(true)
+    try {
+      const expectedRevision = await saveUnsavedDraft()
+      if (expectedRevision === null) {
+        setSavedPreviewOpen(false)
+        return
+      }
+      const session = await createWebsitePreviewSession(instituteId, expectedRevision)
+      const launchUrl = new URL("/preview/launch", session.previewOrigin)
+      launchUrl.searchParams.set("ticket", session.ticket)
+      setPreviewLaunchRevision(expectedRevision)
+      setPreviewLaunchUrl(launchUrl.toString())
+    } catch (error) {
+      setPreviewLaunchError(error)
+      if (isRevisionConflict(error)) setRevisionConflict(true)
+    } finally {
+      previewLaunchInFlight.current = false
+      setPreviewLaunchPending(false)
+    }
   }
 
   async function requestPublication() {
@@ -382,6 +365,8 @@ function WebsiteEditorForInstitute({
       return
     }
     if (!isWebsiteDraftRevisionPublishable(result.data, expectedRevision)) {
+      setPreviewLaunchUrl(null)
+      setPreviewLaunchRevision(null)
       setSavedPreviewOpen(true)
       toast.error("Review the publication blockers in the saved draft preview.")
       return
@@ -426,6 +411,9 @@ function WebsiteEditorForInstitute({
       initializedForm.current = true
       setSaveError(null)
       setRevisionConflict(false)
+      setPreviewLaunchUrl(null)
+      setPreviewLaunchRevision(null)
+      setPreviewLaunchError(null)
       return
     }
     setSaveError(result.error ?? new Error("The latest website configuration could not be loaded."))
@@ -476,7 +464,7 @@ function WebsiteEditorForInstitute({
           <Badge variant={dirty ? "outline" : "secondary"} className={dirty ? "border-amber-500/40 text-amber-700 dark:text-amber-300" : ""}>{dirty ? "Unsaved changes" : `Draft revision ${currentSnapshot.revision}`}</Badge>
           {overview.website?.published_revision !== null && overview.website?.published_revision !== undefined ? <Badge variant="outline">Published revision {overview.website.published_revision}</Badge> : null}
           {overview.website?.has_unpublished_changes ? <Badge variant="outline">Unpublished changes</Badge> : null}
-          <Button size="sm" variant="outline" disabled={!canPreview || saveBusy || draftPreviewQuery.isFetching} onClick={() => void requestSavedDraftPreview()}><EyeIcon />Preview saved draft</Button>
+          <Button size="sm" variant="outline" disabled={!canPreview || saveBusy || draftPreviewQuery.isFetching || previewLaunchPending} onClick={() => void requestSavedDraftPreview()}>{previewLaunchPending ? <Loader2Icon className="animate-spin" /> : <EyeIcon />}{previewLaunchPending ? "Opening preview…" : "Preview saved draft"}</Button>
           <Button size="sm" disabled={!canPublish || saveBusy || publishMutation.isPending} onClick={() => void requestPublication()}>
             {publishMutation.isPending ? <Loader2Icon className="animate-spin" /> : <UploadCloudIcon />}
             {publishMutation.isPending ? "Publishing…" : overview.website?.status === "published" && overview.website.has_unpublished_changes ? "Publish changes" : overview.website?.status === "published" ? "Republish website" : overview.website?.status === "unpublished" ? "Republish website" : "Publish website"}
@@ -566,26 +554,33 @@ function WebsiteEditorForInstitute({
         </section>
       </div>
 
-      <Dialog open={savedPreviewOpen} onOpenChange={setSavedPreviewOpen}>
-        <DialogContent className="max-h-[92vh] max-w-6xl overflow-y-auto">
-          <DialogHeader><DialogTitle>Saved website draft preview</DialogTitle><DialogDescription>This authenticated preview comes from the backend’s saved draft snapshot. It is separate from the local editor sketch and does not open a public website.</DialogDescription></DialogHeader>
-          {draftPreviewQuery.isFetching ? <div className="flex items-center gap-2 py-8 text-sm text-muted-foreground"><Loader2Icon className="size-4 animate-spin" />Loading saved draft preview…</div> : null}
-          {draftPreviewQuery.isError ? <Alert variant="destructive"><CircleAlertIcon /><AlertTitle>Saved preview unavailable</AlertTitle><AlertDescription className="space-y-3"><p>{getWebsiteErrorMessage(draftPreviewQuery.error, "The saved preview could not be loaded.")}</p><Button size="sm" variant="outline" onClick={() => void requestSavedDraftPreview()}><RefreshCwIcon />Retry preview</Button></AlertDescription></Alert> : null}
-          {draftPreviewQuery.data && !draftPreviewQuery.isFetching ? (() => {
-            const preview = draftPreviewQuery.data
-            const savedConfiguration = previewConfiguration(preview)
-            const assetPreviewUrls = Object.fromEntries(Object.entries(preview.asset_previews).map(([id, item]) => [id, item.url]))
-            return <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-2"><Badge variant="outline">Saved draft revision {preview.draft_revision}</Badge><Badge variant="secondary">{editorStatusLabel(preview.website.status)}</Badge><Badge variant={preview.effective_availability.available ? "default" : "secondary"}>{preview.effective_availability.available ? "Effective availability: available" : `Effective availability: ${preview.effective_availability.reason ?? "unavailable"}`}</Badge></div>
-              {!preview.validation.can_publish ? <Alert variant="destructive"><ShieldAlertIcon /><AlertTitle>Publication is blocked</AlertTitle><AlertDescription>{preview.validation.errors.length ? <ul className="list-disc space-y-1 pl-5">{preview.validation.errors.map((item, index) => <li key={`${item.code}-${item.path}-${index}`}>{item.message} <span className="text-xs">({item.path})</span></li>)}</ul> : "The backend has not approved this revision for publication."}</AlertDescription></Alert> : <Alert><CheckIcon /><AlertTitle>This revision passed backend publication checks</AlertTitle><AlertDescription>Publication still requires confirmation and a matching current revision.</AlertDescription></Alert>}
-              {preview.validation.warnings.length ? <Alert><CircleAlertIcon /><AlertTitle>Publication warnings</AlertTitle><AlertDescription><ul className="list-disc pl-5">{preview.validation.warnings.map((item, index) => <li key={`${item.code}-${item.path}-${index}`}>{item.message}</li>)}</ul></AlertDescription></Alert> : null}
-              {preview.validation.suppressed.length ? <Alert><CircleAlertIcon /><AlertTitle>Content suppressed by backend eligibility checks</AlertTitle><AlertDescription><ul className="list-disc pl-5">{preview.validation.suppressed.map((item, index) => <li key={`${item.code}-${item.path}-${index}`}>{item.message}</li>)}</ul></AlertDescription></Alert> : null}
-              <div className="flex flex-wrap items-center gap-2">{PUBLIC_PREVIEW_PAGES.filter((page) => savedConfiguration?.pages.some((item) => item.type === page)).map((page) => <Button key={page} size="xs" variant={selectedPage === page ? "secondary" : "outline"} onClick={() => setSelectedPage(page)}>{PAGE_LABELS[page]}</Button>)}<div className="ml-auto flex gap-1"><Button size="sm" variant={previewMode === "desktop" ? "secondary" : "ghost"} onClick={() => setPreviewMode("desktop")}><MonitorIcon />Desktop</Button><Button size="sm" variant={previewMode === "mobile" ? "secondary" : "ghost"} onClick={() => setPreviewMode("mobile")}><SmartphoneIcon />Mobile</Button></div></div>
-              {savedConfiguration ? <WebsiteAppearancePreview configuration={savedConfiguration} selectedPage={selectedPage} mode={previewMode} assetPreviewUrls={assetPreviewUrls} sourceLabel={`Backend saved snapshot · revision ${preview.draft_revision}`} /> : <Alert variant="destructive"><CircleAlertIcon /><AlertTitle>Preview format unavailable</AlertTitle><AlertDescription>The backend snapshot did not match the editor’s supported preview shape. No content was altered.</AlertDescription></Alert>}
-              <SnapshotContentSummary preview={preview} />
+      <Dialog open={savedPreviewOpen} onOpenChange={(open) => {
+        if (!open && previewLaunchPending) return
+        if (!open) {
+          setPreviewLaunchUrl(null)
+          setPreviewLaunchError(null)
+          setPreviewLaunchRevision(null)
+        }
+        setSavedPreviewOpen(open)
+      }}>
+        <DialogContent className="max-h-[92vh] max-w-7xl overflow-y-auto">
+          <DialogHeader><DialogTitle>Production website preview</DialogTitle><DialogDescription>This uses the public website renderer with an authorized saved-draft session. Unsaved editor values are not sent to the website. Preview access expires after 10 minutes; relaunch to create a new session.</DialogDescription></DialogHeader>
+          {previewLaunchPending ? <div className="flex items-center gap-2 py-10 text-sm text-muted-foreground"><Loader2Icon className="size-4 animate-spin" />Saving the current changes and requesting a secure preview…</div> : null}
+          {previewLaunchError ? <Alert variant="destructive"><CircleAlertIcon /><AlertTitle>{isRevisionConflict(previewLaunchError) ? "The saved draft changed" : "Production preview unavailable"}</AlertTitle><AlertDescription className="space-y-3"><p>{getWebsiteErrorMessage(previewLaunchError, "The website preview could not be started.")}</p>{isRevisionConflict(previewLaunchError) ? <Button size="sm" variant="outline" onClick={() => void reloadLatestConfiguration()}><RefreshCwIcon />Reload latest configuration</Button> : null}<Button size="sm" variant="outline" disabled={previewLaunchPending} onClick={() => void requestSavedDraftPreview()}><RefreshCwIcon />Retry preview</Button></AlertDescription></Alert> : null}
+          {previewLaunchUrl && !previewLaunchPending ? <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex flex-wrap items-center gap-2"><Badge variant="outline">Saved draft revision {previewLaunchRevision}</Badge><Badge variant="secondary">{editorStatusLabel(overview.website?.status)}</Badge><span className="text-xs text-muted-foreground">Saved draft only · no enquiry or contact actions</span></div><div className="flex gap-1"><Button size="sm" variant={previewMode === "desktop" ? "secondary" : "ghost"} aria-pressed={previewMode === "desktop"} onClick={() => setPreviewMode("desktop")}><MonitorIcon />Desktop</Button><Button size="sm" variant={previewMode === "mobile" ? "secondary" : "ghost"} aria-pressed={previewMode === "mobile"} onClick={() => setPreviewMode("mobile")}><SmartphoneIcon />Mobile</Button></div></div>
+            <div className={`mx-auto overflow-hidden rounded-xl border bg-background shadow-sm transition-[width,max-width] ${previewMode === "mobile" ? "w-full max-w-[390px]" : "w-full max-w-6xl"}`}>
+              <iframe key={previewLaunchUrl} title="Authorized production website draft preview" src={previewLaunchUrl} referrerPolicy="no-referrer" loading="eager" className="block h-[72vh] min-h-[480px] w-full border-0 bg-background" />
             </div>
-          })() : null}
-          <DialogFooter><Button variant="outline" onClick={() => setSavedPreviewOpen(false)}>Close preview</Button></DialogFooter>
+            <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted-foreground">Use the website’s own navigation inside the preview. Switching viewport keeps the current page and session.</p><Button size="sm" variant="outline" disabled={previewLaunchPending} onClick={() => void requestSavedDraftPreview()}><RefreshCwIcon />Relaunch preview</Button></div>
+          </div> : null}
+          {!previewLaunchUrl && !previewLaunchPending && !previewLaunchError && draftPreviewQuery.data ? <Alert variant="destructive"><ShieldAlertIcon /><AlertTitle>Publication is blocked</AlertTitle><AlertDescription>{draftPreviewQuery.data.validation.errors.length ? <ul className="list-disc space-y-1 pl-5">{draftPreviewQuery.data.validation.errors.map((item, index) => <li key={`${item.code}-${item.path}-${index}`}>{item.message} <span className="text-xs">({item.path})</span></li>)}</ul> : "The backend has not approved this saved revision for publication."}{draftPreviewQuery.data.validation.warnings.length ? <p className="mt-2">Warnings: {draftPreviewQuery.data.validation.warnings.map((item) => item.message).join("; ")}</p> : null}</AlertDescription></Alert> : null}
+          <DialogFooter><Button variant="outline" disabled={previewLaunchPending} onClick={() => {
+            setPreviewLaunchUrl(null)
+            setPreviewLaunchError(null)
+            setPreviewLaunchRevision(null)
+            setSavedPreviewOpen(false)
+          }}>Close preview</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 

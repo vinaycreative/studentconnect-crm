@@ -24,6 +24,7 @@ import {
 import {
   websiteDraftPreviewResponseSchema,
   websiteLifecycleMutationPayloadSchema,
+  websitePreviewSessionResponseSchema,
   websitePublishResponseSchema,
   websiteUnpublishResponseSchema,
 } from "./lifecycle-schema"
@@ -96,6 +97,30 @@ export async function getWebsiteDraftPreview(instituteId: string, options?: { si
   const id = validateInstituteId(instituteId)
   const { data } = await http.get(`/institutes/${id}/website/preview`, { instituteId: id, signal: options?.signal })
   return websiteDraftPreviewResponseSchema.parse(data).data
+}
+
+export async function createWebsitePreviewSession(instituteId: string, expectedRevision: number) {
+  const id = validateInstituteId(instituteId)
+  if (!env.NEXT_PUBLIC_WEBSITE_PREVIEW_ORIGIN) {
+    throw new HttpError("Website preview origin is not configured for this CRM environment.", {
+      code: "WEBSITE_PREVIEW_ORIGIN_NOT_CONFIGURED",
+    })
+  }
+  const payload = websiteLifecycleMutationPayloadSchema.parse({ expected_revision: expectedRevision })
+  const { data } = await http.post(`/institutes/${id}/website/preview-sessions`, payload, { instituteId: id })
+  const result = websitePreviewSessionResponseSchema.parse(data).data
+  let origin: URL
+  try {
+    origin = new URL(result.preview_origin)
+  } catch {
+    throw new HttpError("The backend returned an invalid website preview origin.", { code: "WEBSITE_PREVIEW_ORIGIN_INVALID" })
+  }
+  if (origin.origin !== env.NEXT_PUBLIC_WEBSITE_PREVIEW_ORIGIN || origin.username || origin.password || origin.pathname !== "/" || origin.search || origin.hash) {
+    throw new HttpError("The backend website preview origin does not match this CRM environment's approved origin.", {
+      code: "WEBSITE_PREVIEW_ORIGIN_MISMATCH",
+    })
+  }
+  return { ticket: result.ticket, previewOrigin: origin.origin, expiresInSeconds: result.expires_in_seconds }
 }
 
 export async function publishWebsite(instituteId: string, expectedRevision: number) {

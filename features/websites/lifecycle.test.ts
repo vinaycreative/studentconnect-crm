@@ -4,7 +4,7 @@ import type { AxiosAdapter } from "axios"
 
 import { configureHttpAuth, configureHttpInstitute, http } from "@/lib/http"
 
-import { getWebsiteDraftPreview, publishWebsite, unpublishWebsite } from "./api"
+import { createWebsitePreviewSession, getWebsiteDraftPreview, publishWebsite, unpublishWebsite } from "./api"
 import { isWebsiteDraftRevisionPublishable } from "./lifecycle-schema"
 
 const instituteId = "11111111-1111-4111-8111-111111111111"
@@ -67,7 +67,43 @@ function response(config: Parameters<AxiosAdapter>[0], data: unknown) {
   return { data, status: 200, statusText: "OK", headers: {}, config }
 }
 
-describe("WEB-CRM-09 website lifecycle API contracts", () => {
+describe("website preview and lifecycle API contracts", () => {
+  it("issues a preview ticket for the saved institute revision and validates the configured website origin", async () => {
+    const ticket = "Q".repeat(43)
+    const requests: Array<{ method: string; url: string; body: unknown; institute: unknown }> = []
+    setup(async (config) => {
+      requests.push({
+        method: (config.method ?? "get").toUpperCase(),
+        url: config.url ?? "",
+        body: config.data ? JSON.parse(String(config.data)) : null,
+        institute: config.headers?.get?.("X-Institute-Id"),
+      })
+      return response(config, { data: { ticket, expires_in_seconds: 120, preview_origin: "http://localhost:3002" } })
+    })
+
+    const session = await createWebsitePreviewSession(instituteId, 7)
+    assert.deepEqual(session, { ticket, previewOrigin: "http://localhost:3002", expiresInSeconds: 120 })
+    assert.deepEqual(requests, [{
+      method: "POST",
+      url: `/institutes/${instituteId}/website/preview-sessions`,
+      body: { expected_revision: 7 },
+      institute: instituteId,
+    }])
+
+    setup(async (config) => response(config, { data: { ticket, expires_in_seconds: 120, preview_origin: "https://unexpected.example" } }))
+    await assert.rejects(
+      () => createWebsitePreviewSession(instituteId, 7),
+      (error: unknown) => error instanceof Error && "code" in error && error.code === "WEBSITE_PREVIEW_ORIGIN_MISMATCH",
+    )
+
+    setup(async (config) => response(config, { data: { ticket, expires_in_seconds: 120, preview_origin: "http://user@localhost:3002" } }))
+    await assert.rejects(
+      () => createWebsitePreviewSession(instituteId, 7),
+      (error: unknown) => error instanceof Error && "code" in error && error.code === "WEBSITE_PREVIEW_ORIGIN_MISMATCH",
+    )
+  })
+
+
   it("permits publication preflight only for a publishable preview of the exact current revision", () => {
     const validPreview = {
       draft_revision: 7,

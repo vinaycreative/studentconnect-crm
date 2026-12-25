@@ -8,8 +8,8 @@ WEB-CRM-09 connects the existing Website Editor and Website Overview to the WEB-
 
 - The editor explicitly requests `GET /v1/institutes/:instituteId/website/preview` through the shared HTTP client and institute-scoped query key.
 - Preview is on-demand, authenticated, institute-scoped and not cached as a public route. The API contract specifies `private, no-store`, noindex headers, and short-lived media preview URLs.
-- The existing lightweight editor renderer is reused for a saved backend snapshot. The local configuration sketch remains available and is labeled separately. The saved snapshot view shows backend validation errors, warnings, suppressed content, effective availability, eligible content summaries, and the backend revision.
-- Desktop/mobile viewport selection and page selection are local UI state. Media uses the signed URL returned for that saved snapshot; unavailable assets do not fall back to public or independently resolved URLs.
+- The WEB-CRM-09 authenticated snapshot endpoint remains the publication preflight source and reports validation, availability, suppression, and the saved revision. WEB-CRM-11 replaces the saved-snapshot illustration with the production website renderer in the existing preview dialog. The lightweight configuration sketch remains available for unsaved editor values and is labeled separately.
+- Desktop/mobile viewport controls size the production renderer iframe without recreating its preview session. Website navigation stays inside the frame; protected website asset delivery is handled by the website application.
 - Preview is illustrative and does not submit enquiries or trigger contact actions. It is not a pixel-accurate public application renderer.
 
 ## Draft and publication workflow
