@@ -6,7 +6,7 @@ Milestone 02 — BE-01 (STU-28). Enquiries track prospective students, course in
 
 Base URL: `http://localhost:4000/v1` (configured through `NEXT_PUBLIC_API_BASE_URL`).
 
-Resources: `/institutes/:instituteId/enquiries` for CRM operations and `/public/institutes/:instituteSlug/enquiries` for website submissions. All IDs are UUIDs. Use the existing `lib/http.ts`, institute-scoped bearer token and credential handling described in `authentication.md` for CRM operations. If supplied, `X-Institute-Id` must match the route and scoped token.
+Resources: `/institutes/:instituteId/enquiries` for CRM operations, `/public/websites/:slug/enquiries` for current website submissions, and the retained `/public/institutes/:instituteSlug/enquiries` legacy public endpoint. All IDs are UUIDs. Use the existing `lib/http.ts`, institute-scoped bearer token and credential handling described in `authentication.md` for CRM operations. If supplied, `X-Institute-Id` must match the route and scoped token.
 
 ## Authentication, subscription and authorization
 
@@ -64,6 +64,7 @@ export interface StudentEnquiry {
   guardian_phone: string | null
   source: EnquirySource
   source_details: Record<string, unknown>
+  website_attribution: Record<string, unknown> | null
   assigned_member_id: string | null
   message: string | null
   status: EnquiryStatus
@@ -105,7 +106,7 @@ export interface FollowupResponse {
 }
 ```
 
-Course interests are UUIDs, not embedded course objects. Member and branch names are not hydrated. Resolve labels using existing authorized APIs. `created_by` is the current institute member for created enquiries; it is nullable in the response type for existing data.
+Course interests are UUIDs, not embedded course objects. `website_attribution` is null for non-website enquiries and contains the accepted website hostname, landing path, referrer and UTM attribution fields for website-originated records. The current allowlist is `hostname`, `landing_path`, `referrer`, `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, and `utm_term`; any field can be null. Consent timestamps and policy reference are not returned. Member and branch names are not hydrated. Resolve labels using existing authorized APIs. `created_by` is the current institute member for created enquiries; it is nullable in the response type for existing data.
 
 ## 1. List enquiries
 
@@ -323,10 +324,10 @@ Standard authentication, institute context, subscription and permission errors a
 
 ## Verification limits
 
-This contract is based on backend `dev` routes, schemas, controllers, types, service, repository, migration/RPC definitions, focused unit tests and BE-01 documentation reviewed on 2026-12-11. No new live authenticated requests were executed during this handoff. The validator/RPC discrepancies and database-enforced lifecycle behavior above are documented from source inspection; hosted deployment remains unconfirmed.
+The CRM enquiry and follow-up contract above is based on backend `dev` routes, schemas, controllers, types, service, repository, migration/RPC definitions, focused unit tests and BE-01 documentation reviewed on 2026-12-11. Website public-intake and attribution extensions are synchronized separately from backend `feat/websites` at `963747d87a70a6f4c75c1dfa52ca5774cff3cd4b`; see [public-websites.md](public-websites.md). No new live authenticated requests were executed during this handoff. The validator/RPC discrepancies and database-enforced lifecycle behavior above are documented from source inspection; hosted deployment remains unconfirmed.
 
 ## Website enquiry submission
 
-The public website endpoint is `POST /v1/public/institutes/:instituteSlug/enquiries`. It is unauthenticated and resolves the institute from the slug, then validates the active institute, website entitlement, selected active branch/course references, contact details, and optional `idempotency_key`. Successful submissions become normal CRM enquiries with `source: "website"` and `status: "new"`; they do not create students, admissions, or drafts.
+The current public website endpoint is `POST /v1/public/websites/:slug/enquiries`; the backend also retains `POST /v1/public/institutes/:instituteSlug/enquiries` for the earlier institute-slug integration. Both are unauthenticated. The website route resolves the published website and institute, checks current public availability and website entitlement, validates configured contact consent/privacy acknowledgement and submitted course/branch references, then creates a normal CRM enquiry with website attribution (including supported UTM values). The exact current request schema, limits, idempotency and error behavior are in [public-websites.md](public-websites.md). The legacy route remains separately documented there. Successful submissions do not create students or admissions.
 
-The CRM does not duplicate this endpoint or create a separate website module. Website-created records appear in the existing enquiry list/detail, pipeline, assignment, status, follow-up, and FE-10/FE-11 admission-conversion flows. Public submissions may include student/guardian contact fields, `branch_id`, `course_ids`, and `message`; honeypot fields are backend-only anti-spam controls.
+Website-created records appear in the existing enquiry list/detail, pipeline, assignment, status, follow-up, and FE-10/FE-11 admission-conversion flows. The CRM does not duplicate the anonymous endpoint or create a parallel enquiry record type.

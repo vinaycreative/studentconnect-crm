@@ -1,3 +1,107 @@
+## WEB-CRM-07 Contact, Lead Generation & SEO Settings — 2026-12-24
+
+**Built**
+
+- Added `/website/settings` with Contact, Lead Generation and SEO tabs, routed through the existing Website navigation. Settings edit the shared complete website draft with expected-revision Save Draft behavior; no settings automatically publish.
+- Added website contact, WhatsApp, supported social links, enquiry form display toggles, success message, header enquiry CTA and plain-text privacy policy editing/preview. Required visitor name and affirmative contact/privacy acknowledgement are described from the actual public enquiry contract.
+- Added global and fixed-page SEO overrides, social image selection through WEB-CRM-06, indexing preference, Google verification token validation, and an illustrative result/canonical preview using the backend effective hostname.
+- Added course SEO fields to the existing course profile form and displayed allowlisted website attribution in existing CRM enquiry details. Updated `docs/api/enquiries.md` for current attribution fields and response omissions.
+- No backend, enquiry lifecycle, database, or dependency changes were made.
+
+**Verification**
+
+- Website and enquiry regression contracts: 35/35 passed. Changed-file ESLint, `npx tsc --noEmit`, `npm run build -- --webpack`, and `git diff --check` passed; `/website/settings` returned HTTP 200.
+- Full `npm run lint` still reports the existing unrelated fee collection dialog error and dependency warning at `features/fees/components/collect-payment-dialog.tsx:40–41`.
+- Authenticated settings/course saves and public enquiry submissions were not performed. No website was published or operational data changed.
+- Implemented on `feature/web-crm-07-contact-lead-generation-seo`, based on synchronized `features/website` at `f27dce7`. Changes await user review; no commit, push, or merge has been performed.
+
+## WEB-CRM-06 Website Media Management — 2026-12-24
+
+**Built**
+
+- Added a reusable, institute-scoped website media picker and image field for website logo, favicon, hero and About images, course covers, faculty photos, and branch covers.
+- Added backend-contract schemas and clients for image listing, raw-byte upload, short-lived authenticated preview, asset metadata editing, unreferenced removal, and immediate revocation. Client checks match documented MIME, extension, file-size, image-axis, decoded-pixel, and favicon constraints.
+- Integrated picker selection into existing draft/profile save flows. Asset-level alternative text remains shared across usages; metadata changes refresh a clean editor or require an explicit reload when the editor has unsaved changes. Faculty image selection remains separate from consent.
+- Documented backend limitations and UI behavior in `docs/features/website-media-management.md`; no backend or dependency changes were needed.
+
+**Verification**
+
+- Website and achievement contract suites: 30/30 passed. Changed-file ESLint and `npx tsc --noEmit` passed. `npm run build -- --webpack` passed; `/website/editor` auth redirect resolved to HTTP 200.
+- Authenticated upload, preview, edit, removal, revocation, and publication were not performed. No live website data was mutated.
+- Implemented on `feature/web-crm-06-website-media-management`, based on synchronized `features/website` at `1a5bd1c`. Changes await user review; no commit, push, or merge has been performed.
+
+## WEB-CRM-05 Achievements, Testimonials & Marketing Content — 2026-12-24
+
+**Built**
+
+- Extended `/website/content` with Achievements and Testimonials tabs, reusing eligible website achievement selection, the existing academic external achievement create/verify API, testimonial CRUD and consent endpoints, draft revision handling, and website emergency revocation.
+- Added explicit consent and publication state messaging, reasoned withdrawal/revocation dialogs, no-photo restrictions, and links to the existing Academic Achievements workflow for student-linked approval and consent operations.
+- Reused existing editor fields for highlights, About content, facilities, Why Choose Us, and admissions. The editor preview now renders configured marketing content and only consent-cleared visible testimonials.
+- Added WEB-CRM-05 API/schema contract tests and documented workflow/limitations. Updated synchronized `docs/api/student-achievements.md` for external record endpoints and current filters.
+
+**Verification**
+
+- Website and achievement contract suites: 24/24 passed. Changed-file ESLint, `npx tsc --noEmit`, and `npm run build -- --webpack` pass. The existing dev route returned HTTP 200. Full `npm run lint` reports the existing unrelated `react-hooks/set-state-in-effect` error and dependency warning in `features/fees/components/collect-payment-dialog.tsx:40–41`. Authenticated browser and live mutation workflows were not verified; no test data was mutated or website published.
+- Implemented on `feature/web-crm-05-achievements-testimonials-marketing`, based on synchronized `features/website`; user approved finalization into the aggregation branch.
+
+## WEB-CRM-04 Public Course, Faculty & Branch Management — 2026-12-23
+
+**Built**
+
+- Added `/website/content` with Courses, Faculty and Branches tabs backed by the combined paginated operational/profile APIs. Added public profile forms, server-side search, eligibility and draft visibility states, consent confirmation/withdrawal, revision-aware profile removal, and authorized emergency revocation.
+- Added existing homepage section selection controls for Featured Courses, Faculty Showcase and Branches using the complete revision-checked configuration save. Connected Website Overview and sidebar navigation.
+- Added strict request and response schemas for supported course marketing price, faculty consent, branch public contact/opening hours and revocation contracts. Operational fees, private records and operational CRUD remain outside the workspace.
+
+**Verification**
+
+- Public website schema/editor tests: 15/15 pass; changed-file ESLint and `npx tsc --noEmit` pass; `npm run build -- --webpack` passes; `http://localhost:3001/website/content` returns HTTP 200. `npm run lint` is blocked by existing `react-hooks/set-state-in-effect` error and a dependency warning in `features/fees/components/collect-payment-dialog.tsx:40`. No authenticated local mutation, consent withdrawal, revocation or publication was performed.
+- Implemented on `feature/web-crm-04-public-content-management`, based on `features/website`; task changes remain uncommitted and unpushed.
+
+## WEB-CRM-03 Pages, Sections, Navigation, Header & Footer — 2026-12-23
+
+**Built**
+
+- Extended the existing `/website/editor` with Pages & Sections, Navigation, Header, and Footer panels using the backend's fixed page types, per-page section allowlists, layouts, and exact configuration fields.
+- Added optional page visibility with required Home protection, preserved disabled page configuration, supported section enable/disable and accessible ordering, section-specific text/list/CTA editing, fixed navigation label/visibility/order controls, and supported header/footer settings.
+- Unified all panels with the complete schema-v2 draft form and existing revision-checked Save Draft workflow. Extended the desktop/mobile illustrative preview to reflect selected page, enabled sections, navigation, header, and footer.
+- No backend APIs or dependencies changed. Student Portal visibility remains a Header setting because no Footer field exists in the backend schema.
+
+**Verification**
+
+- Website suite: 11/11 passed; full CRM regression: 160/160 passed.
+- Focused ESLint, `npx tsc --noEmit`, `npm run build`, and `git diff --check` passed. Full lint reports the existing unrelated fee collection dialog error/warning.
+- Local route returned HTTP 200. Authenticated editor/save E2E was not available because no CRM login was available; no backend configuration was mutated or published.
+- Implemented on `feature/web-crm-03-pages-sections-navigation` and merged into CRM aggregation branch `features/website` (merge `9c6e74b`); CRM `dev` and backend `dev` remain untouched.
+
+## WEB-CRM-02 Website Editor, Branding & Appearance — 2026-12-23
+
+**Built**
+
+- Added `/website/editor` with institute-scoped template/configuration queries and revision-aware full draft configuration saves.
+- Added template, branding, and appearance panels for the actual `modern` template, website display name, registered colors and font, with logo/favicon reference fallbacks and a lightweight desktop/mobile preview.
+- Preserved unedited configuration fields, gated edits by website permissions and entitlement, protected unsaved changes, and added explicit revision-conflict reload handling.
+- Connected the Website overview's Customize action and sidebar navigation to the editor. No backend endpoints or dependencies changed.
+
+**Verification**
+
+- Website tests: 10/10 passed; full CRM regression: 159/159 passed.
+- Focused ESLint, `npx tsc --noEmit`, `npm run build`, and `git diff --check` passed.
+- Browser route check confirmed unauthenticated redirect to login. Authenticated editor/save E2E remains pending because no agent-controlled CRM login was available; no website data was changed or published.
+- Implemented on `feature/web-crm-02-website-editor` and merged into CRM aggregation branch `features/website` (merge `39fc6b9`); CRM `dev` and backend `dev` remain untouched.
+
+## WEB-CRM-00 Website API Documentation Synchronization — 2026-12-23
+
+**Documentation**
+
+- Added CRM API references for website foundation/configuration/lifecycle/domains, public content profiles, website media, achievements/testimonials/marketing, and public website APIs. Source: backend `feat/websites` at `963747d87a70a6f4c75c1dfa52ca5774cff3cd4b`; backend `dev` remains intentionally untouched and does not contain WEB-BE-01–12.
+- Updated API discovery, website permissions and entitlements, and the existing enquiry contract to identify current and retained legacy public intake routes. Expanded website profile validation and response guidance to match the CRM batch API reference detail.
+- Recorded the 50 implemented website handlers as 42 authenticated management routes and 8 public routes.
+
+**Verification**
+
+- Verified website route counts and implementation source against backend route files and synchronized the public endpoint, permission, entitlement, lifecycle, hostname, and Vercel behavior documentation.
+- Documentation-only diff; no application code or dependencies changed. Pushed task branch `feature/web-crm-00-api-documentation-sync` and integrated it into CRM website aggregation branch `features/website`; `dev` remains unchanged.
+
 ## FE-19 Final CRM Academic Integration Verification — 2026-12-20
 
 **Feature**
@@ -71,6 +175,24 @@ Newest entry at the top.
 This records meaningful completed work, not every code change.
 
 Never edit old entries.
+
+## WEB-CRM-01 Website Workspace, Initialization & Overview — 2026-12-23
+
+**Feature**
+
+- `docs/features/website-workspace-initialization.md`
+
+**Built**
+
+- Added the permission-gated `/website` route and sidebar entry, institute-scoped overview/domain queries, explicit website initialization, server-checked slug editing, and backend-authoritative lifecycle, entitlement, and availability states.
+- Refined the welcome, initialization and configured overview layouts to follow the supplied WEB-CRM-01 three-state reference, including the default hostname suffix and setup checklist. Omitted the template value because the documented overview API does not return it; future website workflows remain unavailable from this page.
+- Based `feature/web-crm-01-website-workspace` on `features/website`, preserving WEB-CRM-00's website API references in the branch.
+
+**Verification**
+
+- Focused website tests: 7/7 pass; all feature and proxy tests: 156/156 pass.
+- TypeScript, focused ESLint, and production build pass. Full lint remains blocked by an existing unrelated fee dialog error at `features/fees/components/collect-payment-dialog.tsx:40`.
+- Local app/backend health checks return HTTP 200. The user confirmed the authenticated local page loads API data and provided the UI reference for the final layout refinement; no independent authenticated E2E was run. No database changes or reset.
 
 ## FE-17 Student Achievements & Topper Showcase — 2026-12-19
 
@@ -658,3 +780,52 @@ Never edit old entries.
 
 - BE-09 has no file upload, file picker/listing, preview, download, signed URL, or private-file resolution endpoint. Document/image materials can only reference an existing `shared_files` UUID.
 - Repository-wide lint has an existing unrelated error in the fee collection dialog. The feature files pass targeted lint; production build passes using Webpack because the default Turbopack build is blocked by the sandbox's port-binding restriction.
+# WEB-CRM-08 — Domain Management
+
+- Added `/website/domains` for the default hostname, custom domain state, DNS instructions, ownership/routing/SSL checks, verification refresh, primary domain, fallback and disconnection/cleanup state.
+- Reused the WEB-CRM-01 slug editor and institute-scoped website API/query infrastructure; added no dependencies or backend changes.
+- Added contract tests for domain route scoping, hostname input shape and backend lifecycle states.
+- Live Vercel, DNS, SSL, public serving and authenticated mutation verification were not performed.
+
+# WEB-CRM-09 — Draft Preview & Publication Workflow
+
+- Connected the editor to the authenticated, institute-scoped backend draft preview and reused its lightweight desktop/mobile renderer for saved snapshots, validation, suppressed-content and availability feedback, eligible content summaries, and short-lived authorized asset previews.
+- Added revision-confirmed first publication, publish changes and republication, with compact confirmation, backend validation/error details, conflict reload guidance, and query refresh after confirmed mutation.
+- Added permission-gated overview unpublication with explicit preservation messaging and backend expected revision.
+- Added lifecycle API contract coverage and documented the preview/public-renderer boundary and unverified deployment-dependent behavior in `docs/features/website-draft-preview-publication.md`.
+- No authenticated local backend lifecycle, customer website publication, DNS/domain mutation, or public serving verification was performed.
+
+## WEB-CRM-09 verification follow-up
+
+- Closed the publication-preflight gap: publish confirmation now requires a successful, publishable preview for the exact saved revision; failed preview requests keep confirmation disabled and provide retry.
+- Added exact-revision preflight contract coverage. All 37 website tests, changed-file lint, typecheck, and production build pass; full lint still reports the existing unrelated fees-file error.
+- Verified the authenticated local backend lifecycle on the isolated seeded `active-academic` fixture: draft persistence/revision, saved preview, first publication, changed-draft tracking without replacing the published revision, unpublication with draft preservation, republication, stale-publication conflict rejection with the published revision preserved, and manually-unpublished availability. The fixture was left unpublished.
+- Anonymous preview was rejected (401), and cross-institute access was rejected (403). Authenticated CRM browser verification confirmed the saved preview, desktop/mobile and page controls, inert contact/enquiry interactions, and that failed preview validation blocks publication until retry succeeds. The complete subscription, permissions, and immediate-safety matrix remains pending; no remote website, DNS, or deployment was changed.
+
+## WEB-CRM-11 — Production Website Preview Integration
+
+- Added revision-bound WEB-BE-13 preview ticket issuance through the existing institute-aware HTTP client, strict validation against `NEXT_PUBLIC_WEBSITE_PREVIEW_ORIGIN`, and transient launch of the website-owned single-use exchange in the existing preview iframe.
+- Replaced the saved-draft illustrative renderer with the production website renderer while preserving the unsaved configuration sketch, editor save workflow and authenticated snapshot publication preflight.
+- Preserved desktop/mobile controls without recreating the iframe session; added loading, origin/backend failure, retry and relaunch states.
+- Synchronized `docs/api/websites.md`, the API environment handoff and WEB-CRM-09 preview notes; added `docs/features/website-production-preview-integration.md`.
+- Local authenticated browser verification remains blocked: backend port 4000 returns `NOT_FOUND` for preview ticket issuance and website port 3002 uses `frame-ancestors 'none'`. No dependency repository was modified.
+
+## WEB-CRM-10 — Final CRM Website Integration Verification
+
+- Reused WEB-CRM-09, WEB-BE-12/13, WEB-FE-08/10 and WEB-CRM-11 evidence; confirmed local migration parity through the WEB-BE-13 migration without resetting the database.
+- Re-ran the full CRM suite (188/188), website-focused ESLint, typecheck and production build. Full lint still fails only on the existing unrelated fees dialog rule violation.
+- Confirmed authenticated end-to-end checks remain blocked by missing CRM test session, backend listener returning `NOT_FOUND` for WEB-BE-13 ticket issuance, and website CSP denying CRM framing.
+- Documented the backend preview-ticket response gap: issue response omits the session ID required by the explicit revocation endpoint. No backend or website source was changed.
+- Added PR-01 through PR-05 traceability and classified CRM readiness as CONDITIONALLY READY in `docs/features/website-final-integration-verification.md`.
+
+## M05-FINAL — Milestone 05 integration recovery
+
+- Restarted local backend and website processes from current source/configuration, resolving stale backend listener and preview-specific framing allowlist issues. Verified authenticated single-institute preview launch through CRM, website ticket exchange and production renderer.
+- With user approval, synchronized WEB-BE-13 ticket response `session_id` locator and CRM explicit close/relaunch/unmount revocation over the existing authenticated route. No access authority is granted by the identifier.
+- Fixed the production preview dialog breakpoint width so desktop/mobile controls render 1152px/390px viewports in the local browser. Backend 85/282 tests and gates pass; CRM 189 tests and gates pass, plus 5/5 lifecycle contracts after final correction. Full CRM lint retains its unrelated fees dialog error.
+- Two-institute authenticated verification remains blocked by the inconsistent existing local seed scenario; no DB reset was performed. See `docs/features/m05-final-integration-recovery.md`. No push, merge, remote DB or production infrastructure operation was performed.
+
+### M05-FINAL active-account verification follow-up
+
+- Corrected the prior fixture-only browser check after the user identified the account mismatch. Authenticated a fresh ephemeral browser with the user-supplied account, loaded its CRM website editor, launched its saved draft in the production website iframe, and observed issue `201` plus authenticated close/revoke `204`.
+- No save, publish, enquiry, or contact action was performed. The ephemeral browser was closed; credentials are not recorded in repository files. Cross-tenant and restricted-user checks remain pending.

@@ -6,6 +6,8 @@ The API is responsible for authentication, authorization, validation, business r
 
 Academic Operations contracts synchronized against backend examination integration source `feat/be16-examination-attempt-engine` at `08217c2` (BE-11 through BE-20). The local backend `dev` ref was stale at BE-14 during this synchronization; see the relevant examination documents for source and verification limits. Platform-admin-only routes are called out as outside the CRM institute API where relevant.
 
+Website management and public website contracts synchronized against backend `feat/websites` at `963747d87a70a6f4c75c1dfa52ca5774cff3cd4b` (WEB-BE-01 through WEB-BE-12). Backend `dev` does not yet include these tasks; the website branch is the source because the established workflow keeps backend `dev` untouched until the website phase is complete.
+
 ## 1. API documentation index
 
 | Document                               | Contents                                                                                                                            | Contract status                                                                            |
@@ -36,6 +38,11 @@ Academic Operations contracts synchronized against backend examination integrati
 | [exam-practice-notifications.md](exam-practice-notifications.md) | Student practice discovery/history/review and notifications; CRM question analytics | BE-17; student write-attempt runtime is not implemented |
 | [exam-rankings-rewards.md](exam-rankings-rewards.md) | CRM ranking configuration/finalization, leaderboards, rewards and student rank view | BE-18; online official-result integration has a documented gap |
 | [student-achievements.md](student-achievements.md) | CRM achievement approvals/publication, student consent, public toppers | BE-19; photo storage and custom domain gaps |
+| [websites.md](websites.md) | Website identity, configuration, templates, lifecycle, preview/publication, revocation, SEO and domain management | WEB-BE-01/02/06/07/10/11; source branch and commit recorded above |
+| [website-content-profiles.md](website-content-profiles.md) | Public course, faculty and branch profile management | WEB-BE-03 |
+| [website-media.md](website-media.md) | Website asset management, upload, preview and public media delivery | WEB-BE-04 |
+| [website-achievements-testimonials.md](website-achievements-testimonials.md) | Eligible achievements, testimonials, consent and marketing configuration | WEB-BE-05 |
+| [public-websites.md](public-websites.md) | Hostname resolution and anonymous published website, catalogue, media, sitemap and enquiry APIs | WEB-BE-07/08/09/10; separate public contract |
 
 ### Documented endpoints
 
@@ -68,6 +75,8 @@ Paths are relative to the API base URL (`/v1`).
 | POST   | `/institutes/:instituteId/enquiries/:enquiryId/followups` | Bearer, subscription, enquiry manage | 201 |
 | PATCH  | `/institutes/:instituteId/enquiries/:enquiryId/followups/:followupId` | Bearer, subscription, enquiry manage | 200 |
 
+Website routes are documented in grouped form in the linked module documents: 42 authenticated management handlers under `/institutes/:instituteId/website` (identity, configuration, profiles, assets, achievements/testimonials, preview/publication/revocation and domains); and 8 public handlers under `/public/websites` (hostname resolve, shell, sitemap, page, course list/detail, asset delivery and enquiry submission). This is 50 implemented website API handlers total. The public paths do not use institute-authenticated CRM context.
+
 ## 2. Module availability
 
 Backend availability and documentation coverage are separate. An available module without a detailed contract is not yet fully documented for frontend integration.
@@ -98,6 +107,7 @@ Backend availability and documentation coverage are separate. An available modul
 | Practice tests and notifications | Student read APIs documented; attempt writes and scheduled reminders unavailable | [exam-practice-notifications.md](exam-practice-notifications.md) |
 | Rankings, leaderboards and rewards | CRM and student read APIs documented; online result integration unavailable | [exam-rankings-rewards.md](exam-rankings-rewards.md) |
 | Student achievements and public toppers | APIs documented with photo/custom-domain limitations | [student-achievements.md](student-achievements.md) |
+| Institute website management and public website APIs | Available | [websites.md](websites.md), [website-content-profiles.md](website-content-profiles.md), [website-media.md](website-media.md), [website-achievements-testimonials.md](website-achievements-testimonials.md), [public-websites.md](public-websites.md) — 42 authenticated management and 8 public handlers |
 | Academic reporting | Offline published examination results documented; practice/online attempt metrics unavailable | [academic-reporting.md](academic-reporting.md) — BE-13 |
 | Live SaaS payments and external email delivery       | Pending    | Not available                                                          |
 
@@ -109,9 +119,10 @@ Frontend environment variable:
 
 ```dotenv
 NEXT_PUBLIC_API_BASE_URL=http://localhost:4000/v1
+NEXT_PUBLIC_WEBSITE_PREVIEW_ORIGIN=http://localhost:3002
 ```
 
-Local frontend origin: `http://localhost:3000`. Backend must include this actual origin in `CORS_ORIGINS`. CORS supports credential-enabled requests when origins are configured.
+Local CRM origin: `http://localhost:3001`. Backend must include this actual origin in `CORS_ORIGINS`. `NEXT_PUBLIC_WEBSITE_PREVIEW_ORIGIN` must match the exact `preview_origin` returned by the backend; deployed CRM and website origins must use HTTPS. The website build must separately allow the CRM origin through `CRM_PREVIEW_ALLOWED_ORIGINS` for iframe embedding. CORS supports credential-enabled API requests when origins are configured.
 
 All paths in these documents are relative to the API base URL (which already includes `/v1`). The health endpoint is an exception:
 

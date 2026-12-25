@@ -15,6 +15,16 @@ export const ENQUIRY_MAX_PAGE_LIMIT = 100
 
 const uuid = z.string().uuid()
 const nullableText = (max: number) => z.string().trim().max(max).nullable().optional()
+export const websiteAttributionSchema = z.object({
+  hostname: z.string().max(300).nullable().optional(),
+  landing_path: z.string().max(1000).nullable().optional(),
+  referrer: z.string().max(2000).nullable().optional(),
+  utm_source: z.string().max(200).nullable().optional(),
+  utm_medium: z.string().max(200).nullable().optional(),
+  utm_campaign: z.string().max(200).nullable().optional(),
+  utm_content: z.string().max(200).nullable().optional(),
+  utm_term: z.string().max(200).nullable().optional(),
+}).passthrough()
 
 export const enquirySchema = z.object({
   id: uuid, institute_id: uuid, branch_id: uuid.nullable(), student_id: uuid.nullable(),
@@ -23,6 +33,7 @@ export const enquirySchema = z.object({
   source_details: z.record(z.string(), z.unknown()), assigned_member_id: uuid.nullable(), message: z.string().nullable(),
   status: z.enum(ENQUIRY_STATUSES), lost_reason: z.string().nullable(), converted_at: z.string().nullable(),
   created_by: uuid.nullable(), created_at: z.string(), updated_at: z.string(), course_ids: z.array(uuid),
+  website_attribution: websiteAttributionSchema.nullable().optional(),
 })
 
 export const followupSchema = z.object({

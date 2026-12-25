@@ -9,6 +9,8 @@ CRM routes are under `/v1/institutes/:instituteId`. Institute auth, active subsc
 | POST | `/academic-exams/:examId/achievements/generate` | Idempotently generate top-three achievements from current finalized rankings and eligible confirmed/distributed awards |
 | GET | `/student-achievements` | Paginated/filterable achievement history |
 | GET | `/student-achievements/:achievementId` | Achievement detail and consent status |
+| POST | `/student-achievements/external` | Create an external examination or award record, optionally linked to a student |
+| POST | `/student-achievements/:achievementId/verify` | Record the authorized verification action for an external achievement |
 | GET | `/students/:studentId/achievements` | Student achievement history |
 | GET | `/academic-exams/:examId/toppers` | Top-three achievement history for an exam |
 | POST | `/student-achievements/:achievementId/approve` | Approve a verified record |
@@ -37,11 +39,13 @@ Practice exams are excluded. Online achievements require official published resu
 
 ## Authorization and data scope
 
-All paths are relative to `/v1`. CRM list/detail/generation requires institute bearer authentication, matching institute context, active subscription, `academic.enabled`, and the corresponding `academic.achievements.read` or `academic.achievements.manage` permission. Approval/publication/featured controls require `academic.achievements.publish`; guardian consent recording and withdrawal require `academic.achievements.manage`. Branch and institute row-level policies still apply. Student routes require student bearer authentication and resolve the linked profile from the token. Public institute routes do not require authentication and are rate limited.
+All paths are relative to `/v1`. CRM list/detail/generation requires institute bearer authentication, matching institute context, active subscription, `academic.enabled`, and the corresponding `academic.achievements.read` or `academic.achievements.manage` permission. External creation and verification require `academic.achievements.manage`. Approval/publication/featured controls require `academic.achievements.publish`; guardian consent recording and withdrawal require `academic.achievements.manage`. Branch and institute row-level policies still apply. Student routes require student bearer authentication and resolve the linked profile from the token. Public institute routes do not require authentication and are rate limited.
 
 ## CRM filters and payloads
 
-Paginated CRM lists accept `limit` (1–100, default 50) and `offset` (default 0), plus applicable filters: `exam_id`, `student_id`, `course_id`, `batch_id`, `branch_id`, `scope_type` (`batch|branch|institute`), positive `rank`, status (`verified|approved|published|unpublished|invalidated`), category (`exam_rank|reward_recognition`), and `featured=true|false`. Student-specific list omits `student_id`; exam toppers are limited to top-three `exam_rank` records. Unknown query keys are rejected.
+Paginated CRM lists accept `limit` (1–100, default 50) and `offset` (default 0), plus applicable filters: `exam_id`, `student_id`, `course_id`, `batch_id`, `branch_id`, `scope_type` (`batch|branch|institute`), positive `rank`, status (`pending_verification|verified|approved|published|unpublished|invalidated`), category (`exam_rank|reward_recognition|external_exam|external_award`), and `featured=true|false`. Student-specific list omits `student_id`; exam toppers are limited to top-three `exam_rank` records. Unknown query keys are rejected.
+
+External creation accepts strict `{student_id?,category,title,source_name,description?,year,marketing_description?}`. `student_id` may be null or omitted; category is `external_exam|external_award`; title/source are 1–200 characters, description up to 3000, marketing description up to 2000, and year 1900–2200. HTML markup is rejected. Creation does not mark the record verified. Verification is a separate authorized POST after evidence review. Student-linked external publication additionally follows field-scoped student or guardian consent; institute-level external records follow their supported external publication flow.
 
 Approval, generation and feature mutation use the route-defined RPC and return `{data:{achievement}}` or `{data:...}`. Publish body is strict: `fields` (3–11 unique allowlisted values), optional `headline` (max 200), `is_featured` (default false), `display_order` (0–100000, default 0), and optional offset `publish_starts_at`/`publish_ends_at` (when both supplied, end must be later). At least three display fields are required. Unpublish accepts optional `{reason}` (max 1000). Feature PATCH requires `is_featured` and optional `display_order`.
 

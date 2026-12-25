@@ -9,10 +9,11 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; centralized backend API/auth/tenancy contracts `[PENDING CLARIFICATION]` before API-backed features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** FE-19 Final CRM Academic Integration Verification
-- **Current Phase:** Partial verification on `feature/fe19-final-academic-integration-verification`; course-report contract defect fixed and isolated `FE19 QA` records plus an online exam draft verified in local CRM. Complete lifecycle and other data-dependent verification remain unfinished.
-- **Human Approval Required:** NO — FE-19 was explicitly approved.
-- **Blocked:** Complete local end-to-end coverage requires isolated academic fixture data. Do not reset the local database without explicit user confirmation.
+- **Current Task:** M05-FINAL Integration Recovery & Release Readiness
+- **Current Phase:** CRM M05-FINAL implementation is committed, pushed and integrated into `features/website`; the user's authenticated local preview passed. Cross-tenant and full permission/asset safety verification remain incomplete, so Milestone 05 is not ready to close.
+- **Active Branch:** `features/website`.
+- **Human Approval Required:** Do not merge the website integration branch into `dev` without explicit approval.
+- **Blocked:** Exercise cross-tenant denial between the supplied account and existing separate local institute fixture; establish a restricted user fixture; complete permission-removal, logout, protected-asset, expiry and lifecycle coverage.
 
 ## Foundation
 
@@ -24,6 +25,18 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 
 | Feature / Stage | Status | Branch | Doc | Note |
 | --- | --- | --- | --- | --- |
+| Website API Documentation Synchronization (WEB-CRM-00) | Completed | `features/website` | `docs/api/` | Task branch `feature/web-crm-00-api-documentation-sync` is pushed and integrated into the website aggregation branch; backend source is `feat/websites` at `963747d`. |
+| Website Workspace, Initialization & Overview (WEB-CRM-01) | Completed (Automated Checks Pass; User Confirmed Live API/UI) | `features/website` | `docs/features/website-workspace-initialization.md` | `/website` overview, explicit initialization, availability-checked slug changes, lifecycle/entitlement states; task branch merged into the aggregation branch and `dev` remains untouched. |
+| Website Editor, Branding & Appearance (WEB-CRM-02) | Completed (Automated Checks Pass; Authenticated Save E2E Pending) | `features/website` | `docs/features/website-editor-branding-appearance.md` | API-backed template/config reads and revision-aware full draft save; display name, colors, registered font, asset-reference fallbacks, preview, dirty navigation guard; 159 tests + focused lint + typecheck + build pass. Task branch merged and aggregation branch pushed; `dev` remains untouched. |
+| Public Course, Faculty & Branch Management (WEB-CRM-04) | Implemented (Focused Checks + Build Pass; Full Lint Has Existing Blocker) | `feature/web-crm-04-public-content-management` → `features/website` | `docs/features/website-public-content-management.md` | `/website/content` uses combined operational/profile APIs, draft profile editing, consent actions, profile removal/revocation, and revision-checked featured content selections. No authenticated live mutation was performed. |
+| Achievements, Testimonials & Marketing Content (WEB-CRM-05) | Implemented (24/24 Focused Tests, Changed-File Lint, Typecheck, Build Pass; Full Lint Has Existing Blocker) | `feature/web-crm-05-achievements-testimonials-marketing` | `docs/features/website-achievements-testimonials-marketing.md` | Adds achievement eligibility/selection and supported external record handling, consent-aware testimonial management, revocation, and actual marketing values in the existing editor preview. No authenticated live mutation was performed. |
+| Website Media Management (WEB-CRM-06) | Implemented (30/30 Focused Tests, Changed-File Lint, Typecheck, Build Pass; Authenticated Media E2E Pending) | `features/website` | `docs/features/website-media-management.md` | Shared picker/image field integrated into branding, hero/About, course, faculty, and branch forms; merged at `f27dce7`; no authenticated media mutation performed. |
+| Contact, Lead Generation & SEO Settings (WEB-CRM-07) | Completed and integrated | `features/website` | `docs/features/website-contact-lead-generation-seo.md` | Merged and pushed at `752ec59`; shared-draft settings, course SEO and CRM enquiry attribution. |
+| Domain Management (WEB-CRM-08) | Implemented; final verification in progress | `feature/web-crm-08-domain-management` | `docs/features/website-domain-management.md` | Branch created from `features/website` at `752ec59`; domain list/detail and mutations use existing backend routes. No live provider, DNS, SSL or domain mutations performed. |
+| Draft Preview & Publication Workflow (WEB-CRM-09) | Merged; Local API and Browser Preview Verified (37/37 Website Tests, Changed-File Lint, Typecheck, Build Pass; Full Lint Has Existing Blocker; Full Entitlement Matrix Pending) | `features/website` | `docs/features/website-draft-preview-publication.md` | Implemented on `feature/web-crm-09-preview-publication`, merged at `6c8e842`. Saved-revision preview is required before publish confirmation. Authenticated local test-fixture lifecycle and browser preview/failed-validation retry passed; anonymous/cross-tenant denial passed. Subscription/safety matrix and some role/conflict scenarios remain unverified. |
+| Production Website Preview Integration (WEB-CRM-11) | Authenticated single-institute local preview verified; multi-institute/security matrix pending | `feature/m05-final-integration-recovery` | `docs/features/website-production-preview-integration.md`, `docs/api/websites.md` | Runtime route, ticket exchange and production renderer work in CRM iframe. Explicit session revoke is wired and the desktop dialog sizing defect is fixed. See M05-FINAL report for remaining fixture-dependent checks. |
+| Final CRM Website Integration Verification (WEB-CRM-10) | NOT READY; required multi-institute and security integration checks pending | `feature/m05-final-integration-recovery` | `docs/features/website-final-integration-verification.md`, `docs/features/m05-final-integration-recovery.md` | Existing 189 CRM tests, focused website lint, typecheck and build pass; full lint retains the unrelated fees-file error. Actual one-institute preview passed. Two-institute isolation, permission removal, protected assets and full lifecycle safety matrix are not verified. |
+| Pages, Sections, Navigation, Header & Footer (WEB-CRM-03) | Completed (Automated Checks Pass; Authenticated E2E Pending) | `features/website` | `docs/features/website-pages-sections-navigation.md` | Extended the shared revision-aware editor with fixed pages, schema-backed sections/layouts, navigation, header and footer; 160 CRM tests + focused lint + typecheck + build pass. Task branch merged and aggregation branch pushed; `dev` remains untouched. |
 | Project Understanding (Stage 1) | Completed (Scope) | `feature/crm-dashboard-ui` | `PROJECT.md`, `ARCHITECTURE.md` | `PROJECT.md` populated; backend API/auth specs deferred until feature work |
 | Project / Code Setup (Stage 2) | Completed | `feature/crm-dashboard-ui` | `ARCHITECTURE.md`, `CHANGELOG.md` | Missing foundation libs + HTTP/Query/Toast plumbing configured and verified |
 | Design System (Stage 3) | Completed (UI/Build Verified) | `feature/crm-dashboard-ui` | `DESIGN.md`, `CHANGELOG.md` | `DESIGN.md` aligned (`sidebar-08`), `/` & `/design-system` built; Chrome DevTools unavailable for live click check |
@@ -74,13 +87,13 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 
 ## Current Focus
 
-FE-17 Student Achievements & Topper Showcase and FE-18 Academic Performance & Examination Analytics are merged to `dev`. FE-19 final integration verification is partial on `feature/fe19-final-academic-integration-verification`; see `docs/features/fe-19-final-academic-integration-verification.md` for browser coverage and blockers. FE-16 Rankings & Rewards remains in examination details.
+M05-FINAL recovery is on `feature/m05-final-integration-recovery`, based on `features/website`. After correcting the earlier fixture-account mistake, the user-supplied account was authenticated in a fresh ephemeral browser session. Its website editor loaded and the saved draft rendered in the production website iframe. Ticket issuance returned 201 and preview close returned 204. No save, publish, enquiry or contact action occurred. The user's existing Codex browser tab was not directly controlled; credentials were not stored and the ephemeral browser was closed after testing. A separate local institute fixture exists, but cross-tenant checks between the contexts and restricted-user/security matrix remain unverified. See `docs/features/m05-final-integration-recovery.md`.
 
 ## Next
 
-1. Review the Login, Register & Activation UI.
-2. Share backend auth contract (endpoints, password rules, session mechanism) → replace placeholders in `features/auth/api.ts` / `schema.ts`, delete `mock-api.ts`.
-3. Build Forgot password and Institute setup screens (currently 404 targets).
+1. Complete cross-tenant isolation checks between the supplied account and the existing fixture, and obtain a restricted user fixture without resetting local Supabase.
+2. Complete permission removal, logout, expiry, protected asset/revocation and lifecycle safety checks.
+3. Re-run the final report and only then classify Milestone 05 release readiness; keep deployment/DNS/TLS checks separate.
 
 ## Do NOT Touch / Already Locked
 
@@ -91,3 +104,11 @@ FE-17 Student Achievements & Topper Showcase and FE-18 Academic Performance & Ex
 
 - For API-backed features: Centralized backend API base URL/protocol, authentication/RBAC boundary, and multi-tenant request scoping contract remain `[PENDING CLARIFICATION]` in `docs/ARCHITECTURE.md`.
 - Note on verification: Automated headless Chrome DevTools check could not connect (`DevToolsActivePort` missing). TypeScript, ESLint, production build, and HTTP 200 responses on `/`, `/design-system`, and `/dashboard` passed.
+
+## M05-ENV-01 update
+
+CRM website slug guidance and visit/copy actions now use backend-provided suffix and effective URLs. Typecheck and production build pass. The repository has no test script; full lint still reports an unrelated existing issue in the fees feature.
+
+## M05 publish response follow-up
+
+The CRM publish response schema now matches the backend lifecycle response, so published revision state parses correctly. Bright Academy draft revision 2 is published and verified at its local URL.
