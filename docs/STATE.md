@@ -9,10 +9,11 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; centralized backend API/auth/tenancy contracts `[PENDING CLARIFICATION]` before API-backed features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** WEB-CRM-11 Production Website Preview Integration
-- **Current Phase:** CRM iframe integration implemented; authenticated browser verification blocked because local backend 4000 does not serve WEB-BE-13 and website 3002 denies CRM framing.
-- **Human Approval Required:** NO — scope and feature branch are established by WEB-CRM-11. Do not merge to `features/website` until requested.
-- **Blocked:** Restart/use a backend process with WEB-BE-13 enabled and rebuild/restart the website with `CRM_PREVIEW_ALLOWED_ORIGINS=http://localhost:3001`; then verify with two isolated institutes.
+- **Current Task:** WEB-CRM-10 Final CRM Website Integration Verification
+- **Current Phase:** CRM automated suite (188/188), website-focused lint, typecheck and production build pass. Authenticated cross-application verification is blocked by local runtime configuration, unavailable test sessions, and the WEB-BE-13 session-revocation response gap.
+- **Active Branch:** `feature/web-crm-10-final-integration-verification`, based on `features/website`.
+- **Human Approval Required:** YES before commit/push/merge; merge target is `features/website`. Do not merge the website integration branch into `dev` without explicit approval.
+- **Blocked:** Run backend listener with WEB-BE-13, rebuild website with the approved `CRM_PREVIEW_ALLOWED_ORIGINS=http://localhost:3001`, provide isolated authenticated CRM institutes, and resolve ticket-response `sessionId` needed by explicit revoke.
 
 ## Foundation
 
@@ -34,6 +35,7 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 | Domain Management (WEB-CRM-08) | Implemented; final verification in progress | `feature/web-crm-08-domain-management` | `docs/features/website-domain-management.md` | Branch created from `features/website` at `752ec59`; domain list/detail and mutations use existing backend routes. No live provider, DNS, SSL or domain mutations performed. |
 | Draft Preview & Publication Workflow (WEB-CRM-09) | Merged; Local API and Browser Preview Verified (37/37 Website Tests, Changed-File Lint, Typecheck, Build Pass; Full Lint Has Existing Blocker; Full Entitlement Matrix Pending) | `features/website` | `docs/features/website-draft-preview-publication.md` | Implemented on `feature/web-crm-09-preview-publication`, merged at `6c8e842`. Saved-revision preview is required before publish confirmation. Authenticated local test-fixture lifecycle and browser preview/failed-validation retry passed; anonymous/cross-tenant denial passed. Subscription/safety matrix and some role/conflict scenarios remain unverified. |
 | Production Website Preview Integration (WEB-CRM-11) | Implemented; live authenticated E2E blocked by local dependency configuration | `feature/web-crm-11-production-preview` | `docs/features/website-production-preview-integration.md`, `docs/api/websites.md` | Secure ticket issuance and origin validation wired to the existing iframe. Existing unsaved sketch and publication preflight preserved. Port 4000 responds `NOT_FOUND` for ticket route; website port 3002 CSP denies CRM framing. |
+| Final CRM Website Integration Verification (WEB-CRM-10) | CONDITIONALLY READY; authenticated integration and safety matrix pending | `feature/web-crm-10-final-integration-verification` | `docs/features/website-final-integration-verification.md` | 188 CRM tests, website-focused ESLint, typecheck and build pass. Full lint retains the existing fees-file error. Preview issuance and iframe runtime checks are blocked; WEB-BE-13 ticket response omits the session ID required by revoke. |
 | Pages, Sections, Navigation, Header & Footer (WEB-CRM-03) | Completed (Automated Checks Pass; Authenticated E2E Pending) | `features/website` | `docs/features/website-pages-sections-navigation.md` | Extended the shared revision-aware editor with fixed pages, schema-backed sections/layouts, navigation, header and footer; 160 CRM tests + focused lint + typecheck + build pass. Task branch merged and aggregation branch pushed; `dev` remains untouched. |
 | Project Understanding (Stage 1) | Completed (Scope) | `feature/crm-dashboard-ui` | `PROJECT.md`, `ARCHITECTURE.md` | `PROJECT.md` populated; backend API/auth specs deferred until feature work |
 | Project / Code Setup (Stage 2) | Completed | `feature/crm-dashboard-ui` | `ARCHITECTURE.md`, `CHANGELOG.md` | Missing foundation libs + HTTP/Query/Toast plumbing configured and verified |
@@ -85,13 +87,13 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 
 ## Current Focus
 
-WEB-CRM-09 Draft Preview & Publication Workflow was implemented on `feature/web-crm-09-preview-publication` and merged into `features/website` at `6c8e842`. The 37 website tests, changed-file lint, typecheck and production build pass. Authenticated local backend lifecycle and browser preview/preflight verification passed on the isolated seeded fixture. Full subscription/safety matrix remains unverified; full lint is blocked by the unrelated `features/fees/components/collect-payment-dialog.tsx:40` rule violation. Requirements and evidence are tracked in `docs/features/website-draft-preview-publication.md`.
+WEB-CRM-10 final integration verification is conditionally ready on `feature/web-crm-10-final-integration-verification`. The full CRM suite passes (188/188), as do website-focused ESLint, typecheck and production build. Full lint remains blocked by the unrelated `features/fees/components/collect-payment-dialog.tsx:40` rule violation. Authenticated preview/lifecycle, two-institute isolation and the complete subscription/safety matrix remain unverified because the running backend listener lacks WEB-BE-13, the running website build denies CRM framing, and no authenticated test session is available. The WEB-BE-13 issue response also omits the `sessionId` required by its revoke route. Details and traceability are in `docs/features/website-final-integration-verification.md`.
 
 ## Next
 
-1. Review the Login, Register & Activation UI.
-2. Share backend auth contract (endpoints, password rules, session mechanism) → replace placeholders in `features/auth/api.ts` / `schema.ts`, delete `mock-api.ts`.
-3. Build Forgot password and Institute setup screens (currently 404 targets).
+1. Align the local backend and website preview runtime configuration, then re-run authenticated WEB-CRM-11 launch/iframe checks.
+2. Resolve the WEB-BE-13 preview-session ID/revocation response gap and verify session close, expiry, permission removal and logout behavior.
+3. Run the remaining two-institute website lifecycle, subscription/safety, public enquiry, media and domain scenarios before claiming full Milestone 05 CRM verification.
 
 ## Do NOT Touch / Already Locked
 
