@@ -809,3 +809,11 @@ Never edit old entries.
 - Preserved desktop/mobile controls without recreating the iframe session; added loading, origin/backend failure, retry and relaunch states.
 - Synchronized `docs/api/websites.md`, the API environment handoff and WEB-CRM-09 preview notes; added `docs/features/website-production-preview-integration.md`.
 - Local authenticated browser verification remains blocked: backend port 4000 returns `NOT_FOUND` for preview ticket issuance and website port 3002 uses `frame-ancestors 'none'`. No dependency repository was modified.
+
+## WEB-CRM-10 — Final CRM Website Integration Verification
+
+- Reused WEB-CRM-09, WEB-BE-12/13, WEB-FE-08/10 and WEB-CRM-11 evidence; confirmed local migration parity through the WEB-BE-13 migration without resetting the database.
+- Re-ran the full CRM suite (188/188), website-focused ESLint, typecheck and production build. Full lint still fails only on the existing unrelated fees dialog rule violation.
+- Confirmed authenticated end-to-end checks remain blocked by missing CRM test session, backend listener returning `NOT_FOUND` for WEB-BE-13 ticket issuance, and website CSP denying CRM framing.
+- Documented the backend preview-ticket response gap: issue response omits the session ID required by the explicit revocation endpoint. No backend or website source was changed.
+- Added PR-01 through PR-05 traceability and classified CRM readiness as CONDITIONALLY READY in `docs/features/website-final-integration-verification.md`.
