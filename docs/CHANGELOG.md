@@ -801,3 +801,11 @@ Never edit old entries.
 - Added exact-revision preflight contract coverage. All 37 website tests, changed-file lint, typecheck, and production build pass; full lint still reports the existing unrelated fees-file error.
 - Verified the authenticated local backend lifecycle on the isolated seeded `active-academic` fixture: draft persistence/revision, saved preview, first publication, changed-draft tracking without replacing the published revision, unpublication with draft preservation, republication, stale-publication conflict rejection with the published revision preserved, and manually-unpublished availability. The fixture was left unpublished.
 - Anonymous preview was rejected (401), and cross-institute access was rejected (403). Authenticated CRM browser verification confirmed the saved preview, desktop/mobile and page controls, inert contact/enquiry interactions, and that failed preview validation blocks publication until retry succeeds. The complete subscription, permissions, and immediate-safety matrix remains pending; no remote website, DNS, or deployment was changed.
+
+## WEB-CRM-11 — Production Website Preview Integration
+
+- Added revision-bound WEB-BE-13 preview ticket issuance through the existing institute-aware HTTP client, strict validation against `NEXT_PUBLIC_WEBSITE_PREVIEW_ORIGIN`, and transient launch of the website-owned single-use exchange in the existing preview iframe.
+- Replaced the saved-draft illustrative renderer with the production website renderer while preserving the unsaved configuration sketch, editor save workflow and authenticated snapshot publication preflight.
+- Preserved desktop/mobile controls without recreating the iframe session; added loading, origin/backend failure, retry and relaunch states.
+- Synchronized `docs/api/websites.md`, the API environment handoff and WEB-CRM-09 preview notes; added `docs/features/website-production-preview-integration.md`.
+- Local authenticated browser verification remains blocked: backend port 4000 returns `NOT_FOUND` for preview ticket issuance and website port 3002 uses `frame-ancestors 'none'`. No dependency repository was modified.

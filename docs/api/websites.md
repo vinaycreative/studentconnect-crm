@@ -111,6 +111,16 @@ All lifecycle routes require institute authentication and resolved institute con
 
 `GET /v1/institutes/:instituteId/website/preview` requires `website.read`, `website.preview`, `website.content.read`, an active subscription and `website.enabled`. It returns normalized draft configuration, eligible composed content, effective navigation, readiness errors/warnings, suppressed content, effective availability and short-lived URLs for eligible media. It does not change publication state.
 
+### Secure production preview launch (WEB-BE-13 / WEB-FE-08)
+
+`POST /v1/institutes/:instituteId/website/preview-sessions` requires the same preview permissions and eligibility as the authenticated snapshot endpoint. CRM sends `{ "expected_revision": 7 }` through the shared institute-aware HTTP client. The backend checks the current saved revision and returns `{ "ticket", "expires_in_seconds": 120, "preview_origin" }`; a stale revision returns `409 WEBSITE_DRAFT_REVISION_CONFLICT`.
+
+The CRM compares the backend `preview_origin` exactly to its configured `NEXT_PUBLIC_WEBSITE_PREVIEW_ORIGIN` before constructing `<preview_origin>/preview/launch?ticket=<ticket>`. The URL is assigned only to the existing preview iframe; CRM does not store the ticket persistently, log it, or transfer CRM access/refresh tokens. The website exchanges the one-use ticket server-to-server, sets its own HttpOnly cookie, then redirects to a clean URL. The iframe is cross-origin so CRM cannot read or retain the website preview credential.
+
+The website preview session is fixed at 10 minutes. Re-launch requests a new CRM ticket using the saved draft revision. Viewport switching leaves the active iframe mounted, preserving website navigation and the current session. The website renderer disables enquiry and contact actions. Backend preview-session revocation requires a `sessionId`, but the ticket response does not return one; CRM therefore cannot explicitly revoke a single launched session through the current contract. Closing the preview or switching institutes removes the old iframe immediately; backend authorization still expires/rechecks the preview session.
+
+Set `NEXT_PUBLIC_WEBSITE_PREVIEW_ORIGIN` per CRM environment to the exact website origin (local example: `http://localhost:3002`; deployed environments must use HTTPS). Configure the website build's `CRM_PREVIEW_ALLOWED_ORIGINS` to include the exact CRM origin (local example: `http://localhost:3001`). Browser third-party-cookie restrictions may prevent some iframe sessions; the website's supported first-party launch fallback must be used if the browser blocks partitioned cookies. Do not pass CRM credentials or weaken CSP as a fallback.
+
 ### Publish or republish
 
 `POST /v1/institutes/:instituteId/website/publish` requires `website.read`, `website.publish`, `website.content.read`, an active subscription, `website.enabled`, and an active institute. Body:
@@ -169,6 +179,6 @@ WEB-BE-06 itself added no anonymous website or media delivery. WEB-BE-08/09 late
 
 Lifecycle errors also include `INSTITUTE_UNAVAILABLE` (403), `WEBSITE_ENTITLEMENT_UNAVAILABLE` (403), `WEBSITE_CONTENT_BECAME_INELIGIBLE` (409), `WEBSITE_PROFILE_BECAME_INELIGIBLE` (409), `WEBSITE_SNAPSHOT_INVALID` (400), and `WEBSITE_REVOCATION_INVALID` (400).
 
-### CRM integration note (WEB-CRM-09)
+### CRM integration note (WEB-CRM-09 / WEB-CRM-11)
 
-The CRM calls these authenticated lifecycle endpoints through its existing institute-aware HTTP client. It saves dirty editor values before preview or publication, then sends the backend-confirmed `draft_revision` as `expected_revision`. The saved preview uses the backend snapshot and short-lived asset previews inside the existing lightweight editor preview; local unsaved sketch state is labeled separately. Publication and unpublication status are refreshed from the overview after confirmation. These CRM views do not implement public rendering or imply that a published hostname is deployed or reachable. The public enquiry endpoint remains shared with CRM enquiry storage as documented in [`enquiries.md`](enquiries.md); preview controls do not submit enquiries.
+The CRM calls lifecycle endpoints through its existing institute-aware HTTP client. It saves dirty editor values before preview or publication, then uses the backend-confirmed `draft_revision` as `expected_revision`. WEB-CRM-11 uses the production website renderer inside the existing editor preview dialog; the lightweight configuration sketch remains for unsaved editor values. The authenticated snapshot endpoint remains the publication preflight source. Publication and unpublication status are refreshed from the overview after confirmation. These CRM views do not imply that a published hostname is deployed or reachable. Preview controls do not submit enquiries.

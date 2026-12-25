@@ -119,9 +119,10 @@ Frontend environment variable:
 
 ```dotenv
 NEXT_PUBLIC_API_BASE_URL=http://localhost:4000/v1
+NEXT_PUBLIC_WEBSITE_PREVIEW_ORIGIN=http://localhost:3002
 ```
 
-Local frontend origin: `http://localhost:3000`. Backend must include this actual origin in `CORS_ORIGINS`. CORS supports credential-enabled requests when origins are configured.
+Local CRM origin: `http://localhost:3001`. Backend must include this actual origin in `CORS_ORIGINS`. `NEXT_PUBLIC_WEBSITE_PREVIEW_ORIGIN` must match the exact `preview_origin` returned by the backend; deployed CRM and website origins must use HTTPS. The website build must separately allow the CRM origin through `CRM_PREVIEW_ALLOWED_ORIGINS` for iframe embedding. CORS supports credential-enabled API requests when origins are configured.
 
 All paths in these documents are relative to the API base URL (which already includes `/v1`). The health endpoint is an exception:
 
