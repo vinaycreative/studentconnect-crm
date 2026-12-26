@@ -9,9 +9,9 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; centralized backend API/auth/tenancy contracts `[PENDING CLARIFICATION]` before API-backed features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** COM-FE-03 Global CRM Notification Bell & Notification Dropdown — completed
-- **Current Phase:** Milestone 06 Phase 02 — CRM Communication Frontend. COM-FE-01 synchronized API references, COM-FE-02 established the `features/communication/` foundation, and COM-FE-03 wired the live CRM notification bell and dropdown in `AppHeader`. Milestone 05 cross-tenant and full permission/asset safety verification remains incomplete, so that milestone is not ready to close.
-- **Active Branch:** `feature/com-fe-03-notification-bell-dropdown`.
+- **Current Task:** COM-FE-04 Notification Center & User Notification Preferences — completed
+- **Current Phase:** Milestone 06 Phase 02 — CRM Communication Frontend. COM-FE-01–04 are implemented; notification bell, dropdown, full notification center, and personal notification preferences are live-API ready. Milestone 05 cross-tenant and full permission/asset safety verification remains incomplete, so that milestone is not ready to close.
+- **Active Branch:** `features/notification`.
 - **Human Approval Required:** Do not merge the website integration branch into `dev` without explicit approval.
 - **Blocked:** Exercise cross-tenant denial between the supplied account and existing separate local institute fixture; establish a restricted user fixture; complete permission-removal, logout, protected-asset, expiry and lifecycle coverage.
 
@@ -25,7 +25,8 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 
 | Feature / Stage | Status | Branch | Doc | Note |
 | --- | --- | --- | --- | --- |
-| Global CRM Notification Bell & Dropdown (COM-FE-03) | Completed (Automated Checks Pass; Live Auth Verification Pending) | `feature/com-fe-03-notification-bell-dropdown` | `docs/api/crm-notifications.md` | Replaced mock `AppHeader` notifications with live institute-scoped notification APIs, unread count badge (`99+` cap), scrollable dropdown, individual & mark-all read synchronization, safe `action_data` destination mapping, and loading/empty/error states. |
+| Notification Center & User Preferences (COM-FE-04) | Completed (Automated Checks Pass; Live Auth Verification Pending) | `features/notification` | `docs/api/crm-notifications.md`, `docs/api/communication-settings-consent.md` | Added `/communication/notifications` notification center (All/Unread/Read backend filtering, limit/offset pagination, read sync, destination actions) and `/settings/communication/preferences` personal preferences form (`in_app`/`email`/`sms`/`whatsapp` + 9 categories), self-scoped access in `RouteAuthorizationGuard`, shared `getNotificationVisual`, and updated dropdown/profile links. |
+| Global CRM Notification Bell & Dropdown (COM-FE-03) | Completed (Automated Checks Pass; Live Auth Verification Pending) | `features/notification` | `docs/api/crm-notifications.md` | Replaced mock `AppHeader` notifications with live institute-scoped notification APIs, unread count badge (`99+` cap), scrollable dropdown, individual & mark-all read synchronization, safe `action_data` destination mapping, and loading/empty/error states. |
 | Communication Architecture & Integration Foundation (COM-FE-02) | Completed (Automated Checks Pass) | `features/notification` | `docs/features/communication-foundation.md` | Established `features/communication/` foundation (types, schemas, documented permissions, institute-scoped query keys, error classification, HTTP helpers, access hook, foundation view), Communication sidebar nav & 6 routes, `/communication` proxy prefix, and Settings integration for Communication Settings + Usage & Credits (9 routes). No mock data or premature feature UIs. |
 | Website API Documentation Synchronization (WEB-CRM-00) | Completed | `features/website` | `docs/api/` | Task branch `feature/web-crm-00-api-documentation-sync` is pushed and integrated into the website aggregation branch; backend source is `feat/websites` at `963747d`. |
 | Website Workspace, Initialization & Overview (WEB-CRM-01) | Completed (Automated Checks Pass; User Confirmed Live API/UI) | `features/website` | `docs/features/website-workspace-initialization.md` | `/website` overview, explicit initialization, availability-checked slug changes, lifecycle/entitlement states; task branch merged into the aggregation branch and `dev` remains untouched. |
@@ -89,11 +90,11 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 
 ## Current Focus
 
-COM-FE-03 replaced the prototype `AppHeader` notifications with the live member-scoped CRM notification bell and dropdown (`docs/api/crm-notifications.md`). Ready for COM-FE-04 (full notification center).
+COM-FE-04 implemented `/communication/notifications` (full notification center) and `/settings/communication/preferences` (personal member notification preferences) with shared cache synchronization and self-scoped access. Ready for COM-FE-05.
 
 ## Next
 
-1. Start COM-FE-04 full notification center reusing `features/communication/notifications.*.ts` and `use-notifications.ts`.
+1. Start COM-FE-05 reusing `features/communication/`.
 2. Resolve the missing credit-purchase write permission name and incomplete provider/sender/template/purchase response DTO documentation against backend validators and services before implementing those dependent forms.
 3. Keep existing M05-FINAL cross-tenant, permission-removal, protected-asset and lifecycle checks tracked separately; Milestone 05 remains open.
 

@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import {
+  BellIcon,
   ChevronsUpDownIcon,
   Loader2Icon,
   LogOutIcon,
@@ -119,6 +120,10 @@ export function NavUser({ user }: { user: CurrentUser }) {
               <DropdownMenuItem>
                 <UserRoundIcon />
                 Account
+              </DropdownMenuItem>
+              <DropdownMenuItem render={<Link href="/communication/notifications" />}>
+                <BellIcon />
+                Notifications
               </DropdownMenuItem>
               {canViewSettings ? (
                 <DropdownMenuItem render={<Link href="/settings" />}>

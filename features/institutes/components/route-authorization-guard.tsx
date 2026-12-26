@@ -67,6 +67,11 @@ function getAuthorizationErrorMessage(error: unknown): string {
   return "Unable to verify your permissions for this institute."
 }
 
+const SELF_SCOPED_CRM_ROUTES = new Set<string>([
+  "/communication/notifications",
+  "/settings/communication/preferences",
+])
+
 /**
  * Protects direct URL access and in-place institute switching across CRM routes.
  * Denies protected routes by default while authorization is loading or errored.
@@ -76,6 +81,10 @@ export function RouteAuthorizationGuard({ children }: { children: ReactNode }) {
   const { activeInstitute } = useInstitute()
   const { isLoading, isReady, isError, error, refetch, canAccess } =
     useAuthorization()
+
+  if (SELF_SCOPED_CRM_ROUTES.has(pathname)) {
+    return children
+  }
 
   const matchedItem = findNavItem(pathname)
   const requiresGate = Boolean(matchedItem?.access) || !matchedItem
