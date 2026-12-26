@@ -829,3 +829,8 @@ Never edit old entries.
 
 - Corrected the prior fixture-only browser check after the user identified the account mismatch. Authenticated a fresh ephemeral browser with the user-supplied account, loaded its CRM website editor, launched its saved draft in the production website iframe, and observed issue `201` plus authenticated close/revoke `204`.
 - No save, publish, enquiry, or contact action was performed. The ephemeral browser was closed; credentials are not recorded in repository files. Cross-tenant and restricted-user checks remain pending.
+
+
+# 2026-12-26
+
+- Completed COM-FE-01 communication API documentation synchronization. Added CRM-only references for institute notifications, announcements, requests, scheduling/reminders, settings/consent, providers, senders, templates, deliveries, pricing, allowances/credits, Razorpay purchases, and email/SMS/WhatsApp provider behavior. Updated `docs/api/README.md` and added `communication-overview.md`. Platform administration and Student Portal endpoint specifications are excluded. Backend route review found incomplete API-doc DTO detail for several provider, sender, template approval and purchase response contracts; these are called out without inferred fields.

@@ -9,8 +9,8 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; centralized backend API/auth/tenancy contracts `[PENDING CLARIFICATION]` before API-backed features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** M05-FINAL Integration Recovery & Release Readiness
-- **Current Phase:** CRM M05-FINAL implementation is committed, pushed and integrated into `features/website`; the user's authenticated local preview passed. Cross-tenant and full permission/asset safety verification remain incomplete, so Milestone 05 is not ready to close.
+- **Current Task:** COM-FE-01 Communication API Documentation Synchronization — completed
+- **Current Phase:** Milestone 06 Phase 02 — CRM Communication Frontend. COM-FE-01 synchronized institute-facing communication API references. Milestone 05 cross-tenant and full permission/asset safety verification remains incomplete, so that milestone is not ready to close.
 - **Active Branch:** `features/website`.
 - **Human Approval Required:** Do not merge the website integration branch into `dev` without explicit approval.
 - **Blocked:** Exercise cross-tenant denial between the supplied account and existing separate local institute fixture; establish a restricted user fixture; complete permission-removal, logout, protected-asset, expiry and lifecycle coverage.
@@ -87,13 +87,13 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 
 ## Current Focus
 
-M05-FINAL recovery is on `feature/m05-final-integration-recovery`, based on `features/website`. After correcting the earlier fixture-account mistake, the user-supplied account was authenticated in a fresh ephemeral browser session. Its website editor loaded and the saved draft rendered in the production website iframe. Ticket issuance returned 201 and preview close returned 204. No save, publish, enquiry or contact action occurred. The user's existing Codex browser tab was not directly controlled; credentials were not stored and the ephemeral browser was closed after testing. A separate local institute fixture exists, but cross-tenant checks between the contexts and restricted-user/security matrix remain unverified. See `docs/features/m05-final-integration-recovery.md`.
+COM-FE-01 synchronized the backend communication API contracts into `docs/api/`, added a CRM-only communication overview and updated the API index. Backend acceptance remains NOT READY per COM-BE-25; external delivery and production payments remain disabled. Provider/sender/template and some payment response DTOs need contract clarification against backend route schemas before those forms are implemented.
 
 ## Next
 
-1. Complete cross-tenant isolation checks between the supplied account and the existing fixture, and obtain a restricted user fixture without resetting local Supabase.
-2. Complete permission removal, logout, expiry, protected asset/revocation and lifecycle safety checks.
-3. Re-run the final report and only then classify Milestone 05 release readiness; keep deployment/DNS/TLS checks separate.
+1. Start COM-FE-02 API integration and navigation foundation using the synchronized institute-only API references.
+2. Resolve incomplete provider/sender/template and purchase response DTO documentation against backend validators and services before implementing those dependent forms.
+3. Keep existing M05-FINAL cross-tenant, permission-removal, protected-asset and lifecycle checks tracked separately; Milestone 05 remains open.
 
 ## Do NOT Touch / Already Locked
 
