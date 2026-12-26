@@ -10,25 +10,36 @@ import {
   CreditCardIcon,
   ClipboardPenLineIcon,
   DoorOpenIcon,
+  FileTextIcon,
   GraduationCapIcon,
   GlobeIcon,
+  HistoryIcon,
   LayoutDashboardIcon,
   ClipboardListIcon,
   ChartNoAxesColumnIncreasingIcon,
   LibraryIcon,
+  MailIcon,
   MapPinIcon,
+  MegaphoneIcon,
   MessageSquareTextIcon,
   PaletteIcon,
   ScanBarcodeIcon,
+  SendIcon,
   SettingsIcon,
   ShieldCheckIcon,
   UserRoundIcon,
   UserCheckIcon,
   UsersIcon,
   WalletIcon,
+  WorkflowIcon,
   type LucideIcon,
 } from "lucide-react"
 
+import {
+  COMMUNICATION_ROUTES,
+  COMMUNICATION_SETTINGS_ACCESS_PERMISSIONS,
+  COMMUNICATION_USAGE_ACCESS_PERMISSIONS,
+} from "@/features/communication/constants"
 import type { AccessRequirement } from "@/features/institutes/authorization"
 
 export type NavItem = {
@@ -285,6 +296,56 @@ export const navGroups: NavGroup[] = [
     ],
   },
   {
+    label: "Communication",
+    items: [
+      {
+        title: COMMUNICATION_ROUTES.overview.title,
+        href: COMMUNICATION_ROUTES.overview.href,
+        icon: MailIcon,
+        exact: true,
+        access: { anyPermissions: COMMUNICATION_ROUTES.overview.anyPermissions },
+      },
+      {
+        title: COMMUNICATION_ROUTES.messages.title,
+        href: COMMUNICATION_ROUTES.messages.href,
+        icon: SendIcon,
+        access: { anyPermissions: COMMUNICATION_ROUTES.messages.anyPermissions },
+      },
+      {
+        title: COMMUNICATION_ROUTES.announcements.title,
+        href: COMMUNICATION_ROUTES.announcements.href,
+        icon: MegaphoneIcon,
+        access: {
+          anyPermissions: COMMUNICATION_ROUTES.announcements.anyPermissions,
+        },
+      },
+      {
+        title: COMMUNICATION_ROUTES.automations.title,
+        href: COMMUNICATION_ROUTES.automations.href,
+        icon: WorkflowIcon,
+        access: {
+          anyPermissions: COMMUNICATION_ROUTES.automations.anyPermissions,
+        },
+      },
+      {
+        title: COMMUNICATION_ROUTES.templates.title,
+        href: COMMUNICATION_ROUTES.templates.href,
+        icon: FileTextIcon,
+        access: {
+          anyPermissions: COMMUNICATION_ROUTES.templates.anyPermissions,
+        },
+      },
+      {
+        title: COMMUNICATION_ROUTES.deliveries.title,
+        href: COMMUNICATION_ROUTES.deliveries.href,
+        icon: HistoryIcon,
+        access: {
+          anyPermissions: COMMUNICATION_ROUTES.deliveries.anyPermissions,
+        },
+      },
+    ],
+  },
+  {
     label: "Website",
     items: [
       {
@@ -390,6 +451,8 @@ export const settingsNavItem: NavItem = {
       "academic.sessions.manage",
       "academic.courses.read",
       "academic.courses.manage",
+      ...COMMUNICATION_SETTINGS_ACCESS_PERMISSIONS,
+      ...COMMUNICATION_USAGE_ACCESS_PERMISSIONS,
     ],
   },
 }

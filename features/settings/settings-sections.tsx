@@ -9,14 +9,22 @@ import {
   CreditCardIcon,
   GlobeIcon,
   MapPinIcon,
+  MessageSquareIcon,
   ShieldAlertIcon,
   ShieldCheckIcon,
   UserCheckIcon,
+  WalletIcon,
   type LucideIcon,
 } from "lucide-react"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import {
+  COMMUNICATION_SETTINGS_ACCESS_PERMISSIONS,
+  COMMUNICATION_SETTINGS_ROUTES,
+  COMMUNICATION_USAGE_ACCESS_PERMISSIONS,
+  COMMUNICATION_USAGE_ROUTES,
+} from "@/features/communication/constants"
 import { useAuthorization, type AccessRequirement } from "@/features/institutes"
 
 type SettingsSection = {
@@ -106,6 +114,20 @@ const sections: SettingsSection[] = [
         "academic.courses.manage",
       ],
     },
+  },
+  {
+    title: "Communication settings",
+    description: "Channels, providers, sender identities, and personal notification preferences.",
+    icon: MessageSquareIcon,
+    href: COMMUNICATION_SETTINGS_ROUTES.hub.href,
+    access: { anyPermissions: COMMUNICATION_SETTINGS_ACCESS_PERMISSIONS },
+  },
+  {
+    title: "Communication usage & credits",
+    description: "Usage and allowances, channel pricing, credit purchases, and ledger transactions.",
+    icon: WalletIcon,
+    href: COMMUNICATION_USAGE_ROUTES.usage.href,
+    access: { anyPermissions: COMMUNICATION_USAGE_ACCESS_PERMISSIONS },
   },
   {
     title: "Domains",

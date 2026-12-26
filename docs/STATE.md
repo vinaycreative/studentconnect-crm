@@ -9,9 +9,9 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; centralized backend API/auth/tenancy contracts `[PENDING CLARIFICATION]` before API-backed features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** COM-FE-01 Communication API Documentation Synchronization — completed
-- **Current Phase:** Milestone 06 Phase 02 — CRM Communication Frontend. COM-FE-01 synchronized institute-facing communication API references. Milestone 05 cross-tenant and full permission/asset safety verification remains incomplete, so that milestone is not ready to close.
-- **Active Branch:** `features/website`.
+- **Current Task:** COM-FE-02 Communication Architecture & Integration Foundation — completed
+- **Current Phase:** Milestone 06 Phase 02 — CRM Communication Frontend. COM-FE-01 synchronized API references and COM-FE-02 established the `features/communication/` foundation, navigation, routes, and Settings integration. Milestone 05 cross-tenant and full permission/asset safety verification remains incomplete, so that milestone is not ready to close.
+- **Active Branch:** `dev`.
 - **Human Approval Required:** Do not merge the website integration branch into `dev` without explicit approval.
 - **Blocked:** Exercise cross-tenant denial between the supplied account and existing separate local institute fixture; establish a restricted user fixture; complete permission-removal, logout, protected-asset, expiry and lifecycle coverage.
 
@@ -25,6 +25,7 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 
 | Feature / Stage | Status | Branch | Doc | Note |
 | --- | --- | --- | --- | --- |
+| Communication Architecture & Integration Foundation (COM-FE-02) | Completed (Automated Checks Pass) | `dev` | `docs/features/communication-foundation.md` | Established `features/communication/` foundation (types, schemas, documented permissions, institute-scoped query keys, error classification, HTTP helpers, access hook, foundation view), Communication sidebar nav & 6 routes, `/communication` proxy prefix, and Settings integration for Communication Settings + Usage & Credits (9 routes). No mock data or premature feature UIs. |
 | Website API Documentation Synchronization (WEB-CRM-00) | Completed | `features/website` | `docs/api/` | Task branch `feature/web-crm-00-api-documentation-sync` is pushed and integrated into the website aggregation branch; backend source is `feat/websites` at `963747d`. |
 | Website Workspace, Initialization & Overview (WEB-CRM-01) | Completed (Automated Checks Pass; User Confirmed Live API/UI) | `features/website` | `docs/features/website-workspace-initialization.md` | `/website` overview, explicit initialization, availability-checked slug changes, lifecycle/entitlement states; task branch merged into the aggregation branch and `dev` remains untouched. |
 | Website Editor, Branding & Appearance (WEB-CRM-02) | Completed (Automated Checks Pass; Authenticated Save E2E Pending) | `features/website` | `docs/features/website-editor-branding-appearance.md` | API-backed template/config reads and revision-aware full draft save; display name, colors, registered font, asset-reference fallbacks, preview, dirty navigation guard; 159 tests + focused lint + typecheck + build pass. Task branch merged and aggregation branch pushed; `dev` remains untouched. |
@@ -87,12 +88,12 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 
 ## Current Focus
 
-COM-FE-01 synchronized the backend communication API contracts into `docs/api/`, added a CRM-only communication overview and updated the API index. Backend acceptance remains NOT READY per COM-BE-25; external delivery and production payments remain disabled. Provider/sender/template and some payment response DTOs need contract clarification against backend route schemas before those forms are implemented.
+COM-FE-02 established the CRM communication foundation (`features/communication/`, sidebar navigation, 6 `/communication/*` routes, 9 `/settings/communication/*` routes, proxy protection, Settings hub cards, and permission/subscription separation) without mock data or premature feature UIs. Ready for COM-FE-03 (notification bell and dropdown).
 
 ## Next
 
-1. Start COM-FE-02 API integration and navigation foundation using the synchronized institute-only API references.
-2. Resolve incomplete provider/sender/template and purchase response DTO documentation against backend validators and services before implementing those dependent forms.
+1. Start COM-FE-03 global CRM notification bell/dropdown integration using `communicationQueryKeys.notifications(instituteId)` and `docs/api/crm-notifications.md`.
+2. Resolve the missing credit-purchase write permission name and incomplete provider/sender/template/purchase response DTO documentation against backend validators and services before implementing those dependent forms.
 3. Keep existing M05-FINAL cross-tenant, permission-removal, protected-asset and lifecycle checks tracked separately; Milestone 05 remains open.
 
 ## Do NOT Touch / Already Locked
