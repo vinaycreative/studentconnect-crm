@@ -1,6 +1,5 @@
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
-import { getNotifications } from "@/lib/data/notifications"
 
 import { NotificationsMenu } from "./notifications-menu"
 import { PageTitle } from "./page-title"
@@ -11,9 +10,7 @@ import { ThemeToggle } from "./theme-toggle"
  * notifications and theme on the right. While the desktop sidebar is
  * collapsed the toggle hides (the arrow on the sidebar bubble opens it).
  */
-export async function AppHeader() {
-  const notifications = await getNotifications()
-
+export function AppHeader() {
   return (
     <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4 transition-[margin,padding] duration-200 ease-linear page-collapsed:ml-2 page-collapsed:pl-11">
       <SidebarTrigger className="-ml-1 text-muted-foreground page-collapsed:hidden" />
@@ -24,7 +21,7 @@ export async function AppHeader() {
       />
       <PageTitle />
       <div className="ml-auto flex items-center gap-0.5">
-        <NotificationsMenu notifications={notifications} />
+        <NotificationsMenu />
         <ThemeToggle />
       </div>
     </header>

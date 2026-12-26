@@ -1,5 +1,7 @@
 import { instituteQueryKeys } from "@/features/institutes/keys"
 
+import type { ListNotificationsParams } from "./notifications.types"
+
 /**
  * Institute-scoped React Query keys for the Communication module.
  * All keys inherit `["institute", instituteId, "communication", ...]` so
@@ -10,6 +12,27 @@ export const communicationQueryKeys = {
     instituteQueryKeys.scoped(instituteId, "communication"),
   notifications: (instituteId: string | null | undefined) =>
     instituteQueryKeys.scoped(instituteId, "communication", "notifications"),
+  notificationsList: (
+    instituteId: string | null | undefined,
+    params?: ListNotificationsParams
+  ) =>
+    instituteQueryKeys.scoped(instituteId, "communication", "notifications", "list", {
+      limit: params?.limit ?? 30,
+      offset: params?.offset ?? 0,
+      read_status: params?.read_status ?? "all",
+      notification_type: params?.notification_type ?? null,
+    }),
+  notificationsUnreadCount: (
+    instituteId: string | null | undefined,
+    notificationType?: string | null
+  ) =>
+    instituteQueryKeys.scoped(
+      instituteId,
+      "communication",
+      "notifications",
+      "unread-count",
+      notificationType ?? null
+    ),
   announcements: (instituteId: string | null | undefined) =>
     instituteQueryKeys.scoped(instituteId, "communication", "announcements"),
   requests: (instituteId: string | null | undefined) =>
