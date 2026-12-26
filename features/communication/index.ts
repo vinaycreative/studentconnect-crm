@@ -61,4 +61,48 @@ export {
   isCommunicationSubscriptionError,
 } from "./errors"
 export { useCommunicationAccess } from "./hooks/use-communication-access"
+export {
+  NOTIFICATION_STALE_TIME_MS,
+  NOTIFICATION_UNREAD_POLL_INTERVAL_MS,
+  useMarkAllNotificationsRead,
+  useMarkNotificationRead,
+  useMarkNotificationsRead,
+  useNotificationsList,
+  useUnreadNotificationCount,
+} from "./hooks/use-notifications"
 export { communicationQueryKeys } from "./keys"
+export {
+  getUnreadNotificationCount,
+  listNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+  markNotificationsRead,
+} from "./notifications.api"
+export {
+  NOTIFICATION_READ_STATUSES,
+  crmNotificationActionDataSchema,
+  crmNotificationSchema,
+  listNotificationsParamsSchema,
+  listNotificationsResponseSchema,
+  markAllNotificationsReadResponseSchema,
+  markNotificationReadResponseSchema,
+  markNotificationsReadPayloadSchema,
+  markNotificationsReadResponseSchema,
+  unreadNotificationCountResponseSchema,
+} from "./notifications.schema"
+export type {
+  CrmNotification,
+  ListNotificationsParams,
+  ListNotificationsResult,
+  MarkAllNotificationsReadResult,
+  MarkNotificationReadResult,
+  MarkNotificationsReadResult,
+  NotificationReadStatus,
+  UnreadNotificationCountResult,
+} from "./notifications.types"
+export {
+  formatNotificationTimestamp,
+  formatUnreadNotificationBadge,
+  getNotificationResourceType,
+  resolveNotificationDestination,
+} from "./notifications.utils"
