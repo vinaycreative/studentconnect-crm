@@ -43,6 +43,20 @@ Website management and public website contracts synchronized against backend `fe
 | [website-media.md](website-media.md) | Website asset management, upload, preview and public media delivery | WEB-BE-04 |
 | [website-achievements-testimonials.md](website-achievements-testimonials.md) | Eligible achievements, testimonials, consent and marketing configuration | WEB-BE-05 |
 | [public-websites.md](public-websites.md) | Hostname resolution and anonymous published website, catalogue, media, sitemap and enquiry APIs | WEB-BE-07/08/09/10; separate public contract |
+| [communication-overview.md](communication-overview.md) | CRM communication API map, auth/entitlement rules, simulation limits and known backend gates | COM-BE-01–25 institute-facing handoff; backend acceptance NOT READY |
+| [crm-notifications.md](crm-notifications.md) | Member-scoped CRM notification inbox, unread count and read-state endpoints | Detailed; COM-BE-03 |
+| [announcements.md](announcements.md) | Announcement audience preview and lifecycle | Detailed; COM-BE-05/10 |
+| [communication-requests.md](communication-requests.md) | Preview, cost estimate, individual/bulk communication requests and recipient history | Detailed; COM-BE-09/10 |
+| [communication-scheduling.md](communication-scheduling.md) | Scheduled requests, announcement execution and reminder framework | Detailed; scheduling runtime is disabled by default |
+| [communication-settings-consent.md](communication-settings-consent.md) | Institute settings, event/reminder policies, member preferences and staff consent | Detailed for institute routes; eligibility fails closed for external delivery |
+| [communication-providers.md](communication-providers.md) | Managed-provider selection and institute-owned provider configuration | Detailed institute routes; real dispatch disabled |
+| [communication-senders.md](communication-senders.md) | Available sender identities, defaults and simulated verification | Detailed institute routes; remote verification unavailable |
+| [communication-templates.md](communication-templates.md) | Institute template customization, versions, previews and approval records | Detailed institute routes; remote approval sync unavailable |
+| [communication-deliveries.md](communication-deliveries.md) | Masked delivery history, attempts, retry, cancel and reconciliation requests | Detailed; external dispatch and accounting reservation wiring incomplete |
+| [communication-pricing.md](communication-pricing.md) | Institute channel entitlements, prices and estimate dependencies | Detailed read contracts |
+| [communication-accounting.md](communication-accounting.md) | Allowance usage, credit balance, ledger and accounting semantics | Detailed reads; COM-BE-17 reservation wiring incomplete |
+| [communication-credit-purchases.md](communication-credit-purchases.md) | Razorpay order, checkout verification and purchase history | Detailed; test/live payment operations remain deployment-gated |
+| [communication-email.md](communication-email.md), [communication-sms.md](communication-sms.md), [communication-whatsapp.md](communication-whatsapp.md) | Channel adapter, provider and simulation constraints | Provider behavior reference; not frontend provider API contracts |
 
 ### Documented endpoints
 
@@ -109,6 +123,7 @@ Backend availability and documentation coverage are separate. An available modul
 | Student achievements and public toppers | APIs documented with photo/custom-domain limitations | [student-achievements.md](student-achievements.md) |
 | Institute website management and public website APIs | Available | [websites.md](websites.md), [website-content-profiles.md](website-content-profiles.md), [website-media.md](website-media.md), [website-achievements-testimonials.md](website-achievements-testimonials.md), [public-websites.md](public-websites.md) — 42 authenticated management and 8 public handlers |
 | Academic reporting | Offline published examination results documented; practice/online attempt metrics unavailable | [academic-reporting.md](academic-reporting.md) — BE-13 |
+| CRM communication | API contracts available; backend acceptance NOT READY; external delivery disabled | [communication-overview.md](communication-overview.md) and linked COM-BE API references |
 | Live SaaS payments and external email delivery       | Pending    | Not available                                                          |
 
 Availability reflects the current CRM API handoff, not production deployment certification. Do not infer undocumented request or response schemas from endpoint names.
@@ -218,4 +233,4 @@ Institute-specific routes use the institute UUID. Route ID, optional `X-Institut
 
 ## 7. Development scenarios
 
-Development accounts are available for setup-pending, active unsubscribed and active academic-enabled institutes. Obtain credentials securely from the API provider. Do not store credentials in this documentation or commit them. External email delivery and actual payment processing are not available in the current handoff.
+Development accounts are available for setup-pending, active unsubscribed and active academic-enabled institutes. Obtain credentials securely from the API provider. Do not store credentials in this documentation or commit them. External communication dispatch and payment processing are disabled unless backend test-mode/runtime gates are explicitly provisioned. CRM communication API coverage and known blockers are summarized in [communication-overview.md](communication-overview.md).
