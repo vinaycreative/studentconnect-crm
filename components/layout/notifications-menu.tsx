@@ -5,22 +5,10 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
   BellIcon,
-  BookOpenCheckIcon,
-  CalendarDaysIcon,
   CheckCheckIcon,
   CircleAlertIcon,
-  ClipboardCheckIcon,
-  ClipboardListIcon,
-  GlobeIcon,
-  GraduationCapIcon,
   Loader2Icon,
-  MegaphoneIcon,
-  MessageSquareTextIcon,
   RefreshCwIcon,
-  SendIcon,
-  UserCheckIcon,
-  WalletIcon,
-  type LucideIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -36,11 +24,10 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
-  COMMUNICATION_ROUTES,
   formatNotificationTimestamp,
   formatUnreadNotificationBadge,
   getCommunicationErrorMessage,
-  getNotificationResourceType,
+  getNotificationVisual,
   resolveNotificationDestination,
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
@@ -48,57 +35,15 @@ import {
   useUnreadNotificationCount,
   type CrmNotification,
 } from "@/features/communication"
-import { useAuthorization } from "@/features/institutes"
 import { cn } from "@/lib/utils"
 
 const DROPDOWN_NOTIFICATION_LIMIT = 10
-
-function getNotificationIcon(notification: CrmNotification): {
-  icon: LucideIcon
-  tile: string
-} {
-  const resourceType = getNotificationResourceType(notification.action_data)
-  switch (resourceType) {
-    case "institute_member_invitation":
-      return { icon: UserCheckIcon, tile: "bg-sky-500/10 text-sky-600 dark:text-sky-400" }
-    case "enquiry":
-    case "student_enquiry":
-      return { icon: MessageSquareTextIcon, tile: "bg-brand/15 text-brand" }
-    case "student":
-    case "student_enrollment":
-    case "student_batch_assignment":
-    case "student_achievement":
-      return { icon: GraduationCapIcon, tile: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" }
-    case "fee_agreement":
-    case "communication_credit_purchase":
-      return { icon: WalletIcon, tile: "bg-amber-500/10 text-amber-600 dark:text-amber-400" }
-    case "academic_exam":
-    case "academic_exam_result":
-      return { icon: ClipboardListIcon, tile: "bg-violet-500/10 text-violet-600 dark:text-violet-400" }
-    case "academic_assignment":
-      return { icon: ClipboardCheckIcon, tile: "bg-sky-500/10 text-sky-600 dark:text-sky-400" }
-    case "academic_material":
-      return { icon: BookOpenCheckIcon, tile: "bg-sky-500/10 text-sky-600 dark:text-sky-400" }
-    case "academic_lecture":
-    case "academic_holiday":
-      return { icon: CalendarDaysIcon, tile: "bg-muted text-muted-foreground" }
-    case "institute_website":
-      return { icon: GlobeIcon, tile: "bg-brand/15 text-brand" }
-    case "announcement":
-      return { icon: MegaphoneIcon, tile: "bg-brand/15 text-brand" }
-    case "communication_request":
-      return { icon: SendIcon, tile: "bg-sky-500/10 text-sky-600 dark:text-sky-400" }
-    default:
-      return { icon: BellIcon, tile: "bg-muted text-muted-foreground" }
-  }
-}
 
 /** Global notification bell and compact dropdown in the CRM header. */
 export function NotificationsMenu() {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [pendingId, setPendingId] = useState<string | null>(null)
-  const { isReady: isAuthReady, canAccess } = useAuthorization()
 
   const unreadQuery = useUnreadNotificationCount()
   const notificationsQuery = useNotificationsList(
@@ -115,9 +60,6 @@ export function NotificationsMenu() {
   const unreadCount = unreadQuery.data?.unread_count ?? 0
   const badgeText = formatUnreadNotificationBadge(unreadCount)
   const notifications = notificationsQuery.data?.notifications ?? []
-  const canViewCommunication =
-    isAuthReady &&
-    canAccess({ anyPermissions: COMMUNICATION_ROUTES.overview.anyPermissions })
 
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen)
@@ -306,7 +248,7 @@ export function NotificationsMenu() {
                 </p>
               ) : null}
               {notifications.map((notification) => {
-                const { icon: Icon, tile } = getNotificationIcon(notification)
+                const { icon: Icon, tile } = getNotificationVisual(notification)
                 const isUnread = notification.read_at === null
                 const isSaving = pendingId === notification.id
                 const timestamp = formatNotificationTimestamp(
@@ -372,18 +314,12 @@ export function NotificationsMenu() {
         </div>
 
         <DropdownMenuSeparator />
-        {canViewCommunication ? (
-          <DropdownMenuItem
-            render={<Link href={COMMUNICATION_ROUTES.overview.href} />}
-            className="justify-center rounded-lg py-2 text-xs font-medium text-muted-foreground hover:text-foreground"
-          >
-            View all notifications
-          </DropdownMenuItem>
-        ) : (
-          <p className="px-2.5 py-2 text-center text-xs text-muted-foreground">
-            Full notification center coming soon
-          </p>
-        )}
+        <DropdownMenuItem
+          render={<Link href="/communication/notifications" />}
+          className="justify-center rounded-lg py-2 text-xs font-medium text-muted-foreground hover:text-foreground"
+        >
+          View all notifications
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )

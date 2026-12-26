@@ -4,18 +4,23 @@ import { usePathname } from "next/navigation"
 
 import { findNavItem } from "@/config/navigation"
 
+const SELF_SCOPED_PAGE_TITLES: Readonly<Record<string, string>> = {
+  "/communication/notifications": "Notifications",
+  "/settings/communication/preferences": "Notification preferences",
+}
+
 /** The current page's name, from the nav config. Fades in on each page change. */
 export function PageTitle() {
   const pathname = usePathname()
-  const item = findNavItem(pathname)
-  if (!item) return null
+  const title = SELF_SCOPED_PAGE_TITLES[pathname] ?? findNavItem(pathname)?.title
+  if (!title) return null
 
   return (
     <h2
       key={pathname}
       className="truncate text-sm font-semibold duration-300 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1"
     >
-      {item.title}
+      {title}
     </h2>
   )
 }

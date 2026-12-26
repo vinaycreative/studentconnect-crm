@@ -33,6 +33,9 @@ export type {
   TemplateApprovalStatus,
 } from "./communication.types"
 export { CommunicationRouteFoundation } from "./components/communication-route-foundation"
+export { NotificationCenterView } from "./components/notification-center-view"
+export { NotificationPreferencesView } from "./components/notification-preferences-view"
+export { getNotificationVisual } from "./components/notification-visual"
 export {
   ALL_COMMUNICATION_NAV_ROUTES,
   ANNOUNCEMENT_STATUSES,
@@ -61,6 +64,10 @@ export {
   isCommunicationSubscriptionError,
 } from "./errors"
 export { useCommunicationAccess } from "./hooks/use-communication-access"
+export {
+  useMemberNotificationPreferences,
+  useUpdateMemberNotificationPreferences,
+} from "./hooks/use-notification-preferences"
 export {
   NOTIFICATION_STALE_TIME_MS,
   NOTIFICATION_UNREAD_POLL_INTERVAL_MS,
@@ -106,3 +113,19 @@ export {
   getNotificationResourceType,
   resolveNotificationDestination,
 } from "./notifications.utils"
+export {
+  getMemberNotificationPreferences,
+  updateMemberNotificationPreferences,
+} from "./preferences.api"
+export {
+  memberNotificationCategoriesSchema,
+  memberNotificationChannelsSchema,
+  memberNotificationPreferencesSchema,
+  updateMemberNotificationPreferencesPayloadSchema,
+} from "./preferences.schema"
+export type {
+  MemberNotificationCategories,
+  MemberNotificationChannels,
+  MemberNotificationPreferences,
+  UpdateMemberNotificationPreferencesPayload,
+} from "./preferences.types"
