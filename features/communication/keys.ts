@@ -51,6 +51,13 @@ export const communicationQueryKeys = {
     instituteQueryKeys.scoped(instituteId, "communication", "preferences"),
   providers: (instituteId: string | null | undefined) =>
     instituteQueryKeys.scoped(instituteId, "communication", "providers"),
+  supportedProviders: (instituteId: string | null | undefined) =>
+    instituteQueryKeys.scoped(
+      instituteId,
+      "communication",
+      "providers",
+      "supported"
+    ),
   senders: (instituteId: string | null | undefined) =>
     instituteQueryKeys.scoped(instituteId, "communication", "senders"),
   entitlements: (instituteId: string | null | undefined) =>
