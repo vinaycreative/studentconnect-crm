@@ -1,3 +1,32 @@
+export { previewAudience } from "./audience.api"
+export {
+  ANNOUNCEMENT_AUDIENCE_TYPES,
+  MANUAL_AUDIENCE_TYPES,
+  MAX_AUDIENCE_TARGETS,
+  announcementAudienceTypeSchema,
+  audienceContextCategorySchema,
+  audiencePreviewPayloadSchema,
+  audiencePreviewResponseSchema,
+  audienceTargetSchema,
+  channelResolutionSummarySchema,
+} from "./audience.schema"
+export type {
+  AnnouncementAudienceType,
+  AudiencePreviewPayload,
+  AudiencePreviewResult,
+  AudienceSelectionValue,
+  AudienceTarget,
+  ChannelResolutionSummary,
+  ManualAudienceType,
+  SelectedAudienceTarget,
+} from "./audience.types"
+export {
+  canonicalAudienceTargetKey,
+  deduplicateSelectedTargets,
+  formatAudienceExclusionReason,
+  isAudiencePreviewCompatible,
+  isInstituteWideAudienceTarget,
+} from "./audience.utils"
 export {
   assertCommunicationApiConfigured,
   buildCommunicationQueryParams,
@@ -69,10 +98,16 @@ export {
   formatProviderReason,
   type ExternalAvailabilityBadge,
 } from "./channel-settings.utils"
+export {
+  AudienceSelector,
+  type AudienceSelectorProps,
+} from "./components/audience-selector"
+export { AudienceSummary } from "./components/audience-summary"
 export { ChannelSettingsView } from "./components/channel-settings-view"
 export { CommunicationRouteFoundation } from "./components/communication-route-foundation"
 export { CommunicationSettingsSubNav } from "./components/communication-settings-sub-nav"
 export { InstitutePoliciesView } from "./components/institute-policies-view"
+export { MessagesAudienceWorkspace } from "./components/messages-audience-workspace"
 export { StudentCommunicationConsentSection } from "./components/student-communication-consent-section"
 export { TemplateApprovalsDialog } from "./components/template-approvals-dialog"
 export {
@@ -116,6 +151,7 @@ export {
   isCommunicationPermissionError,
   isCommunicationSubscriptionError,
 } from "./errors"
+export { useAudiencePreview } from "./hooks/use-audience-preview"
 export {
   useCommunicationEntitlements,
   useCommunicationSettings,
