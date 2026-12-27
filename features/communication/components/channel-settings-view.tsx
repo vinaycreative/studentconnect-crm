@@ -60,6 +60,8 @@ import {
 } from "../hooks/use-channel-settings"
 import { useCommunicationAccess } from "../hooks/use-communication-access"
 
+import { CommunicationSettingsSubNav } from "./communication-settings-sub-nav"
+
 const CHANNEL_INFO: Record<
   CommunicationChannel,
   { label: string; description: string; icon: LucideIcon }
@@ -148,58 +150,6 @@ function formatUpdatedAt(value: string | null): string | null {
   }
   const parsed = parseISO(value)
   return isValid(parsed) ? format(parsed, "PPp") : null
-}
-
-function SettingsSubNav({
-  canViewProviders,
-}: {
-  canViewProviders: boolean
-}) {
-  const items = [
-    {
-      label: COMMUNICATION_SETTINGS_ROUTES.channels.title,
-      href: COMMUNICATION_SETTINGS_ROUTES.channels.href,
-      active: true,
-      visible: true,
-    },
-    {
-      label: COMMUNICATION_SETTINGS_ROUTES.providers.title,
-      href: COMMUNICATION_SETTINGS_ROUTES.providers.href,
-      active: false,
-      visible: canViewProviders,
-    },
-    {
-      label: COMMUNICATION_SETTINGS_ROUTES.senders.title,
-      href: COMMUNICATION_SETTINGS_ROUTES.senders.href,
-      active: false,
-      visible: canViewProviders,
-    },
-    {
-      label: COMMUNICATION_SETTINGS_ROUTES.preferences.title,
-      href: COMMUNICATION_SETTINGS_ROUTES.preferences.href,
-      active: false,
-      visible: true,
-    },
-  ].filter((item) => item.visible)
-
-  return (
-    <nav
-      aria-label="Communication settings sections"
-      className="flex flex-wrap items-center gap-1 border-b pb-3"
-    >
-      {items.map((item) => (
-        <Button
-          key={item.href}
-          variant={item.active ? "secondary" : "ghost"}
-          size="sm"
-          render={<Link href={item.href} />}
-          aria-current={item.active ? "page" : undefined}
-        >
-          {item.label}
-        </Button>
-      ))}
-    </nav>
-  )
 }
 
 export function ChannelSettingsView() {
@@ -400,7 +350,11 @@ export function ChannelSettingsView() {
         }
       />
 
-      <SettingsSubNav canViewProviders={canViewProviders} />
+      <CommunicationSettingsSubNav
+        active="channels"
+        canManageSettings={canManageSettings}
+        canViewProviders={canViewProviders}
+      />
 
       {isSubscriptionRestricted ? (
         <Alert>

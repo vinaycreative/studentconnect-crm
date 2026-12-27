@@ -58,6 +58,45 @@ export const communicationQueryKeys = {
       "providers",
       "supported"
     ),
+  managedProviders: (
+    instituteId: string | null | undefined,
+    params?: { channel?: string; provider?: string; limit?: number; offset?: number }
+  ) =>
+    instituteQueryKeys.scoped(
+      instituteId,
+      "communication",
+      "providers",
+      "managed",
+      {
+        channel: params?.channel ?? null,
+        provider: params?.provider ?? null,
+        limit: params?.limit ?? 50,
+        offset: params?.offset ?? 0,
+      }
+    ),
+  instituteProviders: (
+    instituteId: string | null | undefined,
+    params?: {
+      channel?: string
+      provider?: string
+      status?: string
+      limit?: number
+      offset?: number
+    }
+  ) =>
+    instituteQueryKeys.scoped(
+      instituteId,
+      "communication",
+      "providers",
+      "institute",
+      {
+        channel: params?.channel ?? null,
+        provider: params?.provider ?? null,
+        status: params?.status ?? null,
+        limit: params?.limit ?? 50,
+        offset: params?.offset ?? 0,
+      }
+    ),
   senders: (instituteId: string | null | undefined) =>
     instituteQueryKeys.scoped(instituteId, "communication", "senders"),
   entitlements: (instituteId: string | null | undefined) =>

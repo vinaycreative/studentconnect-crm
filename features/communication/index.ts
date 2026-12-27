@@ -71,6 +71,10 @@ export {
 } from "./channel-settings.utils"
 export { ChannelSettingsView } from "./components/channel-settings-view"
 export { CommunicationRouteFoundation } from "./components/communication-route-foundation"
+export { CommunicationSettingsSubNav } from "./components/communication-settings-sub-nav"
+export { ProviderCredentialsDialog } from "./components/provider-credentials-dialog"
+export { ProviderFormDialog } from "./components/provider-form-dialog"
+export { ProvidersSettingsView } from "./components/providers-settings-view"
 export { NotificationCenterView } from "./components/notification-center-view"
 export { NotificationPreferencesView } from "./components/notification-preferences-view"
 export { getNotificationVisual } from "./components/notification-visual"
@@ -121,7 +125,71 @@ export {
   useNotificationsList,
   useUnreadNotificationCount,
 } from "./hooks/use-notifications"
+export {
+  useActivateInstituteProvider,
+  useCreateInstituteProvider,
+  useDisableInstituteProvider,
+  useInstituteProviders,
+  useManagedProviders,
+  useReplaceProviderCredentials,
+  useSelectChannelProvider,
+  useUpdateInstituteProvider,
+  useValidateInstituteProvider,
+} from "./hooks/use-providers"
 export { communicationQueryKeys } from "./keys"
+export {
+  activateInstituteProvider,
+  createInstituteProvider,
+  disableInstituteProvider,
+  getInstituteProvider,
+  listInstituteProviders,
+  listManagedProviders,
+  replaceProviderCredentials,
+  selectChannelProvider,
+  updateInstituteProvider,
+  validateInstituteProvider,
+} from "./providers.api"
+export {
+  PROVIDER_IDS,
+  PROVIDER_STATUSES,
+  createProviderConfigPayloadSchema,
+  listProvidersParamsSchema,
+  listProvidersResponseSchema,
+  providerIdSchema,
+  providerStatusSchema,
+  replaceProviderCredentialsPayloadSchema,
+  safeProviderConfigSchema,
+  selectChannelProviderPayloadSchema,
+  selectChannelProviderResponseSchema,
+  updateProviderConfigPayloadSchema,
+  validateProviderActionPayloadSchema,
+  validateProviderResponseSchema,
+} from "./providers.schema"
+export type {
+  CommunicationProviderId,
+  CommunicationProviderStatus,
+  CreateProviderConfigPayload,
+  ListProvidersParams,
+  ListProvidersResult,
+  ReplaceProviderCredentialsPayload,
+  SafeProviderConfig,
+  SelectChannelProviderPayload,
+  SelectChannelProviderResult,
+  UpdateProviderConfigPayload,
+  ValidateProviderActionPayload,
+  ValidateProviderResult,
+} from "./providers.types"
+export {
+  PROVIDER_FORM_SPECS,
+  buildProviderConfigPayload,
+  buildProviderCredentialsPayload,
+  getProviderFormSpec,
+  getProviderFormSpecsForChannel,
+  getProviderStatusBadge,
+  type ProviderConfigFieldSpec,
+  type ProviderCredentialFieldSpec,
+  type ProviderFormSpec,
+} from "./providers.utils"
 export {
   getUnreadNotificationCount,
   listNotifications,
