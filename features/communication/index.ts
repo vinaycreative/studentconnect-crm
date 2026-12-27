@@ -64,6 +64,49 @@ export {
   getAnnouncementStatusBadge,
   isAnnouncementExpired,
 } from "./announcements.utils"
+export {
+  getCommunicationEvents,
+  getCommunicationReminders,
+  patchCommunicationEvents,
+  putCommunicationReminders,
+} from "./automations.api"
+export {
+  AUTOMATION_RECIPIENT_TYPES,
+  CONFIGURABLE_EVENT_TYPES,
+  REMINDER_POLICY_KEYS,
+  assignmentDeadlineReminderSchema,
+  automationRecipientSchema,
+  enquiryFollowUpReminderSchema,
+  eventsPolicyResponseSchema,
+  examScheduleReminderSchema,
+  feeOverdueReminderSchema,
+  feeUpcomingReminderSchema,
+  patchEventsPolicyPayloadSchema,
+  putRemindersPolicyPayloadSchema,
+  remindersMapSchema,
+  remindersPolicyResponseSchema,
+  targetPolicySchema,
+} from "./automations.schema"
+export type {
+  AutomationRecipientType,
+  AutomationTargetPolicy,
+  ConfigurableEventType,
+  EventsPolicyResponse,
+  PatchEventsPolicyPayload,
+  PutRemindersPolicyPayload,
+  ReminderPolicyKey,
+  RemindersPolicyMap,
+  RemindersPolicyResponse,
+} from "./automations.types"
+export {
+  CONFIGURABLE_EVENTS_CATALOG,
+  REMINDER_DEFINITIONS,
+  getAllowedRecipientsForCategory,
+  parseIntegerOffsetList,
+  validateAutomationTargetPolicy,
+  type EventDefinition,
+  type ReminderDefinition,
+} from "./automations.utils"
 export { previewAudience } from "./audience.api"
 export {
   ANNOUNCEMENT_AUDIENCE_TYPES,
@@ -167,6 +210,7 @@ export {
 export { AnnouncementDetailSheet } from "./components/announcement-detail-sheet"
 export { AnnouncementEditorView } from "./components/announcement-editor-view"
 export { AnnouncementsManagementView } from "./components/announcements-management-view"
+export { AutomationsManagementView } from "./components/automations-management-view"
 export {
   AudienceSelector,
   type AudienceSelectorProps,
@@ -244,6 +288,12 @@ export {
   useWithdrawAnnouncement,
 } from "./hooks/use-announcements"
 export { useAudiencePreview } from "./hooks/use-audience-preview"
+export {
+  useCommunicationEvents,
+  useCommunicationReminders,
+  usePatchCommunicationEvents,
+  usePutCommunicationReminders,
+} from "./hooks/use-automations"
 export {
   useCommunicationEntitlements,
   useCommunicationSettings,
