@@ -9,9 +9,9 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; centralized backend API/auth/tenancy contracts `[PENDING CLARIFICATION]` before API-backed features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** COM-FE-06 Platform-Managed & Institute-Owned Provider Configuration — completed
-- **Current Phase:** Milestone 06 Phase 02 — CRM Communication Frontend, Stage B (Configuration & Templates). COM-FE-01–06 are implemented. Milestone 05 cross-tenant and full permission/asset safety verification remains incomplete, so that milestone is not ready to close.
-- **Active Branch:** `feature/com-fe-06-provider-configuration`.
+- **Current Task:** COM-FE-07 Communication Sender Identity Management — completed
+- **Current Phase:** Milestone 06 Phase 02 — CRM Communication Frontend, Stage B (Configuration & Templates). COM-FE-01–07 are implemented. Milestone 05 cross-tenant and full permission/asset safety verification remains incomplete, so that milestone is not ready to close.
+- **Active Branch:** `feature/com-fe-07-sender-identity-management`.
 - **Human Approval Required:** Do not merge the website integration branch into `dev` without explicit approval.
 - **Blocked:** Exercise cross-tenant denial between the supplied account and existing separate local institute fixture; establish a restricted user fixture; complete permission-removal, logout, protected-asset, expiry and lifecycle coverage.
 
@@ -25,7 +25,8 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 
 | Feature / Stage | Status | Branch | Doc | Note |
 | --- | --- | --- | --- | --- |
-| Platform-Managed & Institute-Owned Provider Configuration (COM-FE-06) | Completed (Automated Checks Pass; Live Auth Verification Pending) | `feature/com-fe-06-provider-configuration` | `docs/api/communication-providers.md` | Replaced `/settings/communication/providers` placeholder with full provider management (Email: Resend/SMTP; SMS: MSG91; WhatsApp: Meta Cloud API/MSG91), managed vs institute-owned display, create/edit/credential-replace dialogs, validate/simulate-verify/activate/disable/select lifecycle, confirmation dialogs, and channel availability sync. |
+| Communication Sender Identity Management (COM-FE-07) | Completed (Automated Checks Pass; Live Auth Verification Pending) | `feature/com-fe-07-sender-identity-management` | `docs/api/communication-senders.md` | Replaced `/settings/communication/senders` placeholder with full sender identity workspace (email address/domain, SMS header, WhatsApp E.164 phone), provider compatibility filtering, simulated verification, activation/disablement, per-`(channel, provider_config_id)` defaults, and managed read-only display. |
+| Platform-Managed & Institute-Owned Provider Configuration (COM-FE-06) | Completed (Automated Checks Pass; Live Auth Verification Pending) | `feature/com-fe-06-provider-configuration` → `features/notification` | `docs/api/communication-providers.md` | Replaced `/settings/communication/providers` placeholder with full provider management (Email: Resend/SMTP; SMS: MSG91; WhatsApp: Meta Cloud API/MSG91), managed vs institute-owned display, create/edit/credential-replace dialogs, validate/simulate-verify/activate/disable/select lifecycle, confirmation dialogs, and channel availability sync. |
 | Communication Channel Settings & Availability (COM-FE-05) | Completed (Automated Checks Pass; Live Auth Verification Pending) | `feature/com-fe-05-channel-settings-availability` → `features/notification` | `docs/api/communication-settings-consent.md`, `docs/api/communication-pricing.md`, `docs/api/communication-providers.md` | Replaced `/settings/communication/channels` placeholder with live channel settings (`GET/PATCH /communication/settings`), entitlements & provider readiness (`GET /communication/entitlements`), and read-only supported providers (`GET /communication/providers/supported`). Clearly separates institute enablement, subscription entitlement, simulation mode, and provider readiness; no credential forms or mock data. |
 | Notification Center & User Preferences (COM-FE-04) | Completed (Automated Checks Pass; Live Auth Verification Pending) | `features/notification` | `docs/api/crm-notifications.md`, `docs/api/communication-settings-consent.md` | Added `/communication/notifications` notification center (All/Unread/Read backend filtering, limit/offset pagination, read sync, destination actions) and `/settings/communication/preferences` personal preferences form (`in_app`/`email`/`sms`/`whatsapp` + 9 categories), self-scoped access in `RouteAuthorizationGuard`, shared `getNotificationVisual`, and updated dropdown/profile links. |
 | Global CRM Notification Bell & Dropdown (COM-FE-03) | Completed (Automated Checks Pass; Live Auth Verification Pending) | `features/notification` | `docs/api/crm-notifications.md` | Replaced mock `AppHeader` notifications with live institute-scoped notification APIs, unread count badge (`99+` cap), scrollable dropdown, individual & mark-all read synchronization, safe `action_data` destination mapping, and loading/empty/error states. |
@@ -92,11 +93,11 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 
 ## Current Focus
 
-COM-FE-06 implemented `/settings/communication/providers` with platform-managed provider viewing, institute-owned CRUD, secure password-input credential replacement, validate/simulate-verify/activate/disable actions, confirmed provider/ownership switching, and cache sync with Channels. Ready for COM-FE-07.
+COM-FE-07 implemented `/settings/communication/senders` with institute-owned and assigned managed sender identity management, channel-specific forms, simulated verification, activation/disablement, and per-provider defaults. Ready for COM-FE-08.
 
 ## Next
 
-1. Start COM-FE-07 sender identity management reusing `features/communication/providers.*.ts` and `CommunicationSettingsSubNav`.
+1. Start COM-FE-08 institute communication preferences and recipient consent management reusing `features/communication/`.
 2. Resolve the missing credit-purchase write permission name and incomplete template/purchase response DTO documentation against backend validators and services before implementing those dependent forms.
 3. Keep existing M05-FINAL cross-tenant, permission-removal, protected-asset and lifecycle checks tracked separately; Milestone 05 remains open.
 
