@@ -35,6 +35,44 @@ export const communicationQueryKeys = {
     ),
   announcements: (instituteId: string | null | undefined) =>
     instituteQueryKeys.scoped(instituteId, "communication", "announcements"),
+  announcementsList: (
+    instituteId: string | null | undefined,
+    params?: {
+      limit?: number
+      offset?: number
+      status?: string
+      include_archived?: string
+      priority?: string
+      from?: string
+      to?: string
+    }
+  ) =>
+    instituteQueryKeys.scoped(
+      instituteId,
+      "communication",
+      "announcements",
+      "list",
+      {
+        limit: params?.limit ?? 20,
+        offset: params?.offset ?? 0,
+        status: params?.status ?? null,
+        include_archived: params?.include_archived ?? "false",
+        priority: params?.priority ?? null,
+        from: params?.from ?? null,
+        to: params?.to ?? null,
+      }
+    ),
+  announcementDetail: (
+    instituteId: string | null | undefined,
+    announcementId: string | null | undefined
+  ) =>
+    instituteQueryKeys.scoped(
+      instituteId,
+      "communication",
+      "announcements",
+      "detail",
+      announcementId ?? null
+    ),
   requests: (instituteId: string | null | undefined) =>
     instituteQueryKeys.scoped(instituteId, "communication", "requests"),
   requestsList: (
