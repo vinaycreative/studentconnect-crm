@@ -5,15 +5,20 @@ import type {
   CommunicationCategory,
 } from "./communication.types"
 import type {
+  ALL_REQUEST_TYPES,
+  cancelCommunicationRequestPayloadSchema,
   channelCostEstimateSchema,
   channelReadinessPreviewSchema,
   communicationCompositionModeSchema,
   communicationCostEstimateResponseSchema,
   communicationPreviewPayloadSchema,
   communicationPreviewResponseSchema,
+  communicationRequestRecordSchema,
   communicationRequestTypeSchema,
   customCompositionSchema,
+  listCommunicationRequestsResponseSchema,
   messageCompositionSchema,
+  rescheduleCommunicationRequestPayloadSchema,
   sampleRecipientPreviewSchema,
   smsSegmentEstimateSchema,
   submitCommunicationRequestPayloadSchema,
@@ -66,6 +71,35 @@ export type SubmitCommunicationRequestPayload = z.input<
 
 export type SubmitCommunicationRequestResult = z.output<
   typeof submitCommunicationRequestResponseSchema
+>
+
+export type AnyCommunicationRequestType = (typeof ALL_REQUEST_TYPES)[number]
+
+export type CommunicationRequestRecord = z.output<
+  typeof communicationRequestRecordSchema
+>
+
+export type ListCommunicationRequestsParams = {
+  request_type?: AnyCommunicationRequestType
+  category?: CommunicationCategory
+  channel?: "in_app" | "email" | "sms" | "whatsapp"
+  status?: CommunicationRequestRecord["status"]
+  from?: string
+  to?: string
+  limit?: number
+  offset?: number
+}
+
+export type ListCommunicationRequestsResult = z.output<
+  typeof listCommunicationRequestsResponseSchema
+>
+
+export type CancelCommunicationRequestPayload = z.input<
+  typeof cancelCommunicationRequestPayloadSchema
+>
+
+export type RescheduleCommunicationRequestPayload = z.input<
+  typeof rescheduleCommunicationRequestPayloadSchema
 >
 
 export type CompositionFormState = {

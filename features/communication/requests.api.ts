@@ -2,33 +2,41 @@ import { http } from "@/lib/http"
 
 import {
   assertCommunicationApiConfigured,
+  buildCommunicationQueryParams,
   communicationInstitutePath,
   parseCommunicationDataEnvelope,
   validateCommunicationInstituteId,
 } from "./api"
+import { communicationUuidSchema } from "./communication.schema"
 import {
+  cancelCommunicationRequestPayloadSchema,
   communicationCostEstimateResponseSchema,
   communicationPreviewPayloadSchema,
   communicationPreviewResponseSchema,
+  communicationRequestRecordSchema,
+  listCommunicationRequestsQuerySchema,
+  listCommunicationRequestsResponseSchema,
+  rescheduleCommunicationRequestPayloadSchema,
   submitCommunicationRequestPayloadSchema,
   submitCommunicationRequestResponseSchema,
 } from "./requests.schema"
 import type {
+  CancelCommunicationRequestPayload,
   CommunicationCostEstimateResult,
   CommunicationPreviewPayload,
   CommunicationPreviewResult,
+  CommunicationRequestRecord,
+  ListCommunicationRequestsParams,
+  ListCommunicationRequestsResult,
+  RescheduleCommunicationRequestPayload,
   SubmitCommunicationRequestPayload,
   SubmitCommunicationRequestResult,
 } from "./requests.types"
 
-/**
- * Side-effect-free individual or bulk communication preview via
- * `POST /v1/institutes/:instituteId/communication/preview`.
- *
- * Requires `communication.requests.read` (and `student.enquiries.read` or
- * `.manage` when targeting enquiries). Never submits requests, reserves funds,
- * or creates delivery records.
- */
+function validateRequestId(requestId: string): string {
+  return communicationUuidSchema.parse(requestId)
+}
+
 export async function previewCommunication(
   instituteId: string,
   payload: CommunicationPreviewPayload,
@@ -53,12 +61,6 @@ export async function previewCommunication(
   )
 }
 
-/**
- * Read-only communication cost estimate via
- * `POST /v1/institutes/:instituteId/communication/cost-estimate`.
- *
- * Requires `communication.requests.read`. Reserves no allowance or credits.
- */
 export async function estimateCommunicationCost(
   instituteId: string,
   payload: CommunicationPreviewPayload,
@@ -86,13 +88,6 @@ export async function estimateCommunicationCost(
   )
 }
 
-/**
- * Transactional, idempotent individual or bulk communication submission via
- * `POST /v1/institutes/:instituteId/communication/requests`.
- *
- * Requires `communication.requests.send`. Never auto-retry with a new
- * idempotency key after an ambiguous network failure.
- */
 export async function submitCommunicationRequest(
   instituteId: string,
   payload: SubmitCommunicationRequestPayload
@@ -114,4 +109,107 @@ export async function submitCommunicationRequest(
     submitCommunicationRequestResponseSchema,
     data
   )
+}
+
+export async function listCommunicationRequests(
+  instituteId: string,
+  params?: ListCommunicationRequestsParams,
+  options?: { signal?: AbortSignal }
+): Promise<ListCommunicationRequestsResult> {
+  assertCommunicationApiConfigured()
+  const validInstituteId = validateCommunicationInstituteId(instituteId)
+  const validatedParams = listCommunicationRequestsQuerySchema.parse(
+    params ?? {}
+  )
+
+  const { data } = await http.get(
+    communicationInstitutePath(validInstituteId, "/communication/requests"),
+    {
+      params: buildCommunicationQueryParams(validatedParams),
+      signal: options?.signal,
+      instituteId: validInstituteId,
+    }
+  )
+
+  return parseCommunicationDataEnvelope(
+    listCommunicationRequestsResponseSchema,
+    data
+  )
+}
+
+export async function getCommunicationRequest(
+  instituteId: string,
+  requestId: string,
+  options?: { signal?: AbortSignal }
+): Promise<CommunicationRequestRecord> {
+  assertCommunicationApiConfigured()
+  const validInstituteId = validateCommunicationInstituteId(instituteId)
+  const validRequestId = validateRequestId(requestId)
+
+  const { data } = await http.get(
+    communicationInstitutePath(
+      validInstituteId,
+      `/communication/requests/${validRequestId}`
+    ),
+    {
+      signal: options?.signal,
+      instituteId: validInstituteId,
+    }
+  )
+
+  return parseCommunicationDataEnvelope(
+    communicationRequestRecordSchema,
+    data
+  )
+}
+
+export async function cancelCommunicationRequest(
+  instituteId: string,
+  requestId: string,
+  payload?: CancelCommunicationRequestPayload
+): Promise<unknown> {
+  assertCommunicationApiConfigured()
+  const validInstituteId = validateCommunicationInstituteId(instituteId)
+  const validRequestId = validateRequestId(requestId)
+  const validatedPayload = cancelCommunicationRequestPayloadSchema.parse(
+    payload ?? {}
+  )
+
+  const { data } = await http.post(
+    communicationInstitutePath(
+      validInstituteId,
+      `/communication/requests/${validRequestId}/cancel`
+    ),
+    validatedPayload,
+    {
+      instituteId: validInstituteId,
+    }
+  )
+
+  return data
+}
+
+export async function rescheduleCommunicationRequest(
+  instituteId: string,
+  requestId: string,
+  payload: RescheduleCommunicationRequestPayload
+): Promise<unknown> {
+  assertCommunicationApiConfigured()
+  const validInstituteId = validateCommunicationInstituteId(instituteId)
+  const validRequestId = validateRequestId(requestId)
+  const validatedPayload =
+    rescheduleCommunicationRequestPayloadSchema.parse(payload)
+
+  const { data } = await http.post(
+    communicationInstitutePath(
+      validInstituteId,
+      `/communication/requests/${validRequestId}/reschedule`
+    ),
+    validatedPayload,
+    {
+      instituteId: validInstituteId,
+    }
+  )
+
+  return data
 }
