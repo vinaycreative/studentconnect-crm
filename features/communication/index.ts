@@ -32,6 +32,44 @@ export type {
   DeliveryStatus,
   TemplateApprovalStatus,
 } from "./communication.types"
+export {
+  getCommunicationEntitlements,
+  getCommunicationSettings,
+  getSupportedCommunicationProviders,
+  updateCommunicationChannelSettings,
+} from "./channel-settings.api"
+export {
+  communicationChannelEntitlementSchema,
+  communicationChannelFlagsSchema,
+  communicationEntitlementsSchema,
+  communicationSettingsSchema,
+  externalCommunicationChannelSchema,
+  providerOwnershipModelSchema,
+  providerResolutionReasonSchema,
+  supportedCommunicationProviderSchema,
+  supportedCommunicationProvidersResponseSchema,
+  updateCommunicationChannelsPayloadSchema,
+} from "./channel-settings.schema"
+export type {
+  CommunicationChannelEntitlement,
+  CommunicationChannelFlags,
+  CommunicationEntitlements,
+  CommunicationSettings,
+  ExternalCommunicationChannel,
+  ProviderOwnershipModel,
+  SupportedCommunicationProvider,
+  UpdateCommunicationChannelsPayload,
+} from "./channel-settings.types"
+export {
+  describeExternalChannelAvailability,
+  describeSubscriptionEntitlement,
+  formatIntegrationStatus,
+  formatOwnershipModelLabel,
+  formatProviderName,
+  formatProviderReason,
+  type ExternalAvailabilityBadge,
+} from "./channel-settings.utils"
+export { ChannelSettingsView } from "./components/channel-settings-view"
 export { CommunicationRouteFoundation } from "./components/communication-route-foundation"
 export { NotificationCenterView } from "./components/notification-center-view"
 export { NotificationPreferencesView } from "./components/notification-preferences-view"
@@ -63,6 +101,12 @@ export {
   isCommunicationPermissionError,
   isCommunicationSubscriptionError,
 } from "./errors"
+export {
+  useCommunicationEntitlements,
+  useCommunicationSettings,
+  useSupportedCommunicationProviders,
+  useUpdateCommunicationChannelSettings,
+} from "./hooks/use-channel-settings"
 export { useCommunicationAccess } from "./hooks/use-communication-access"
 export {
   useMemberNotificationPreferences,

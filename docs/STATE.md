@@ -9,8 +9,8 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; centralized backend API/auth/tenancy contracts `[PENDING CLARIFICATION]` before API-backed features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** COM-FE-04 Notification Center & User Notification Preferences — completed
-- **Current Phase:** Milestone 06 Phase 02 — CRM Communication Frontend. COM-FE-01–04 are implemented; notification bell, dropdown, full notification center, and personal notification preferences are live-API ready. Milestone 05 cross-tenant and full permission/asset safety verification remains incomplete, so that milestone is not ready to close.
+- **Current Task:** COM-FE-05 Communication Channel Settings & Availability — completed
+- **Current Phase:** Milestone 06 Phase 02 — CRM Communication Frontend, Stage B (Configuration & Templates). COM-FE-01–05 are implemented. Milestone 05 cross-tenant and full permission/asset safety verification remains incomplete, so that milestone is not ready to close.
 - **Active Branch:** `features/notification`.
 - **Human Approval Required:** Do not merge the website integration branch into `dev` without explicit approval.
 - **Blocked:** Exercise cross-tenant denial between the supplied account and existing separate local institute fixture; establish a restricted user fixture; complete permission-removal, logout, protected-asset, expiry and lifecycle coverage.
@@ -25,6 +25,7 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 
 | Feature / Stage | Status | Branch | Doc | Note |
 | --- | --- | --- | --- | --- |
+| Communication Channel Settings & Availability (COM-FE-05) | Completed (Automated Checks Pass; Live Auth Verification Pending) | `features/notification` | `docs/api/communication-settings-consent.md`, `docs/api/communication-pricing.md`, `docs/api/communication-providers.md` | Replaced `/settings/communication/channels` placeholder with live channel settings (`GET/PATCH /communication/settings`), entitlements & provider readiness (`GET /communication/entitlements`), and read-only supported providers (`GET /communication/providers/supported`). Clearly separates institute enablement, subscription entitlement, simulation mode, and provider readiness; no credential forms or mock data. |
 | Notification Center & User Preferences (COM-FE-04) | Completed (Automated Checks Pass; Live Auth Verification Pending) | `features/notification` | `docs/api/crm-notifications.md`, `docs/api/communication-settings-consent.md` | Added `/communication/notifications` notification center (All/Unread/Read backend filtering, limit/offset pagination, read sync, destination actions) and `/settings/communication/preferences` personal preferences form (`in_app`/`email`/`sms`/`whatsapp` + 9 categories), self-scoped access in `RouteAuthorizationGuard`, shared `getNotificationVisual`, and updated dropdown/profile links. |
 | Global CRM Notification Bell & Dropdown (COM-FE-03) | Completed (Automated Checks Pass; Live Auth Verification Pending) | `features/notification` | `docs/api/crm-notifications.md` | Replaced mock `AppHeader` notifications with live institute-scoped notification APIs, unread count badge (`99+` cap), scrollable dropdown, individual & mark-all read synchronization, safe `action_data` destination mapping, and loading/empty/error states. |
 | Communication Architecture & Integration Foundation (COM-FE-02) | Completed (Automated Checks Pass) | `features/notification` | `docs/features/communication-foundation.md` | Established `features/communication/` foundation (types, schemas, documented permissions, institute-scoped query keys, error classification, HTTP helpers, access hook, foundation view), Communication sidebar nav & 6 routes, `/communication` proxy prefix, and Settings integration for Communication Settings + Usage & Credits (9 routes). No mock data or premature feature UIs. |
@@ -90,11 +91,11 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 
 ## Current Focus
 
-COM-FE-04 implemented `/communication/notifications` (full notification center) and `/settings/communication/preferences` (personal member notification preferences) with shared cache synchronization and self-scoped access. Ready for COM-FE-05.
+COM-FE-05 implemented `/settings/communication/channels` with version-aware channel toggles, separate subscription entitlement and provider readiness display, read-only ownership/supported-provider summaries, and contextual links to Providers, Sender Identities, Preferences, and Subscription. Ready for COM-FE-06.
 
 ## Next
 
-1. Start COM-FE-05 reusing `features/communication/`.
+1. Start COM-FE-06 provider configuration and connection management reusing `features/communication/channel-settings.*.ts` and `use-channel-settings.ts`.
 2. Resolve the missing credit-purchase write permission name and incomplete provider/sender/template/purchase response DTO documentation against backend validators and services before implementing those dependent forms.
 3. Keep existing M05-FINAL cross-tenant, permission-removal, protected-asset and lifecycle checks tracked separately; Milestone 05 remains open.
 
