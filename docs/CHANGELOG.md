@@ -1,3 +1,11 @@
+## COM-FE-15 Automated Communication & Reminder Configuration — 2026-12-27
+
+**Built**
+
+- Added `features/communication/automations.schema.ts`, `automations.types.ts`, `automations.api.ts`, `automations.utils.ts`, and `hooks/use-automations.ts` integrating `GET/PATCH /communication/events` (partial merge) and `GET/PUT /communication/reminders` (full map replace) with shared optimistic `expected_version` checking.
+- Added `AutomationsManagementView` on `/communication/automations` covering all 37 configurable `OUTBOX_EVENT_TYPES` grouped by business purpose and all 5 backend reminder rules (`enquiry_follow_up`, `fee_upcoming`, `fee_overdue`, `assignment_deadline`, `exam_schedule`), enforcing category recipient allowlists, guardian external-channel requirement, and integer offset limits.
+- Added unit tests in `features/communication/automations.test.ts` and exported all new symbols from `features/communication/index.ts`. No backend, dependency, or mock-data changes were made.
+
 ## COM-FE-14 Institute Announcements & Audience Targeting — 2026-12-27
 
 **Built**
