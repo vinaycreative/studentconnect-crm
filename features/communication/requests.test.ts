@@ -3,12 +3,24 @@ import test from "node:test"
 
 import { http } from "@/lib/http"
 
-import { previewCommunication } from "./requests.api"
-import { communicationPreviewPayloadSchema } from "./requests.schema"
+import {
+  estimateCommunicationCost,
+  previewCommunication,
+  submitCommunicationRequest,
+} from "./requests.api"
+import {
+  IDEMPOTENCY_KEY_PATTERN,
+  communicationPreviewPayloadSchema,
+} from "./requests.schema"
 import {
   buildCommunicationPreviewPayload,
+  calculateRemainingCreditsMicroPaise,
   canUseCustomComposition,
   deriveDefaultRequestType,
+  formatMicroPaiseInr,
+  generateIdempotencyKey,
+  hasUnfundedCredits,
+  isAmbiguousSubmissionError,
   isAuthoritativeTemplateVariable,
   sanitizeTemplateVariablesForPayload,
   validateCompositionState,
@@ -296,6 +308,158 @@ test("previewCommunication posts to /communication/preview and parses sms_estima
           variables: {},
         },
       })
+    )
+  } finally {
+    http.post = originalPost
+  }
+})
+
+test("micro-paise INR formatting, idempotency keys, and ambiguity helpers", () => {
+  assert.equal(formatMicroPaiseInr("0"), "₹0.00")
+  assert.equal(formatMicroPaiseInr("100000000"), "₹1.00")
+  assert.equal(formatMicroPaiseInr("1250000000"), "₹12.50")
+  assert.equal(formatMicroPaiseInr("12345000"), "₹0.1234")
+  assert.equal(formatMicroPaiseInr(null), null)
+  assert.equal(formatMicroPaiseInr("invalid"), null)
+
+  assert.equal(hasUnfundedCredits({ estimated_unfunded_micro_paise: "100" }), true)
+  assert.equal(hasUnfundedCredits({ estimated_unfunded_micro_paise: "0" }), false)
+  assert.equal(hasUnfundedCredits({ estimated_unfunded_micro_paise: null }), false)
+  assert.equal(
+    calculateRemainingCreditsMicroPaise("25000000000", "640000000"),
+    "24360000000"
+  )
+  assert.equal(formatMicroPaiseInr("24360000000"), "₹243.60")
+  assert.equal(calculateRemainingCreditsMicroPaise(null, "640000000"), null)
+
+  const key = generateIdempotencyKey()
+  assert.equal(IDEMPOTENCY_KEY_PATTERN.test(key), true)
+
+  assert.equal(isAmbiguousSubmissionError({ code: "NETWORK_ERROR" }), true)
+  assert.equal(isAmbiguousSubmissionError({ status: 504 }), true)
+  assert.equal(isAmbiguousSubmissionError({ status: 422 }), false)
+})
+
+test("estimateCommunicationCost and submitCommunicationRequest call exact endpoints", async () => {
+  const originalPost = http.post
+  const calls: Array<{ url: string; body: unknown }> = []
+
+  http.post = (async (url: string, body: unknown) => {
+    calls.push({ url, body })
+    if (url.endsWith("/cost-estimate")) {
+      return {
+        data: {
+          data: {
+            estimate_at: "2026-12-27T05:00:00.000Z",
+            request_type: "bulk",
+            channels: ["in_app", "email"],
+            intended_recipient_count: 10,
+            eligible_in_app_recipient_count: 10,
+            excluded_recipient_count: 0,
+            channel_estimates: {
+              in_app: {
+                intended_recipient_count: 10,
+                eligible_recipient_count: 10,
+                excluded_recipient_count: 0,
+                estimated_logical_deliveries: 10,
+                estimated_billable_units: 10,
+                billable_unit: "in_app_notification",
+                pricing_available: true,
+                unit_price_micro_paise: "0",
+                gross_estimated_cost_micro_paise: "0",
+                provider_ownership_model: "studentconnect",
+                configured_allowance_limit: null,
+                remaining_allowance: null,
+                allowance_balance_available: false,
+                estimate_is_final: false,
+              },
+              email: {
+                intended_recipient_count: 10,
+                eligible_recipient_count: 8,
+                excluded_recipient_count: 2,
+                estimated_logical_deliveries: 8,
+                estimated_billable_units: 8,
+                billable_unit: "email_recipient",
+                pricing_available: null,
+                provider_ownership_model: "institute",
+                external_billing_responsibility: "institute",
+                configured_allowance_limit: null,
+                remaining_allowance: null,
+                allowance_balance_available: false,
+                estimate_is_final: false,
+              },
+            },
+            gross_estimated_cost_micro_paise: null,
+            estimated_cost_after_allowance_micro_paise: null,
+            available_prepaid_credit_micro_paise: "500000000",
+            estimated_credit_covered_micro_paise: null,
+            estimated_unfunded_micro_paise: null,
+            currency: "INR",
+            estimate_is_final: false,
+            actual_allowance_remaining_available: true,
+            prepaid_credit_balance_available: true,
+            limitations: ["Estimate is not a guaranteed final charge."],
+            external_delivery_enabled: false,
+          },
+        },
+      }
+    }
+    return {
+      data: {
+        data: {
+          already_exists: false,
+          request_id: TEMPLATE_ID,
+          status: "queued",
+          recipient_count: 10,
+          external_simulation_only: false,
+          external_delivery_enabled: false,
+        },
+      },
+    }
+  }) as typeof http.post
+
+  try {
+    const estimate = await estimateCommunicationCost(INSTITUTE_ID, {
+      request_type: "bulk",
+      category: "announcement",
+      channels: ["in_app", "email"],
+      recipient_categories: ["student"],
+      targets: [{ audience_type: "all_students" }],
+      composition: {
+        mode: "custom",
+        title: "Exam update",
+        subject: "Schedule released",
+        content: "Check the timetable.",
+      },
+    })
+    assert.equal(estimate.channel_estimates.email?.pricing_available, null)
+    assert.equal(estimate.gross_estimated_cost_micro_paise, null)
+
+    const submission = await submitCommunicationRequest(INSTITUTE_ID, {
+      request_type: "bulk",
+      category: "announcement",
+      channels: ["in_app", "email"],
+      recipient_categories: ["student"],
+      targets: [{ audience_type: "all_students" }],
+      composition: {
+        mode: "custom",
+        title: "Exam update",
+        subject: "Schedule released",
+        content: "Check the timetable.",
+      },
+      idempotency_key: "comm-req-test-123",
+      simulate_external: false,
+      allow_partial_channels: true,
+    })
+    assert.equal(submission.status, "queued")
+    assert.equal(submission.recipient_count, 10)
+    assert.equal(
+      calls[0]?.url,
+      `/institutes/${INSTITUTE_ID}/communication/cost-estimate`
+    )
+    assert.equal(
+      calls[1]?.url,
+      `/institutes/${INSTITUTE_ID}/communication/requests`
     )
   } finally {
     http.post = originalPost

@@ -5,8 +5,10 @@ import type {
   CommunicationCategory,
 } from "./communication.types"
 import type {
+  channelCostEstimateSchema,
   channelReadinessPreviewSchema,
   communicationCompositionModeSchema,
+  communicationCostEstimateResponseSchema,
   communicationPreviewPayloadSchema,
   communicationPreviewResponseSchema,
   communicationRequestTypeSchema,
@@ -14,6 +16,8 @@ import type {
   messageCompositionSchema,
   sampleRecipientPreviewSchema,
   smsSegmentEstimateSchema,
+  submitCommunicationRequestPayloadSchema,
+  submitCommunicationRequestResponseSchema,
   templateCompositionSchema,
 } from "./requests.schema"
 import type { SafeTemplate } from "./templates.types"
@@ -48,6 +52,20 @@ export type SampleRecipientPreview = z.output<
 
 export type CommunicationPreviewResult = z.output<
   typeof communicationPreviewResponseSchema
+>
+
+export type ChannelCostEstimate = z.output<typeof channelCostEstimateSchema>
+
+export type CommunicationCostEstimateResult = z.output<
+  typeof communicationCostEstimateResponseSchema
+>
+
+export type SubmitCommunicationRequestPayload = z.input<
+  typeof submitCommunicationRequestPayloadSchema
+>
+
+export type SubmitCommunicationRequestResult = z.output<
+  typeof submitCommunicationRequestResponseSchema
 >
 
 export type CompositionFormState = {

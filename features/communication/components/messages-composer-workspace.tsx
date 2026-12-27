@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import {
   ArrowLeftIcon,
@@ -14,15 +14,8 @@ import {
 
 import { PageHeader } from "@/components/shared/page-header"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useInstitute } from "@/features/institutes"
 
@@ -32,21 +25,26 @@ import type { CommunicationCategory } from "../communication.types"
 import { COMMUNICATION_PERMISSIONS, COMMUNICATION_ROUTES } from "../constants"
 import { useAudiencePreview } from "../hooks/use-audience-preview"
 import { useCommunicationAccess } from "../hooks/use-communication-access"
+import { useCommunicationEstimate } from "../hooks/use-communication-estimate"
 import { useCommunicationPreview } from "../hooks/use-communication-preview"
+import { useSubmitCommunication } from "../hooks/use-submit-communication"
 import type {
   CommunicationComposerDraft,
   CommunicationRequestType,
   CompositionFormState,
+  SubmitCommunicationRequestResult,
 } from "../requests.types"
 import {
   buildCommunicationPreviewPayload,
   canUseCustomComposition,
   deriveDefaultRequestType,
+  generateIdempotencyKey,
   validateCompositionState,
 } from "../requests.utils"
 import { AudienceSelector } from "./audience-selector"
 import { AudienceSummary } from "./audience-summary"
 import { MessageCompositionStep } from "./message-composition-step"
+import { MessageReviewStep } from "./message-review-step"
 
 type ComposerStep = "audience" | "compose" | "review"
 
@@ -70,7 +68,7 @@ export type MessagesComposerWorkspaceProps = {
   initialAudience?: AudienceSelectionValue
   initialCategory?: CommunicationCategory
   initialRequestType?: CommunicationRequestType
-  /** Optional consumer hook for COM-FE-12 review & submission integration. */
+  /** Optional consumer hook for review/submission observers. */
   onDraftReady?: (draft: CommunicationComposerDraft) => void
 }
 
@@ -115,6 +113,7 @@ function MessagesComposerInner({
   isLoading,
   canUseAnnouncementsPreview,
   canReadRequests,
+  canSendRequests,
   initialAudience,
   initialCategory,
   initialRequestType,
@@ -124,6 +123,7 @@ function MessagesComposerInner({
   isLoading: boolean
   canUseAnnouncementsPreview: boolean
   canReadRequests: boolean
+  canSendRequests: boolean
   initialAudience?: AudienceSelectionValue
   initialCategory?: CommunicationCategory
   initialRequestType?: CommunicationRequestType
@@ -139,9 +139,20 @@ function MessagesComposerInner({
     useState<CommunicationRequestType | null>(initialRequestType ?? null)
   const [composition, setComposition] =
     useState<CompositionFormState>(DEFAULT_COMPOSITION)
+  const [simulateExternal, setSimulateExternal] = useState(false)
+  const [allowPartialChannels, setAllowPartialChannels] = useState(false)
+  const [submitResult, setSubmitResult] =
+    useState<SubmitCommunicationRequestResult | null>(null)
+  const [lastIdempotencyKey, setLastIdempotencyKey] = useState<string | null>(
+    null
+  )
+
+  const idempotencyRef = useRef<{ signature: string; key: string } | null>(null)
 
   const audiencePreview = useAudiencePreview()
   const messagePreview = useCommunicationPreview()
+  const costEstimate = useCommunicationEstimate()
+  const submitMutation = useSubmitCommunication()
 
   const requestType =
     requestTypeOverride ??
@@ -149,9 +160,14 @@ function MessagesComposerInner({
 
   const handleAudienceChange = (nextAudience: AudienceSelectionValue) => {
     setAudience(nextAudience)
+    setSubmitResult(null)
+    submitMutation.reset()
     setComposition((current) => {
       let nextMode = current.mode
-      if (nextMode === "custom" && !canUseCustomComposition(nextAudience.channels)) {
+      if (
+        nextMode === "custom" &&
+        !canUseCustomComposition(nextAudience.channels)
+      ) {
         nextMode = "template"
       }
       const nextTemplate =
@@ -198,7 +214,7 @@ function MessagesComposerInner({
   const audienceUnavailableReason = useMemo(() => {
     if (!hasCompleteAudience) return null
     if (!isAudienceStatelessCompatible) {
-      return "Enquiry targets and categories are resolved with composition via POST /communication/preview in the Compose step."
+      return "Enquiry targets and categories are resolved with composition via POST /communication/preview in the Compose and Review steps."
     }
     if (!canUseAnnouncementsPreview) {
       return "Stateless audience preview requires communication.announcements.read. Continue to Compose to preview via POST /communication/preview."
@@ -267,6 +283,8 @@ function MessagesComposerInner({
     messagePreview.resolvedSignature === compositionSignature
   const isMessagePreviewStale =
     Boolean(messagePreview.data) && !isMessagePreviewCurrent
+  const isEstimateCurrent =
+    costEstimate.resolvedSignature === compositionSignature
 
   const canRunMessagePreview =
     validation.isValid &&
@@ -279,17 +297,80 @@ function MessagesComposerInner({
     void messagePreview.runPreview(preparedPayload, compositionSignature)
   }
 
-  const readyForReview =
-    validation.isValid &&
-    Boolean(preparedPayload) &&
-    (!canReadRequests ||
-      (isMessagePreviewCurrent && Boolean(messagePreview.data)))
+  const handleRefreshReview = () => {
+    if (!canRunMessagePreview || !preparedPayload) return
+    void messagePreview.runPreview(preparedPayload, compositionSignature)
+    void costEstimate.runEstimate(preparedPayload, compositionSignature)
+  }
+
+  const handleGoToReview = () => {
+    setStep("review")
+    if (
+      canRunMessagePreview &&
+      preparedPayload &&
+      (!isMessagePreviewCurrent || !isEstimateCurrent)
+    ) {
+      void messagePreview.runPreview(preparedPayload, compositionSignature)
+      void costEstimate.runEstimate(preparedPayload, compositionSignature)
+    }
+  }
+
+  const handleConfirmSubmit = () => {
+    if (!preparedPayload || !canSendRequests || isSubscriptionRestricted) return
+    const submissionSignature = JSON.stringify({
+      compositionSignature,
+      simulateExternal,
+      allowPartialChannels,
+    })
+    if (
+      !idempotencyRef.current ||
+      idempotencyRef.current.signature !== submissionSignature
+    ) {
+      idempotencyRef.current = {
+        signature: submissionSignature,
+        key: generateIdempotencyKey(),
+      }
+    }
+    const idempotencyKey = idempotencyRef.current.key
+    setLastIdempotencyKey(idempotencyKey)
+
+    submitMutation.mutate(
+      {
+        ...preparedPayload,
+        idempotency_key: idempotencyKey,
+        simulate_external: simulateExternal,
+        allow_partial_channels: allowPartialChannels,
+      },
+      {
+        onSuccess: (result) => {
+          setSubmitResult(result)
+        },
+      }
+    )
+  }
+
+  const handleComposeAnother = () => {
+    setAudience(DEFAULT_AUDIENCE)
+    setCategory("communication")
+    setRequestTypeOverride(null)
+    setComposition(DEFAULT_COMPOSITION)
+    setSimulateExternal(false)
+    setAllowPartialChannels(false)
+    setSubmitResult(null)
+    setLastIdempotencyKey(null)
+    idempotencyRef.current = null
+    audiencePreview.reset()
+    messagePreview.reset()
+    costEstimate.reset()
+    submitMutation.reset()
+    setStep("audience")
+  }
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Messages"
-        description="Unified individual and bulk composition workspace: Audience, Compose, and Review handoff."
+        description="Unified individual and bulk communication workspace: Audience, Compose, and Review."
         actions={
           step === "audience" ? (
             <div className="flex flex-wrap gap-2">
@@ -324,7 +405,7 @@ function MessagesComposerInner({
               <Button
                 size="sm"
                 disabled={!validation.isValid || isSubscriptionRestricted}
-                onClick={() => setStep("review")}
+                onClick={handleGoToReview}
               >
                 Continue to Review
                 <ArrowRightIcon />
@@ -365,31 +446,54 @@ function MessagesComposerInner({
 
       <nav
         aria-label="Message composition steps"
-        className="flex flex-wrap gap-2"
+        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card px-4 py-2.5"
       >
         {(
           [
-            { id: "audience", label: "1. Audience" },
-            { id: "compose", label: "2. Compose" },
-            { id: "review", label: "3. Review (COM-FE-12)" },
+            { id: "audience", index: 1, label: "Audience" },
+            { id: "compose", index: 2, label: "Compose" },
+            { id: "review", index: 3, label: "Review" },
           ] as const
         ).map((item) => {
           const active = step === item.id
+          const completed =
+            (item.id === "audience" && step !== "audience") ||
+            (item.id === "compose" && step === "review")
           const disabledTab =
             (item.id === "compose" && !hasCompleteAudience) ||
             (item.id === "review" && !validation.isValid)
           return (
-            <Button
+            <button
               key={item.id}
               type="button"
-              size="sm"
-              variant={active ? "default" : "outline"}
               disabled={disabledTab}
               aria-current={active ? "step" : undefined}
-              onClick={() => setStep(item.id)}
+              onClick={() =>
+                item.id === "review" ? handleGoToReview() : setStep(item.id)
+              }
+              className={`inline-flex items-center gap-2 rounded-md px-2 py-1 text-sm transition-colors disabled:opacity-50 ${
+                active
+                  ? "font-semibold text-foreground"
+                  : completed
+                    ? "font-medium text-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+              }`}
             >
-              {item.label}
-            </Button>
+              {completed ? (
+                <CheckCircle2Icon className="size-4 text-emerald-600" />
+              ) : (
+                <span
+                  className={`flex size-5 items-center justify-center rounded-full border text-xs ${
+                    active
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-muted-foreground/40 text-muted-foreground"
+                  }`}
+                >
+                  {item.index}
+                </span>
+              )}
+              <span>{item.label}</span>
+            </button>
           )
         })}
       </nav>
@@ -429,74 +533,58 @@ function MessagesComposerInner({
           canPreview={canRunMessagePreview}
           disabled={isSubscriptionRestricted}
           onRequestTypeChange={setRequestTypeOverride}
-          onCategoryChange={setCategory}
-          onCompositionChange={setComposition}
+          onCategoryChange={(next) => {
+            setCategory(next)
+            setSubmitResult(null)
+            submitMutation.reset()
+          }}
+          onCompositionChange={(next) => {
+            setComposition(next)
+            setSubmitResult(null)
+            submitMutation.reset()
+          }}
           onEditAudience={() => setStep("audience")}
           onRunPreview={handleRunMessagePreview}
         />
       ) : (
-        <Card>
-          <CardHeader>
-            <div className="flex flex-wrap items-center gap-2">
-              <CardTitle className="text-base">
-                Review &amp; submission boundary
-              </CardTitle>
-              <Badge variant={readyForReview ? "secondary" : "outline"}>
-                {readyForReview ? "Prepared for COM-FE-12" : "Preview pending"}
-              </Badge>
-            </div>
-            <CardDescription>
-              Final review, cost estimation, credit balance checks, scheduling,
-              and message submission belong to COM-FE-12. No message can be
-              submitted from this step yet.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4 text-sm">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-lg border p-3">
-                <p className="text-xs text-muted-foreground">Request type</p>
-                <p className="mt-1 font-medium capitalize">{requestType}</p>
-              </div>
-              <div className="rounded-lg border p-3">
-                <p className="text-xs text-muted-foreground">Category</p>
-                <p className="mt-1 font-medium capitalize">{category}</p>
-              </div>
-              <div className="rounded-lg border p-3">
-                <p className="text-xs text-muted-foreground">Targets</p>
-                <p className="mt-1 font-medium tabular-nums">
-                  {audience.targets.length}
-                </p>
-              </div>
-              <div className="rounded-lg border p-3">
-                <p className="text-xs text-muted-foreground">Composition</p>
-                <p className="mt-1 font-medium capitalize">
-                  {composition.mode}
-                </p>
-              </div>
-            </div>
-
-            {readyForReview ? (
-              <Alert>
-                <CheckCircle2Icon />
-                <AlertTitle>Composition validated and prepared</AlertTitle>
-                <AlertDescription className="text-xs">
-                  The audience descriptor, category, channels, and composition
-                  payload match the backend request contract and are ready for
-                  COM-FE-12 cost estimation and submission integration.
-                </AlertDescription>
-              </Alert>
-            ) : (
-              <Alert>
-                <InfoIcon />
-                <AlertTitle>Run preview before handoff</AlertTitle>
-                <AlertDescription className="text-xs">
-                  Return to Compose and run Preview message with the current
-                  selection to verify backend readiness before final review.
-                </AlertDescription>
-              </Alert>
-            )}
-          </CardContent>
-        </Card>
+        <MessageReviewStep
+          requestType={requestType}
+          category={category}
+          audience={audience}
+          composition={composition}
+          previewResult={messagePreview.data}
+          isPreviewPending={messagePreview.isPending}
+          isPreviewCurrent={isMessagePreviewCurrent}
+          previewError={messagePreview.error}
+          estimateResult={costEstimate.data}
+          isEstimatePending={costEstimate.isPending}
+          isEstimateCurrent={isEstimateCurrent}
+          estimateError={costEstimate.error}
+          simulateExternal={simulateExternal}
+          allowPartialChannels={allowPartialChannels}
+          canReadRequests={canReadRequests}
+          canSendRequests={canSendRequests}
+          isSubscriptionRestricted={isSubscriptionRestricted}
+          isSubmitting={submitMutation.isPending}
+          submitError={submitMutation.error}
+          submitResult={submitResult}
+          lastIdempotencyKey={lastIdempotencyKey}
+          onSimulateExternalChange={(checked) => {
+            setSimulateExternal(checked)
+            if (checked) setAllowPartialChannels(false)
+            submitMutation.reset()
+          }}
+          onAllowPartialChannelsChange={(checked) => {
+            setAllowPartialChannels(checked)
+            if (checked) setSimulateExternal(false)
+            submitMutation.reset()
+          }}
+          onRefreshReview={handleRefreshReview}
+          onEditAudience={() => setStep("audience")}
+          onEditCompose={() => setStep("compose")}
+          onConfirmSubmit={handleConfirmSubmit}
+          onComposeAnother={handleComposeAnother}
+        />
       )}
     </div>
   )
@@ -592,6 +680,9 @@ export function MessagesComposerWorkspace(
       )}
       canReadRequests={authorization.hasPermission(
         COMMUNICATION_PERMISSIONS.requestsRead
+      )}
+      canSendRequests={authorization.hasPermission(
+        COMMUNICATION_PERMISSIONS.requestsSend
       )}
       initialAudience={props.initialAudience}
       initialCategory={props.initialCategory}

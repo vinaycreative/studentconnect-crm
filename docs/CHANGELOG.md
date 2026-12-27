@@ -1,3 +1,12 @@
+## COM-FE-12 Communication Review, Cost Estimation & Message Submission — 2026-12-27
+
+**Built**
+
+- Extended `features/communication/requests.schema.ts`, `requests.types.ts`, `requests.api.ts`, and `requests.utils.ts` for `POST /communication/cost-estimate` and `POST /communication/requests`, including exact `BigInt` INR micro-paise formatting (`1 INR = 100000000 micro-paise`), `generateIdempotencyKey`, `hasUnfundedCredits`, and `isAmbiguousSubmissionError`.
+- Added abortable `useCommunicationEstimate` and non-retrying `useSubmitCommunication` (invalidates `requests`, `usage`, `credits`, `entitlements`, and `notifications` when `in_app` is included).
+- Added `MessageReviewStep` and wired it into `MessagesComposerWorkspace` (Step 3 `Review & Submit`): revalidates eligibility + pricing, distinguishes managed vs institute-owned billing, never renders missing prices as `₹0.00`, surfaces monthly allowance & prepaid credit warnings, requires explicit external execution choice (`simulate_external` / `allow_partial_channels`), uses one confirmation dialog, preserves idempotency keys across ambiguous retries, and displays accepted status separately from delivery.
+- Extended unit tests in `features/communication/requests.test.ts` and exported all new symbols from `features/communication/index.ts`. No backend, dependency, or mock-data changes were made.
+
 ## COM-FE-11 Individual & Bulk Message Composition Workspace — 2026-12-27
 
 **Built**
