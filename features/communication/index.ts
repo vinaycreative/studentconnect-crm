@@ -75,6 +75,8 @@ export { CommunicationSettingsSubNav } from "./components/communication-settings
 export { ProviderCredentialsDialog } from "./components/provider-credentials-dialog"
 export { ProviderFormDialog } from "./components/provider-form-dialog"
 export { ProvidersSettingsView } from "./components/providers-settings-view"
+export { SenderFormDialog } from "./components/sender-form-dialog"
+export { SenderIdentitiesView } from "./components/sender-identities-view"
 export { NotificationCenterView } from "./components/notification-center-view"
 export { NotificationPreferencesView } from "./components/notification-preferences-view"
 export { getNotificationVisual } from "./components/notification-visual"
@@ -136,6 +138,17 @@ export {
   useUpdateInstituteProvider,
   useValidateInstituteProvider,
 } from "./hooks/use-providers"
+export {
+  useActivateSenderIdentity,
+  useAvailableSenders,
+  useCreateSenderIdentity,
+  useDisableSenderIdentity,
+  useInstituteSenders,
+  useSenderDefaults,
+  useSetDefaultSenderIdentity,
+  useSimulateSenderVerification,
+  useUpdateSenderIdentity,
+} from "./hooks/use-senders"
 export { communicationQueryKeys } from "./keys"
 export {
   activateInstituteProvider,
@@ -190,6 +203,55 @@ export {
   type ProviderCredentialFieldSpec,
   type ProviderFormSpec,
 } from "./providers.utils"
+export {
+  activateSenderIdentity,
+  createSenderIdentity,
+  disableSenderIdentity,
+  getSenderIdentity,
+  listAvailableSenders,
+  listInstituteSenders,
+  listSenderDefaults,
+  setDefaultSenderIdentity,
+  simulateSenderVerification,
+  updateSenderIdentity,
+} from "./senders.api"
+export {
+  SENDER_ACTIVATION_STATUSES,
+  SENDER_IDENTITY_TYPES,
+  SENDER_VERIFICATION_STATUSES,
+  createSenderIdentityPayloadSchema,
+  listSenderDefaultsResponseSchema,
+  listSendersQuerySchema,
+  listSendersResponseSchema,
+  safeSenderIdentitySchema,
+  selectDefaultSenderPayloadSchema,
+  senderActivationStatusSchema,
+  senderDefaultSchema,
+  senderIdentityTypeSchema,
+  senderVerificationStatusSchema,
+  simulatedSenderVerificationPayloadSchema,
+  updateSenderIdentityPayloadSchema,
+} from "./senders.schema"
+export type {
+  CreateSenderIdentityPayload,
+  ListSendersParams,
+  ListSendersResult,
+  SafeSenderIdentity,
+  SelectDefaultSenderPayload,
+  SenderActivationStatus,
+  SenderDefault,
+  SenderIdentityType,
+  SenderVerificationStatus,
+  SimulatedSenderVerificationPayload,
+  UpdateSenderIdentityPayload,
+} from "./senders.types"
+export {
+  describeSenderReadiness,
+  formatIdentityTypeLabel,
+  getActivationStatusBadge,
+  getIdentityTypesForChannel,
+  getVerificationStatusBadge,
+} from "./senders.utils"
 export {
   getUnreadNotificationCount,
   listNotifications,

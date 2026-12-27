@@ -99,6 +99,63 @@ export const communicationQueryKeys = {
     ),
   senders: (instituteId: string | null | undefined) =>
     instituteQueryKeys.scoped(instituteId, "communication", "senders"),
+  availableSenders: (
+    instituteId: string | null | undefined,
+    params?: {
+      channel?: string
+      provider_config_id?: string
+      verification_status?: string
+      activation_status?: string
+      limit?: number
+      offset?: number
+    }
+  ) =>
+    instituteQueryKeys.scoped(
+      instituteId,
+      "communication",
+      "senders",
+      "available",
+      {
+        channel: params?.channel ?? null,
+        provider_config_id: params?.provider_config_id ?? null,
+        verification_status: params?.verification_status ?? null,
+        activation_status: params?.activation_status ?? null,
+        limit: params?.limit ?? 50,
+        offset: params?.offset ?? 0,
+      }
+    ),
+  instituteSenders: (
+    instituteId: string | null | undefined,
+    params?: {
+      channel?: string
+      provider_config_id?: string
+      verification_status?: string
+      activation_status?: string
+      limit?: number
+      offset?: number
+    }
+  ) =>
+    instituteQueryKeys.scoped(
+      instituteId,
+      "communication",
+      "senders",
+      "institute",
+      {
+        channel: params?.channel ?? null,
+        provider_config_id: params?.provider_config_id ?? null,
+        verification_status: params?.verification_status ?? null,
+        activation_status: params?.activation_status ?? null,
+        limit: params?.limit ?? 50,
+        offset: params?.offset ?? 0,
+      }
+    ),
+  senderDefaults: (instituteId: string | null | undefined) =>
+    instituteQueryKeys.scoped(
+      instituteId,
+      "communication",
+      "senders",
+      "defaults"
+    ),
   entitlements: (instituteId: string | null | undefined) =>
     instituteQueryKeys.scoped(instituteId, "communication", "entitlements"),
   prices: (instituteId: string | null | undefined) =>
