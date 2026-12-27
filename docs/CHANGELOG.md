@@ -1,3 +1,13 @@
+## COM-FE-10 Communication Audience Selection & Recipient Eligibility — 2026-12-27
+
+**Built**
+
+- Added `features/communication/audience.schema.ts`, `audience.types.ts`, `audience.api.ts`, `audience.utils.ts`, and `hooks/use-audience-preview.ts` using `lib/http.ts` and abortable, race-safe `POST /v1/institutes/:instituteId/communication/audience-preview` calls.
+- Added reusable `AudienceSelector` (channel/category context, all-branch-gated institute-wide targets, branch/course/batch targets, debounced server-side paginated search for students, staff/members, and enquiries, canonical deduplicated target chips with `MAX_AUDIENCE_TARGETS = 100` limit) and `AudienceSummary` (authoritative backend counts, per-channel breakdown, formatted exclusion reasons, loading/empty/stale/error/deferred states).
+- Replaced `/communication/messages` placeholder with `MessagesAudienceWorkspace` (permission-gated via `communication.requests.read`/`send`, separate subscription restriction banner, explicit Resolve action, stale-result hiding on selection/institute changes).
+- Preserved backend contract boundary: enquiry targets/categories and callers without `communication.announcements.read` remain in descriptor-building mode until composition-backed `POST /communication/preview` in COM-FE-11/12.
+- Added unit tests in `features/communication/audience.test.ts` and exported audience symbols from `features/communication/index.ts`. No backend, dependency, or mock-data changes were made.
+
 ## WEB-CRM-07 Contact, Lead Generation & SEO Settings — 2026-12-24
 
 **Built**
