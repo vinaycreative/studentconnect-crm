@@ -11,7 +11,7 @@ export function CommunicationSettingsSubNav({
   canViewProviders,
   canManageSettings,
 }: {
-  active: "channels" | "providers" | "senders" | "preferences"
+  active: "channels" | "policies" | "providers" | "senders" | "preferences"
   canViewProviders: boolean
   canManageSettings: boolean
 }) {
@@ -20,6 +20,12 @@ export function CommunicationSettingsSubNav({
       key: "channels" as const,
       label: COMMUNICATION_SETTINGS_ROUTES.channels.title,
       href: COMMUNICATION_SETTINGS_ROUTES.channels.href,
+      visible: canManageSettings,
+    },
+    {
+      key: "policies" as const,
+      label: COMMUNICATION_SETTINGS_ROUTES.policies.title,
+      href: COMMUNICATION_SETTINGS_ROUTES.policies.href,
       visible: canManageSettings,
     },
     {

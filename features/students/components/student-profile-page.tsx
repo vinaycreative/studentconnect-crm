@@ -4,7 +4,7 @@ import { useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { ArrowLeftIcon, AwardIcon, BookOpenIcon, CalendarCheckIcon, CheckCircle2Icon, CircleAlertIcon, ClipboardCheckIcon, ClipboardListIcon, CreditCardIcon, FileCheck2Icon, FileTextIcon, HistoryIcon, PencilIcon, PlusIcon, UserRoundIcon, XCircleIcon, ChartNoAxesColumnIncreasingIcon } from "lucide-react"
+import { ArrowLeftIcon, AwardIcon, BookOpenIcon, CalendarCheckIcon, CheckCircle2Icon, CircleAlertIcon, ClipboardCheckIcon, ClipboardListIcon, CreditCardIcon, FileCheck2Icon, FileTextIcon, HistoryIcon, MessageSquareTextIcon, PencilIcon, PlusIcon, UserRoundIcon, XCircleIcon, ChartNoAxesColumnIncreasingIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -33,11 +33,13 @@ import type { StudentDocument } from "../types"
 import type { FeeAgreement } from "@/features/fees/types"
 import { StudentExamResults } from "@/features/examinations/components/student-exam-results"
 import { StudentAchievementsHistory } from "@/features/achievements/components/student-achievements-workspace"
+import { StudentCommunicationConsentSection } from "@/features/communication/components/student-communication-consent-section"
+import { COMMUNICATION_PERMISSIONS } from "@/features/communication/constants"
 import { getStudentAcademicReport } from "@/features/academic-reporting/api"
 import { academicReportingKeys } from "@/features/academic-reporting/keys"
 import type { StudentAcademicReport } from "@/features/academic-reporting/schema"
 
-type ProfileTab = "overview" | "enrollments" | "fees" | "documents" | "attendance" | "activity" | "assignments" | "results" | "achievements" | "academic-performance"
+type ProfileTab = "overview" | "enrollments" | "fees" | "documents" | "attendance" | "activity" | "assignments" | "results" | "achievements" | "academic-performance" | "communication"
 const tabs: Array<{ id: ProfileTab; label: string; icon: typeof UserRoundIcon }> = [
   { id: "overview", label: "Overview", icon: UserRoundIcon },
   { id: "enrollments", label: "Enrollments", icon: BookOpenIcon },
@@ -49,6 +51,7 @@ const tabs: Array<{ id: ProfileTab; label: string; icon: typeof UserRoundIcon }>
   { id: "results", label: "Results", icon: FileCheck2Icon },
   { id: "achievements", label: "Achievements", icon: AwardIcon },
   { id: "academic-performance", label: "Academic Performance", icon: ChartNoAxesColumnIncreasingIcon },
+  { id: "communication", label: "Communication", icon: MessageSquareTextIcon },
 ]
 const label = (value: string) => value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase())
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : "Unable to load this student profile."
@@ -81,8 +84,10 @@ export function StudentProfilePage({ studentId }: { studentId: string }) {
   const canFeesManage = isReady && canAccess({ anyPermissions: ["student.fees.manage"] }) && businessOperationsEnabled
   const canDocumentsRead = isReady && canAccess({ anyPermissions: ["student.documents.read", "student.documents.manage"] })
   const canDocumentsManage = isReady && canAccess({ anyPermissions: ["student.documents.manage"] }) && businessOperationsEnabled
+  const canConsentManage = isReady && canAccess({ anyPermissions: [COMMUNICATION_PERMISSIONS.consentManage] })
+  const canConsentWrite = canConsentManage && businessOperationsEnabled
   const verify = useVerifyStudentDocument()
-  const visibleTabs = tabs.filter((item) => (item.id !== "assignments" || canAssignmentHistory) && (item.id !== "results" || canResultsRead) && (item.id !== "achievements" || canAchievementsRead) && (item.id !== "academic-performance" || canAcademicPerformanceRead))
+  const visibleTabs = tabs.filter((item) => (item.id !== "assignments" || canAssignmentHistory) && (item.id !== "results" || canResultsRead) && (item.id !== "achievements" || canAchievementsRead) && (item.id !== "academic-performance" || canAcademicPerformanceRead) && (item.id !== "communication" || canConsentManage))
   const requestedTab = searchParams.get("tab") as ProfileTab | null
   const tab = requestedTab && visibleTabs.some((item) => item.id === requestedTab) ? requestedTab : "overview"
   const overview = useStudentOverview(studentId, canRead)
@@ -94,7 +99,7 @@ export function StudentProfilePage({ studentId }: { studentId: string }) {
   const receipts = useReceiptsList({ student_id: studentId, limit: 100, offset: 0 }, { enabled: canFeesRead && tab === "fees" })
   const adjustments = useAdjustmentsList({ student_id: studentId, limit: 100, offset: 0 }, { enabled: canFeesRead && tab === "fees" })
   const refunds = useRefundsList({ student_id: studentId, limit: 100, offset: 0 }, { enabled: canFeesRead && tab === "fees" })
-  const documents = useStudentDocuments(studentId, canDocumentsRead && (tab === "documents" || tab === "overview"))
+  const documents = useStudentDocuments(studentId, canDocumentsRead && (tab === "documents" || tab === "overview" || tab === "communication"))
   const courses = useCoursesList({ status: "active", limit: 100, offset: 0 }, { enabled: canEnrollments && (tab === "enrollments" || tab === "fees" || tab === "attendance") })
   const branches = useBranchesList({ status: "active", limit: 100, offset: 0 }, { enabled: canEnrollments && (tab === "enrollments" || tab === "fees" || tab === "overview") })
   const subjects = useSubjectsList({ status: "active", limit: 100, offset: 0 }, { enabled: canAssignmentHistory && canSubjectsRead && tab === "assignments" })
@@ -136,6 +141,7 @@ export function StudentProfilePage({ studentId }: { studentId: string }) {
     {tab === "results" && canResultsRead ? <StudentExamResults studentId={studentId} /> : null}
     {tab === "achievements" && canAchievementsRead ? <StudentAchievementsHistory studentId={studentId} /> : null}
     {tab === "academic-performance" && canAcademicPerformanceRead ? <StudentAcademicPerformance report={academicPerformance.data} loading={academicPerformance.isPending} error={academicPerformance.error} onRetry={() => void academicPerformance.refetch()} onOpen={(next) => setTab(next)} /> : null}
+    {tab === "communication" && canConsentManage ? <StudentCommunicationConsentSection studentId={studentId} guardians={student.guardian_details} documents={documents.data ?? []} canManage={canConsentWrite} onOpenDocumentsTab={() => setTab("documents")} /> : null}
     <StudentForm student={student} open={editOpen} onOpenChange={setEditOpen} /><DocumentDialog studentId={studentId} open={documentOpen} onOpenChange={setDocumentOpen} /><AdmissionFormSheet mode="existing" studentId={studentId} open={admissionOpen} onOpenChange={setAdmissionOpen} /><BatchAssignmentSheet enrollment={selectedEnrollment.data ?? null} open={assignmentOpen} onOpenChange={setAssignmentOpen} /><EnrollmentLifecycleDialog enrollment={selectedEnrollment.data ?? null} open={lifecycleOpen} onOpenChange={setLifecycleOpen} /><CollectPaymentDialog agreement={selectedAgreement} open={paymentOpen} onOpenChange={setPaymentOpen} canManage={canFeesManage} />
   </div>
 }

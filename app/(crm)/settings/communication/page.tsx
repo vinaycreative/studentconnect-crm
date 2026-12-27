@@ -14,6 +14,7 @@ export default function CommunicationSettingsPage() {
       backLink={{ label: "Settings", href: "/settings" }}
       links={[
         COMMUNICATION_SETTINGS_ROUTES.channels,
+        COMMUNICATION_SETTINGS_ROUTES.policies,
         COMMUNICATION_SETTINGS_ROUTES.providers,
         COMMUNICATION_SETTINGS_ROUTES.senders,
         COMMUNICATION_SETTINGS_ROUTES.preferences,
