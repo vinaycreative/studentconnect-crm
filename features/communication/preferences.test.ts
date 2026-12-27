@@ -46,9 +46,20 @@ describe("member notification preferences (COM-FE-04)", () => {
     assert.notDeepEqual(keyA, keyB)
   })
 
-  it("validates strict preference response and non-empty patch payloads", () => {
+  it("validates strict preference response including sparse/empty defaults and non-empty patch payloads", () => {
     assert.equal(
       memberNotificationPreferencesSchema.safeParse(SAMPLE_PREFERENCES).success,
+      true
+    )
+    // Live backend returns empty objects until a member saves overrides
+    // (eligibility treats omitted flags as enabled; only explicit `false` opts out).
+    assert.equal(
+      memberNotificationPreferencesSchema.safeParse({
+        version: 1,
+        updated_at: null,
+        channels: {},
+        categories: {},
+      }).success,
       true
     )
     assert.equal(

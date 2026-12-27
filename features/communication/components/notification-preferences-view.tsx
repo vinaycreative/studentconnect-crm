@@ -123,13 +123,17 @@ function buildDiffPayload(
   const categories: Partial<MemberNotificationPreferences["categories"]> = {}
 
   for (const key of COMMUNICATION_CHANNELS) {
-    if (draftChannels[key] !== initial.channels[key]) {
-      channels[key] = draftChannels[key]
+    const initialEnabled = initial.channels[key] !== false
+    const draftEnabled = draftChannels[key] !== false
+    if (draftEnabled !== initialEnabled) {
+      channels[key] = draftEnabled
     }
   }
   for (const key of COMMUNICATION_CATEGORIES) {
-    if (draftCategories[key] !== initial.categories[key]) {
-      categories[key] = draftCategories[key]
+    const initialEnabled = initial.categories[key] !== false
+    const draftEnabled = draftCategories[key] !== false
+    if (draftEnabled !== initialEnabled) {
+      categories[key] = draftEnabled
     }
   }
 
@@ -232,7 +236,7 @@ function PreferencesEditor({
                 </div>
                 <Checkbox
                   id={id}
-                  checked={draftChannels[channel]}
+                  checked={draftChannels[channel] !== false}
                   disabled={isSaving}
                   onCheckedChange={(checked) =>
                     setDraftChannels((current) => ({
@@ -272,7 +276,7 @@ function PreferencesEditor({
                 </div>
                 <Checkbox
                   id={id}
-                  checked={draftCategories[category]}
+                  checked={draftCategories[category] !== false}
                   disabled={isSaving}
                   onCheckedChange={(checked) =>
                     setDraftCategories((current) => ({

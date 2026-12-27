@@ -1,3 +1,16 @@
+## COM-FE-22 Runtime Verification & Finalization — 2026-12-27
+
+**Fixed**
+
+- Fixed live runtime `ZodError` on `GET /members/me/communication-preferences` (`COM-FE-04`): updated `features/communication/preferences.schema.ts` to match backend `z.partialRecord` semantics (`{ channels: {}, categories: {} }` for new members) and updated `notification-preferences-view.tsx` to treat omitted flags as enabled (`!== false`, matching `eligibility.service.ts`). Added regression test in `features/communication/preferences.test.ts`.
+
+**Verified Live**
+
+- Stopped stale backend `PID 31177` (started `Dec 26 13:25`) and restarted local backend at `4186f7a` (`npm run dev`). All 20 previously probed endpoints (incl. `/communication/usage`, `/credits/balance`, `/credits/ledger`, `/credits/purchases`) are now live.
+- Authenticated against `.local/frontend-accounts.json` (`active-academic` and `unsubscribed`): 22/22 communication endpoints returned `200 ZOD_OK` (incl. `audience-preview`, `preview`, `cost-estimate`, `templates` 32 records, `template vars` 24, `credits/balance` `{"avail":"0","res":"0","consistent":true}`).
+- Cross-tenant isolation: 9/9 probes from `unsubscribed` token to `active-academic` institute returned `403 INSTITUTE_ACCESS_DENIED`. Unsubscribed institute entitlement/balance checks returned `403 SUBSCRIPTION_REQUIRED`. Unconfigured Razorpay purchase POST returned `503 CREDIT_PURCHASES_UNAVAILABLE`; negative amount returned `400 VALIDATION_ERROR`.
+- Confirmed zero diff on `features/websites` and `features/fees` between `9b00368` and `HEAD`, proving the 3 website test failures and 1 fees lint error are pre-existing unrelated issues.
+
 ## COM-FE-22 Final CRM Communication Integration & End-to-End Verification — 2026-12-27
 
 **Verified**
