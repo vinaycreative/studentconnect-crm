@@ -111,6 +111,70 @@ export const communicationQueryKeys = {
     ),
   deliveries: (instituteId: string | null | undefined) =>
     instituteQueryKeys.scoped(instituteId, "communication", "deliveries"),
+  deliveriesList: (
+    instituteId: string | null | undefined,
+    params?: {
+      request_id?: string
+      channel?: string
+      provider?: string
+      status?: string
+      recipient_type?: string
+      from?: string
+      to?: string
+      limit?: number
+      offset?: number
+    }
+  ) =>
+    instituteQueryKeys.scoped(
+      instituteId,
+      "communication",
+      "deliveries",
+      "list",
+      {
+        request_id: params?.request_id ?? null,
+        channel: params?.channel ?? null,
+        provider: params?.provider ?? null,
+        status: params?.status ?? null,
+        recipient_type: params?.recipient_type ?? null,
+        from: params?.from ?? null,
+        to: params?.to ?? null,
+        limit: params?.limit ?? 20,
+        offset: params?.offset ?? 0,
+      }
+    ),
+  deliveryDetail: (
+    instituteId: string | null | undefined,
+    deliveryId: string | null | undefined
+  ) =>
+    instituteQueryKeys.scoped(
+      instituteId,
+      "communication",
+      "deliveries",
+      "detail",
+      deliveryId ?? null
+    ),
+  deliveryAttempts: (
+    instituteId: string | null | undefined,
+    deliveryId: string | null | undefined
+  ) =>
+    instituteQueryKeys.scoped(
+      instituteId,
+      "communication",
+      "deliveries",
+      "attempts",
+      deliveryId ?? null
+    ),
+  deliveryEvents: (
+    instituteId: string | null | undefined,
+    deliveryId: string | null | undefined
+  ) =>
+    instituteQueryKeys.scoped(
+      instituteId,
+      "communication",
+      "deliveries",
+      "events",
+      deliveryId ?? null
+    ),
   templates: (instituteId: string | null | undefined) =>
     instituteQueryKeys.scoped(instituteId, "communication", "templates"),
   templatesList: (
