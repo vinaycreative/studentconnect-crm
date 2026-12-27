@@ -74,6 +74,9 @@ export type MessagesComposerWorkspaceProps = {
   onDraftReady?: (draft: CommunicationComposerDraft) => void
   /** Optional callback to return to the Messages list view. */
   onReturnToMessages?: () => void
+  /** Optional contextual back navigation when launched from another CRM module (COM-FE-21). */
+  returnTo?: string | null
+  sourceLabel?: string | null
 }
 
 function buildAudienceSignature(
@@ -123,6 +126,8 @@ function MessagesComposerInner({
   initialCategory,
   initialRequestType,
   onReturnToMessages,
+  returnTo,
+  sourceLabel,
 }: {
   instituteId: string | null
   isSubscriptionRestricted: boolean
@@ -135,6 +140,8 @@ function MessagesComposerInner({
   initialCategory?: CommunicationCategory
   initialRequestType?: CommunicationRequestType
   onReturnToMessages?: () => void
+  returnTo?: string | null
+  sourceLabel?: string | null
 }) {
   const [step, setStep] = useState<ComposerStep>("audience")
   const [audience, setAudience] = useState<AudienceSelectionValue>(
@@ -399,7 +406,16 @@ function MessagesComposerInner({
         actions={
           step === "audience" ? (
             <div className="flex flex-wrap gap-2">
-              {onReturnToMessages ? (
+              {returnTo ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  render={<Link href={returnTo} />}
+                >
+                  <ArrowLeftIcon />
+                  {sourceLabel ? `Back to ${sourceLabel}` : "Back"}
+                </Button>
+              ) : onReturnToMessages ? (
                 <Button
                   variant="ghost"
                   size="sm"
@@ -746,6 +762,8 @@ export function MessagesComposerWorkspace(
       initialCategory={props.initialCategory}
       initialRequestType={props.initialRequestType}
       onReturnToMessages={props.onReturnToMessages}
+      returnTo={props.returnTo}
+      sourceLabel={props.sourceLabel}
     />
   )
 }

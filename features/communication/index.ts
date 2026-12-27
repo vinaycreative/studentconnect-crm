@@ -886,3 +886,11 @@ export {
   type OverviewAttentionItem,
   type OverviewReportingPeriod,
 } from "./overview.utils"
+export {
+  MAX_CONTEXTUAL_TARGETS,
+  buildContextualComposerHref,
+  parseContextualComposerParams,
+  sanitizeReturnToPath,
+  type ContextualComposerInit,
+  type ContextualComposerTargetSpec,
+} from "./contextual.utils"
