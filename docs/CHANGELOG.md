@@ -1,3 +1,30 @@
+## COM-FE-22 Final Branch Approval & Phase 02 Closure — 2026-12-27
+
+**Closed**
+
+- Milestone 06, Phase 02 — CRM Communication Frontend (`COM-FE-01`–`COM-FE-22`) implementation is **COMPLETED** and merged into `features/notification`.
+- Retained `COM-FE-04` notification preferences fix and regression test (`14250b1`: `preferences.schema.ts`, `notification-preferences-view.tsx`, `preferences.test.ts`).
+- Local runtime verification is **partially complete** (Workflows A, B with `recipient_count: 1`, C, E, H, `COM-FE-04` round-trip, cross-tenant `9/9` denials, and unsubscribed `403` passed; Workflows D, G, F and live restricted-role login remain blocked/deferred and are **not** marked passed). Production activation remains **NOT READY**.
+- Outstanding release requirements retained in `docs/STATE.md`: automated fee reminder verification, genuine multi-recipient bulk communication verification, simulated external delivery/reconciliation verification, external channel entitlement/provider config, credential encryption config, restricted-role/branch-level auth verification, Razorpay test credentials/payment verification, approved credit purchase limits/tax policies, prepaid-credit-eligible subscription plan config, optional numeric env-var validation issue, production external delivery worker activation, live provider config/verification, existing unrelated website test failures (3), and existing unrelated fee ESLint failure (1 error + 1 warning).
+
+## COM-FE-22 Remaining Runtime Verification & Branch Finalization — 2026-12-27
+
+**Verified Live (Simulated Local Worker/Scheduler)**
+
+- Started the local communication worker entrypoint (`src/modules/communication/worker/main.ts`) with `COMMUNICATION_SIMULATED_PROVIDERS_ENABLED=true`, `COMMUNICATION_WORKER_ENABLED=true`, `COMMUNICATION_SCHEDULER_ENABLED=true`, `COMMUNICATION_DELIVERY_WORKER_ENABLED=true` (without editing `.env`; `deliveryWorkerConfig.onlySimulated` is hardcoded `true`). Confirmed `src/config/env.ts` rejects empty strings for `COMMUNICATION_CREDIT_PURCHASE_MIN_MICRO_PAISE`, `MAX_MICRO_PAISE`, and `TAX_BPS` when loaded via `scripts/local.mjs`, so blank optional keys were omitted at launch while leaving policy values unset.
+- Reconciled prior authenticated endpoint matrix count: **25** live `200` checks (**24** Zod-validated `200 ZOD_OK` + **1** status-only `200` for `communication/templates/variables` returning 24 variables; supersedes the earlier `22/22` wording).
+- **COM-FE-04 preferences round-trip (PASS):** `GET` empty defaults (`{ channels: {}, categories: {}, version: 1, updated_at: null }`, `zod: true`) → `PATCH` `{ channels: { email: false }, categories: { website: false } }` → `GET` persisted `false` (`zod: true`) → `PATCH` back to `true` → `GET` persisted `true`.
+- **Workflow A — Individual in-app (PASS):** `POST /communication/requests` → `201 queued`, idempotent replay → `200 already_exists: true`, worker processed to `completed` (`processed_count: 1`, `failed_count: 0`, notification delivered).
+- **Workflow B — Bulk in-app (PASS):** `all_members` request → `201 queued`, worker processed to `completed` (`processed_count: 1`, `failed_count: 0`, notification delivered).
+- **Workflow C — Scheduled, Quiet-Hours, Reschedule, Cancel & Execution (PASS):** Quiet-hours deferral verified (`22:14 IST` deferred to `2026-12-28T02:30:00+00:00` = `08:00 IST`), reschedule bumped `schedule_revision` `1 → 2`, cancel returned `cancelled` (`already_cancelled: false`) and replay returned `already_cancelled: true`. After temporarily disabling quiet hours and restoring `{ enabled: true, start: "21:00", end: "08:00" }` (`v: 2`), scheduler executed a due request (`completed`, `processed_count: 1`, `executed_at` populated).
+- **Workflow E — Announcement publication & isolation (PASS):** Created draft (`rev: 1`), published (`revision: 2`, `publication_revision: 1`, `recipient_count: 1`), delivered notification, cross-tenant read returned `403 INSTITUTE_ACCESS_DENIED`.
+- **Workflow H — Notification lifecycle (PASS):** `unread_count` `3` → `PATCH /:id/read` → `2` → `POST /read-all` (`updated_count: 2`) → `0`.
+- **Workflow D (BLOCKED):** `active-academic` has `0` fee agreements/installments, `0` configured events, and `0` reminders.
+- **Workflow G (BLOCKED):** Simulated email request accepted (`201 submitted`, `external_simulation_only: true`, `suppressed_count: 1`, `deliveries: 0`) because `email` entitlement is `default_disabled` (`CHANNEL_ENTITLEMENT_DISABLED`), `active-academic` has `0` institute-owned providers, and `COMMUNICATION_CREDENTIAL_ENCRYPTION_KEY` is blank in `.env`.
+- **Workflow F / Razorpay (DEFERRED):** Confirmed no existing Razorpay subscription integration in CRM or backend; `.env` has `RAZORPAY_MODE=disabled`, `COMMUNICATION_CREDIT_PURCHASES_ENABLED=false`, empty Razorpay keys, empty purchase/tax policy vars, and `active-academic` has `prepaid_credits_eligible: false`.
+- **Restricted-role auth (PARTIAL / BLOCKED):** Confirmed default roles (`Accountant`: 23 perms, `Professor`: 23 perms, `Receptionist`: 29 perms) hold `0` communication/announcement/notification permissions, and only the owner exists on `active-academic`. Created and invited an isolated branch-scoped `Receptionist` QA member (`2b32b238-885e-4710-a471-2048114a7ba3`), then deactivated and archived it after cleanup; invitation email did not reach local Mailpit (`0` messages) because `SMTP_HOST` is non-empty in `.env` and preserved by `scripts/local-env.mjs`.
+- **Automated checks:** `90/90` communication+auth+proxy tests (`18` suites) pass; `npx tsc --noEmit` 0 errors; focused communication ESLint 0 errors/0 warnings; `npm run build` 72/72 routes. Pre-existing unrelated failures unchanged (`features/websites/` 3 test failures; `features/fees/components/collect-payment-dialog.tsx:40-41` 1 ESLint error + 1 warning).
+
 ## COM-FE-22 Runtime Verification & Finalization — 2026-12-27
 
 **Fixed**
