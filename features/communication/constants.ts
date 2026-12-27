@@ -228,6 +228,16 @@ export const COMMUNICATION_SETTINGS_ROUTES = {
     requireSubscription: true,
     anyPermissions: [COMMUNICATION_PERMISSIONS.settingsManage],
   },
+  policies: {
+    id: "settings-policies",
+    title: "Institute policies",
+    href: "/settings/communication/policies",
+    description:
+      "Manage institute-wide communication categories, guardian targeting, and quiet hours.",
+    apiDoc: "docs/api/communication-settings-consent.md",
+    requireSubscription: true,
+    anyPermissions: [COMMUNICATION_PERMISSIONS.settingsManage],
+  },
   providers: {
     id: "settings-providers",
     title: "Providers",

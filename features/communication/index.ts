@@ -72,6 +72,8 @@ export {
 export { ChannelSettingsView } from "./components/channel-settings-view"
 export { CommunicationRouteFoundation } from "./components/communication-route-foundation"
 export { CommunicationSettingsSubNav } from "./components/communication-settings-sub-nav"
+export { InstitutePoliciesView } from "./components/institute-policies-view"
+export { StudentCommunicationConsentSection } from "./components/student-communication-consent-section"
 export { ProviderCredentialsDialog } from "./components/provider-credentials-dialog"
 export { ProviderFormDialog } from "./components/provider-form-dialog"
 export { ProvidersSettingsView } from "./components/providers-settings-view"
@@ -139,6 +141,11 @@ export {
   useValidateInstituteProvider,
 } from "./hooks/use-providers"
 export {
+  useRecordStudentConsent,
+  useStudentCommunicationConsent,
+  useUpdateInstitutePolicies,
+} from "./hooks/use-policies-consent"
+export {
   useActivateSenderIdentity,
   useAvailableSenders,
   useCreateSenderIdentity,
@@ -203,6 +210,34 @@ export {
   type ProviderCredentialFieldSpec,
   type ProviderFormSpec,
 } from "./providers.utils"
+export {
+  getStudentCommunicationConsent,
+  recordStudentCommunicationConsent,
+  updateInstituteCommunicationPolicies,
+} from "./policies-consent.api"
+export {
+  CONSENT_ACTIONS,
+  CONSENT_STATES,
+  GUARDIAN_TARGETING_MODES,
+  consentActionSchema,
+  consentStateSchema,
+  institutePoliciesGuardiansSchema,
+  institutePoliciesQuietHoursSchema,
+  recordStudentConsentPayloadSchema,
+  studentConsentContactSchema,
+  studentConsentQuerySchema,
+  studentConsentResponseSchema,
+  updateInstitutePoliciesPayloadSchema,
+} from "./policies-consent.schema"
+export type {
+  ConsentAction,
+  ConsentState,
+  RecordStudentConsentPayload,
+  StudentConsentContact,
+  StudentConsentQuery,
+  StudentConsentResponse,
+  UpdateInstitutePoliciesPayload,
+} from "./policies-consent.types"
 export {
   activateSenderIdentity,
   createSenderIdentity,

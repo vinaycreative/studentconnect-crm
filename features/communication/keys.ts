@@ -156,6 +156,20 @@ export const communicationQueryKeys = {
       "senders",
       "defaults"
     ),
+  studentConsent: (
+    instituteId: string | null | undefined,
+    studentId: string | null | undefined,
+    channel?: string,
+    category?: string
+  ) =>
+    instituteQueryKeys.scoped(
+      instituteId,
+      "communication",
+      "student-consent",
+      studentId ?? null,
+      channel ?? null,
+      category ?? null
+    ),
   entitlements: (instituteId: string | null | undefined) =>
     instituteQueryKeys.scoped(instituteId, "communication", "entitlements"),
   prices: (instituteId: string | null | undefined) =>
