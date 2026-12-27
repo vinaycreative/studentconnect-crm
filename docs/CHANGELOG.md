@@ -1,3 +1,11 @@
+## COM-FE-14 Institute Announcements & Audience Targeting — 2026-12-27
+
+**Built**
+
+- Added `features/communication/announcements.schema.ts`, `announcements.types.ts`, `announcements.api.ts`, `announcements.utils.ts`, and `hooks/use-announcements.ts` covering all 11 documented announcement endpoints (`list`, `detail`, `create`, `update`, `delete`, `schedule`, `cancel-schedule`, `publish`, `withdraw`, `correct`, `archive`) with optimistic `expected_revision` handling and institute-scoped cache invalidation.
+- Added `AnnouncementsManagementView`, `AnnouncementEditorView` (reusing COM-FE-10 `AudienceSelector`/`AudienceSummary` with `allowEnquiries={false}`, plain-text preview, priority, optional future expiration in institute timezone), and `AnnouncementDetailSheet` (full lifecycle controls, read-only attachments, publication notification summary, and explicit `pending_scheduler_com_be_10` / `external_delivery_status: "not_enabled"` notices).
+- Replaced `/communication/announcements` placeholder, added unit tests in `features/communication/announcements.test.ts`, and exported all new symbols from `features/communication/index.ts`. No backend, dependency, or mock-data changes were made.
+
 ## COM-FE-13 Message Management & Scheduled Communication — 2026-12-27
 
 **Built**
