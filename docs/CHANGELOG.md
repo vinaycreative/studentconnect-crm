@@ -1,3 +1,11 @@
+## COM-FE-18 Prepaid Communication Credits & Transaction History — 2026-12-27
+
+**Built**
+
+- Added `features/communication/credits.schema.ts`, `credits.types.ts`, `credits.api.ts`, `credits.utils.ts`, `hooks/use-credits.ts`, and `creditsBalance` / `creditsLedger` / `creditsPurchases` query keys integrating `GET /communication/credits/balance`, `GET /communication/credits/ledger` (`communication.accounting.read`), and read-only `GET /communication/credits/purchases` (`communication.credits.read`).
+- Added shared `CommunicationUsageSubNav` (`Usage & allowances` | `Pricing` | `Credits & transactions`), `CreditsTransactionsView` on `/settings/communication/transactions` (available/reserved/accounting-consistency overview, delta-derived transaction directions with text labels, type & date filtering, pagination, ledger & purchase detail sheets, and `/communication/deliveries?request_id=` navigation), and a compact prepaid credit summary card on `/settings/communication/usage`.
+- Added unit tests in `features/communication/credits.test.ts` and exported all new symbols from `features/communication/index.ts`. No purchase initiation, Razorpay checkout, backend changes, dependencies, or mock data were added.
+
 ## COM-FE-17 Communication Entitlements, Pricing & Monthly Allowances — 2026-12-27
 
 **Built**

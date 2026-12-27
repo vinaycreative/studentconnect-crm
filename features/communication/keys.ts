@@ -398,4 +398,37 @@ export const communicationQueryKeys = {
     }),
   credits: (instituteId: string | null | undefined) =>
     instituteQueryKeys.scoped(instituteId, "communication", "credits"),
+  creditsBalance: (instituteId: string | null | undefined) =>
+    instituteQueryKeys.scoped(instituteId, "communication", "credits", "balance"),
+  creditsLedger: (
+    instituteId: string | null | undefined,
+    params?: {
+      type?: string
+      from?: string
+      to?: string
+      limit?: number
+      offset?: number
+    }
+  ) =>
+    instituteQueryKeys.scoped(instituteId, "communication", "credits", "ledger", {
+      type: params?.type ?? null,
+      from: params?.from ?? null,
+      to: params?.to ?? null,
+      limit: params?.limit ?? 25,
+      offset: params?.offset ?? 0,
+    }),
+  creditsPurchases: (
+    instituteId: string | null | undefined,
+    params?: { limit?: number; offset?: number }
+  ) =>
+    instituteQueryKeys.scoped(
+      instituteId,
+      "communication",
+      "credits",
+      "purchases",
+      {
+        limit: params?.limit ?? 25,
+        offset: params?.offset ?? 0,
+      }
+    ),
 } as const

@@ -86,30 +86,7 @@ const PRICE_ROWS: readonly {
   },
 ]
 
-function PricingSubNav({ canViewUsage }: { canViewUsage: boolean }) {
-  return (
-    <nav
-      aria-label="Communication usage sections"
-      className="flex items-center gap-6 border-b"
-    >
-      {canViewUsage ? (
-        <Link
-          href={COMMUNICATION_USAGE_ROUTES.usage.href}
-          className="-mb-px border-b-2 border-transparent pb-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-        >
-          Usage &amp; allowances
-        </Link>
-      ) : null}
-      <Link
-        href={COMMUNICATION_USAGE_ROUTES.pricing.href}
-        aria-current="page"
-        className="-mb-px border-b-2 border-foreground pb-2.5 text-sm font-medium text-foreground transition-colors"
-      >
-        Pricing
-      </Link>
-    </nav>
-  )
-}
+import { CommunicationUsageSubNav } from "./communication-usage-sub-nav"
 
 export function ChannelPricingView() {
   const access = useCommunicationAccess(COMMUNICATION_USAGE_ROUTES.pricing)
@@ -129,6 +106,15 @@ export function ChannelPricingView() {
       anyPermissions: [
         COMMUNICATION_PERMISSIONS.accountingRead,
         COMMUNICATION_PERMISSIONS.requestsRead,
+      ],
+    })
+
+  const canViewCredits =
+    access.authorization.isReady &&
+    access.authorization.canAccess({
+      anyPermissions: [
+        COMMUNICATION_PERMISSIONS.accountingRead,
+        COMMUNICATION_PERMISSIONS.creditsRead,
       ],
     })
 
@@ -190,7 +176,12 @@ export function ChannelPricingView() {
         title="Communication pricing"
         description="Applicable pricing for your current subscription and provider configuration."
       />
-      <PricingSubNav canViewUsage={canViewUsage} />
+      <CommunicationUsageSubNav
+        active="pricing"
+        canViewUsage={canViewUsage}
+        canViewPricing
+        canViewCredits={canViewCredits}
+      />
     </div>
   )
 
