@@ -2,8 +2,10 @@ import { formatMicroPaiseInr } from "./requests.utils"
 import type {
   CreditLedgerEntry,
   CreditLedgerTransactionType,
+  CreditPurchaseCheckoutOrder,
   CreditPurchaseFundingStatus,
   CreditPurchasePaymentStatus,
+  CreditPurchaseRecord,
   CreditPurchaseStatus,
 } from "./credits.types"
 
@@ -180,4 +182,156 @@ export function getFundingStatusMeta(status: CreditPurchaseFundingStatus): {
   return status === "funded"
     ? { label: "Credited", tone: "success" }
     : { label: "Not credited", tone: "warning" }
+}
+
+const MICRO_PAISE_PER_INR = BigInt("100000000")
+const MICRO_PAISE_PER_PAISE = BigInt("1000000")
+
+/**
+ * Exact string-based INR → micro-paise parser (`1 INR = 100,000,000 micro-paise`).
+ * Accepts whole rupees or up to 2 decimal places (whole paise) with ZERO floating-point math.
+ */
+export function parseInrInputToMicroPaise(
+  raw: string
+): { ok: true; microPaise: string; paise: number } | { ok: false; error: string } {
+  const cleaned = raw.trim().replaceAll(",", "")
+  if (!cleaned) {
+    return { ok: false, error: "Enter a purchase amount in INR." }
+  }
+  if (cleaned.startsWith("-")) {
+    return { ok: false, error: "Purchase amount must be greater than zero." }
+  }
+  const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(cleaned)
+  if (!match) {
+    return {
+      ok: false,
+      error: "Enter a valid INR amount with up to 2 decimal places (whole paise).",
+    }
+  }
+  const rupees = BigInt(match[1]!)
+  const paiseStr = (match[2] ?? "").padEnd(2, "0")
+  const paiseFraction = BigInt(paiseStr)
+  const totalMicroPaise =
+    rupees * MICRO_PAISE_PER_INR + paiseFraction * MICRO_PAISE_PER_PAISE
+  if (totalMicroPaise <= BigInt(0)) {
+    return { ok: false, error: "Purchase amount must be greater than zero." }
+  }
+  const totalPaise = totalMicroPaise / MICRO_PAISE_PER_PAISE
+  if (totalPaise > BigInt(Number.MAX_SAFE_INTEGER)) {
+    return { ok: false, error: "Amount exceeds the supported limit." }
+  }
+  return {
+    ok: true,
+    microPaise: totalMicroPaise.toString(),
+    paise: Number(totalPaise),
+  }
+}
+
+export function formatPaiseInr(paise: number | null | undefined): string {
+  if (
+    paise === null ||
+    paise === undefined ||
+    !Number.isSafeInteger(paise) ||
+    paise < 0
+  ) {
+    return "—"
+  }
+  return (
+    formatMicroPaiseInr((BigInt(paise) * MICRO_PAISE_PER_PAISE).toString()) ??
+    "—"
+  )
+}
+
+export function generatePurchaseIdempotencyKey(): string {
+  const random =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`
+  return `comm-credit-${random}`
+}
+
+export function isCheckoutOrderResponse(
+  result: unknown
+): result is CreditPurchaseCheckoutOrder {
+  return Boolean(
+    result &&
+      typeof result === "object" &&
+      "razorpay_order_id" in result &&
+      typeof (result as CreditPurchaseCheckoutOrder).razorpay_order_id ===
+        "string" &&
+      "razorpay_key_id" in result
+  )
+}
+
+export function isPurchaseTerminal(
+  purchase: Pick<CreditPurchaseRecord, "purchase_status" | "funding_status">
+): boolean {
+  return (
+    purchase.funding_status === "funded" ||
+    purchase.purchase_status === "paid" ||
+    purchase.purchase_status === "failed" ||
+    purchase.purchase_status === "financial_exception"
+  )
+}
+
+export function canResumePurchaseCheckout(
+  purchase: Pick<
+    CreditPurchaseRecord,
+    "purchase_status" | "funding_status" | "gateway_order_id"
+  >
+): boolean {
+  return (
+    purchase.funding_status !== "funded" &&
+    Boolean(purchase.gateway_order_id) &&
+    (purchase.purchase_status === "pending" ||
+      purchase.purchase_status === "reconciliation_required")
+  )
+}
+
+export function canReconcilePurchase(
+  purchase: Pick<CreditPurchaseRecord, "purchase_status" | "funding_status">
+): boolean {
+  return (
+    purchase.funding_status !== "funded" &&
+    purchase.purchase_status !== "financial_exception" &&
+    purchase.purchase_status !== "initializing"
+  )
+}
+
+const PURCHASE_ERROR_MESSAGES: Readonly<Record<string, string>> = {
+  CREDIT_PURCHASES_UNAVAILABLE:
+    "Online credit purchases are not enabled on this server yet. Contact your administrator to configure Razorpay test or live credentials.",
+  PREPAID_CREDITS_NOT_ENTITLED:
+    "Your current subscription plan does not include prepaid communication credits.",
+  PURCHASE_BRANCH_ACCESS_DENIED:
+    "Institute-wide (all-branch) access or owner role is required to purchase communication credits.",
+  PURCHASE_AMOUNT_OUTSIDE_POLICY:
+    "The entered amount is outside the configured minimum or maximum purchase limits.",
+  PURCHASE_AMOUNT_PRECISION_INVALID:
+    "Purchase amount must be an exact whole paise amount (up to 2 decimal places).",
+  PURCHASE_IDEMPOTENCY_CONFLICT:
+    "This payment attempt conflicted with an earlier amount. Start a fresh purchase attempt.",
+  PURCHASE_RECONCILIATION_REQUIRED:
+    "Order creation outcome is uncertain. Refresh or reconcile your existing purchase before trying again.",
+  PAYMENT_SIGNATURE_INVALID:
+    "Payment verification failed because the signature could not be validated. Do not pay again until you check purchase status.",
+  PAYMENT_DETAILS_MISMATCH:
+    "Provider payment details did not match this purchase order. Please contact support before retrying.",
+  PAYMENT_NOT_CAPTURED:
+    "Payment has not been captured yet. Credits are added only after captured payment verification.",
+  PURCHASE_FUNDING_FAILED:
+    "Payment was captured, but credit allocation requires reconciliation. Do not pay again.",
+}
+
+export function getCreditPurchaseErrorMessage(
+  error: unknown,
+  fallback: string
+): string {
+  if (error && typeof error === "object" && "code" in error) {
+    const code = (error as { code?: unknown }).code
+    if (typeof code === "string" && PURCHASE_ERROR_MESSAGES[code]) {
+      return PURCHASE_ERROR_MESSAGES[code]
+    }
+  }
+  return fallback
 }

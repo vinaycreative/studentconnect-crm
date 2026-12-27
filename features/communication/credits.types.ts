@@ -1,18 +1,24 @@
 import type { z } from "zod"
 
 import type {
+  createCreditPurchasePayloadSchema,
+  createCreditPurchaseResponseSchema,
   creditBalanceResponseSchema,
   creditLedgerEntrySchema,
   creditLedgerPaginationSchema,
   creditLedgerQuerySchema,
   creditLedgerResponseSchema,
   creditLedgerTransactionTypeSchema,
+  creditPurchaseCheckoutOrderSchema,
   creditPurchaseFundingStatusSchema,
+  creditPurchaseMutationResultSchema,
   creditPurchasePaymentStatusSchema,
+  creditPurchasePendingResponseSchema,
   creditPurchaseQuerySchema,
   creditPurchaseRecordSchema,
   creditPurchaseStatusSchema,
   creditPurchasesListEnvelopeSchema,
+  verifyCreditPurchasePayloadSchema,
 } from "./credits.schema"
 
 export type CreditLedgerTransactionType = z.infer<
@@ -41,4 +47,22 @@ export type ListCreditPurchasesParams = Partial<
 export type CreditPurchaseRecord = z.infer<typeof creditPurchaseRecordSchema>
 export type CreditPurchasesListResult = z.infer<
   typeof creditPurchasesListEnvelopeSchema
+>
+export type CreateCreditPurchasePayload = z.infer<
+  typeof createCreditPurchasePayloadSchema
+>
+export type VerifyCreditPurchasePayload = z.infer<
+  typeof verifyCreditPurchasePayloadSchema
+>
+export type CreditPurchaseCheckoutOrder = z.infer<
+  typeof creditPurchaseCheckoutOrderSchema
+>
+export type CreditPurchasePendingResponse = z.infer<
+  typeof creditPurchasePendingResponseSchema
+>
+export type CreateCreditPurchaseResult = z.infer<
+  typeof createCreditPurchaseResponseSchema
+>
+export type CreditPurchaseMutationResult = z.infer<
+  typeof creditPurchaseMutationResultSchema
 >
