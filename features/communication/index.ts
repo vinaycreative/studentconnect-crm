@@ -74,6 +74,13 @@ export { CommunicationRouteFoundation } from "./components/communication-route-f
 export { CommunicationSettingsSubNav } from "./components/communication-settings-sub-nav"
 export { InstitutePoliciesView } from "./components/institute-policies-view"
 export { StudentCommunicationConsentSection } from "./components/student-communication-consent-section"
+export { TemplateApprovalsDialog } from "./components/template-approvals-dialog"
+export {
+  TemplateEditorDialog,
+  type TemplateEditorMode,
+} from "./components/template-editor-dialog"
+export { TemplatePreviewDialog } from "./components/template-preview-dialog"
+export { TemplatesView } from "./components/templates-view"
 export { ProviderCredentialsDialog } from "./components/provider-credentials-dialog"
 export { ProviderFormDialog } from "./components/provider-form-dialog"
 export { ProvidersSettingsView } from "./components/providers-settings-view"
@@ -145,6 +152,21 @@ export {
   useStudentCommunicationConsent,
   useUpdateInstitutePolicies,
 } from "./hooks/use-policies-consent"
+export {
+  useActivateTemplate,
+  useArchiveTemplate,
+  useCreateTemplateApproval,
+  useCreateTemplateVersion,
+  useCustomizeTemplate,
+  usePreviewTemplate,
+  useRestoreDefaultTemplate,
+  useSimulateTemplateApproval,
+  useTemplateApprovals,
+  useTemplateDetail,
+  useTemplateVariables,
+  useTemplatesList,
+  useUpdateDraftTemplate,
+} from "./hooks/use-templates"
 export {
   useActivateSenderIdentity,
   useAvailableSenders,
@@ -287,6 +309,68 @@ export {
   getIdentityTypesForChannel,
   getVerificationStatusBadge,
 } from "./senders.utils"
+export {
+  activateTemplate,
+  archiveTemplate,
+  createTemplateApproval,
+  createTemplateVersion,
+  customizeTemplate,
+  getTemplateDetail,
+  listTemplateApprovals,
+  listTemplateVariables,
+  listTemplates,
+  previewTemplate,
+  restoreDefaultTemplate,
+  simulateTemplateApprovalOutcome,
+  updateDraftTemplate,
+} from "./templates.api"
+export {
+  TEMPLATE_CATEGORIES,
+  TEMPLATE_STATUSES,
+  activateTemplatePayloadSchema,
+  createTemplateApprovalPayloadSchema,
+  createTemplateVersionPayloadSchema,
+  customizeTemplatePayloadSchema,
+  listTemplateApprovalsResponseSchema,
+  listTemplateVariablesResponseSchema,
+  listTemplatesQuerySchema,
+  listTemplatesResponseSchema,
+  previewTemplatePayloadSchema,
+  previewTemplateResponseSchema,
+  restoreDefaultTemplatePayloadSchema,
+  restoreDefaultTemplateResponseSchema,
+  safeTemplateSchema,
+  simulateTemplateApprovalPayloadSchema,
+  templateApprovalSchema,
+  templateCategorySchema,
+  templateOwnershipSchema,
+  templateStatusSchema,
+  templateVariableSpecSchema,
+  updateDraftTemplatePayloadSchema,
+} from "./templates.schema"
+export type {
+  CreateTemplateApprovalPayload,
+  CreateTemplateVersionPayload,
+  CustomizeTemplatePayload,
+  ListTemplatesParams,
+  ListTemplatesResult,
+  PreviewTemplatePayload,
+  PreviewTemplateResult,
+  RestoreDefaultTemplatePayload,
+  RestoreDefaultTemplateResult,
+  SafeTemplate,
+  SimulateTemplateApprovalPayload,
+  TemplateApproval,
+  TemplateCategory,
+  TemplateStatus,
+  TemplateVariableSpec,
+  UpdateDraftTemplatePayload,
+} from "./templates.types"
+export {
+  formatTemplatePlaceholder,
+  getApprovalStatusBadge,
+  getTemplateStatusBadge,
+} from "./templates.utils"
 export {
   getUnreadNotificationCount,
   listNotifications,
