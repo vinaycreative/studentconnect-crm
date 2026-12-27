@@ -9,9 +9,9 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; centralized backend API/auth/tenancy contracts `[PENDING CLARIFICATION]` before API-backed features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** COM-FE-22 Final CRM Communication Integration & End-to-End Verification — runtime verification resumed (pending review)
-- **Current Phase:** Milestone 06 Phase 02 — CRM Communication Frontend COMPLETE (`COM-FE-01`–`COM-FE-22`). `COM-FE-01`–`COM-FE-21` are merged into `features/notification`. Milestone 05 cross-tenant and full permission/asset safety verification remains incomplete, so that milestone is not ready to close.
-- **Active Branch:** `feature/com-fe-22-final-integration-verification`.
+- **Current Task:** Milestone 06, Phase 02 — CRM Communication Frontend CLOSED (`COM-FE-01`–`COM-FE-22` merged into `features/notification`)
+- **Current Phase:** Milestone 06 Phase 02 — CRM Communication Frontend **IMPLEMENTATION COMPLETED** (`COM-FE-01`–`COM-FE-22` complete). Local runtime verification: **PARTIALLY COMPLETE**. Production activation: **NOT READY**. Do not start Phase 03 automatically. Milestone 05 cross-tenant and full permission/asset safety verification remains incomplete, so that milestone is not ready to close.
+- **Active Branch:** `features/notification` (integration target; `feature/com-fe-22-final-integration-verification` merged).
 - **Human Approval Required:** Do not merge the website integration branch into `dev` without explicit approval.
 - **Blocked:** Exercise cross-tenant denial between the supplied account and existing separate local institute fixture; establish a restricted user fixture; complete permission-removal, logout, protected-asset, expiry and lifecycle coverage.
 
@@ -25,7 +25,7 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 
 | Feature / Stage | Status | Branch | Doc | Note |
 | --- | --- | --- | --- | --- |
-| Final Integration & E2E Verification (COM-FE-22) | CONDITIONALLY READY (Live Auth API + Cross-Tenant PASS; Defect Fixed; Razorpay/Worker E2E Blocked) | `feature/com-fe-22-final-integration-verification` | `docs/api/communication-overview.md` | Restarted backend on `4186f7a` (all 20 previously 404/401 routes now live). Authenticated against local fixtures (`active-academic` + `unsubscribed`): 22/22 communication endpoints matched Zod schemas live (incl. `usage`, `credits/balance`, `credits/ledger`, `credits/purchases`, `audience-preview`, `preview`, `cost-estimate`); 9/9 cross-tenant checks returned `403 INSTITUTE_ACCESS_DENIED`; unsubscribed checks returned `403 SUBSCRIPTION_REQUIRED`; unconfigured purchase POST returned `503 CREDIT_PURCHASES_UNAVAILABLE`. Caught and fixed real runtime `ZodError` in `preferences.schema.ts` / `notification-preferences-view.tsx` for empty `{ channels: {}, categories: {} }` defaults. Remaining blockers: Razorpay test credentials/policy, worker/scheduler env enablement, and restricted-role fixture for full Workflows A–H. |
+| Final Integration & E2E Verification (COM-FE-22) | Implementation Closed (Local Runtime PARTIALLY COMPLETE; Production NOT READY) | `feature/com-fe-22-final-integration-verification` → `features/notification` | `docs/api/communication-overview.md` | `COM-FE-04` preferences fix + regression test retained (`14250b1`). Reconciled endpoint matrix: **25** live `200` checks (24 Zod-validated `200 ZOD_OK` + 1 status-only `200` on `templates/variables`). Live verified: `COM-FE-04` preferences `GET/PATCH` round-trip, Workflow A (individual in-app + idempotency), Workflow B (`all_members` in-app, `recipient_count: 1` only), Workflow C (quiet-hours deferral to `08:00 IST`, reschedule rev `1→2`, cancel + idempotent double-cancel, live execution after temporary toggle + restore), Workflow E (announcement draft/publish/cross-tenant `403`), and Workflow H (unread `3→2→0`). Cross-tenant (`9/9` → `403 INSTITUTE_ACCESS_DENIED`) and unsubscribed (`403 SUBSCRIPTION_REQUIRED`) pass. Workflows D/G/F and live restricted-role login remain blocked/deferred (not marked passed). |
 | Contextual Communication Integration (COM-FE-21) | Completed (Automated Checks Pass; Live Auth Verification Pending) | `feature/com-fe-21-contextual-communication` → `features/notification` | `docs/api/communication-requests.md` | Added privacy-safe URL contextual bridge (`contextual.utils.ts`), wired `?compose=1` pre-initialization & safe `returnTo` into the single unified composer, and integrated `Send message`, `Contact guardian`, `Send fee reminder`, `Send follow-up`, and bulk student selection across Students, Fees, Batches, and Enquiries (incl. website-attributed enquiries). |
 | Communication Overview & Operational Summary (COM-FE-20) | Completed (Automated Checks Pass; Live Auth Verification Pending) | `feature/com-fe-20-communication-overview` → `features/notification` | `docs/api/communication-overview.md` | Replaced `/communication` placeholder with `CommunicationOverviewView` reusing existing lightweight queries (KPI totals, reporting period selector, per-channel activity/performance bars, recent/upcoming messages, 2-column channel readiness & usage/credits, attention items, and quick actions). |
 | Razorpay Communication Credit Purchase Integration (COM-FE-19) | Completed (Automated Checks Pass; Backend Razorpay Test Config Pending) | `feature/com-fe-19-razorpay-credit-purchases` → `features/notification` | `docs/api/communication-credit-purchases.md` | Added reusable `lib/razorpay-checkout.ts`, confirmed `communication.credits.purchase` permission, integrated create/get/verify/reconcile purchase APIs, built `CreditsOverviewView` + `AddCreditsDialog` on `/settings/communication/credits` (matching reference screenshots, bounded polling, dismissal/pending recovery, server-verified success screen), updated sub-nav with `Credits`, and added `Add credits` link on insufficient-credit review state. |
@@ -108,13 +108,30 @@ Preserved the existing Next.js 16.5 / React 19.3 / Tailwind CSS v4 / shadcn (`ba
 
 ## Current Focus
 
-Stage B (Configuration & Templates: COM-FE-05–09) is complete. COM-FE-09 implemented `/communication/templates` with customization, versioning, preview, and simulated provider approval workflows. Ready for COM-FE-10.
+Milestone 06, Phase 02 — CRM Communication Frontend implementation is **COMPLETED** (`COM-FE-01`–`COM-FE-22` merged into `features/notification`). Local runtime verification is **partially complete**; production activation remains **NOT READY**. Do not start Phase 03 automatically.
+
+## Outstanding Release & Production Activation Requirements
+
+1. Automated fee reminder verification using valid fee and installment records (Workflow D — blocked).
+2. Genuine multi-recipient bulk communication verification (Workflow B tested `all_members` with `recipient_count: 1` only).
+3. Simulated external delivery and reconciliation verification (Workflow G — blocked).
+4. External channel entitlement and provider configuration.
+5. Communication credential encryption configuration (`COMMUNICATION_CREDENTIAL_ENCRYPTION_KEY`).
+6. Restricted-role and branch-level authenticated authorization verification (blocked by `SMTP_HOST` overriding Mailpit).
+7. Razorpay test credentials and payment verification (Workflow F — deferred).
+8. Approved credit purchase limits and tax policies.
+9. Prepaid credit eligible subscription plan configuration (`prepaid_credits_eligible: true`).
+10. Optional numeric environment variable validation issue (`src/config/env.ts` rejects blank `COMMUNICATION_CREDIT_PURCHASE_*` strings via `scripts/local.mjs`).
+11. Production external delivery worker activation.
+12. Live provider configuration and verification.
+13. Existing unrelated website test failures (`features/websites/` — 3 pre-existing failures).
+14. Existing unrelated fee ESLint failure (`features/fees/components/collect-payment-dialog.tsx:40-41`).
 
 ## Next
 
-1. Start COM-FE-10 (Stage C — Messaging, Audience & Operations) reusing `features/communication/`.
-2. Resolve the missing credit-purchase write permission name and incomplete purchase response DTO documentation against backend validators and services before implementing credit purchase UI.
-3. Keep existing M05-FINAL cross-tenant, permission-removal, protected-asset and lifecycle checks tracked separately; Milestone 05 remains open.
+1. Address the outstanding verification and production activation requirements above before enabling live communication providers or live payments.
+2. Keep existing M05-FINAL cross-tenant, permission-removal, protected-asset and lifecycle checks tracked separately; Milestone 05 remains open.
+3. Await explicit approval before starting Phase 03 or merging into `dev`.
 
 ## Do NOT Touch / Already Locked
 
