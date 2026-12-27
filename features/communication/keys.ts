@@ -360,8 +360,42 @@ export const communicationQueryKeys = {
     instituteQueryKeys.scoped(instituteId, "communication", "entitlements"),
   prices: (instituteId: string | null | undefined) =>
     instituteQueryKeys.scoped(instituteId, "communication", "prices"),
+  priceLookup: (
+    instituteId: string | null | undefined,
+    params: {
+      channel: string
+      category: string
+      billable_unit: string
+      destination_country?: string
+      effective_at?: string
+    }
+  ) =>
+    instituteQueryKeys.scoped(instituteId, "communication", "prices", "lookup", {
+      channel: params.channel,
+      category: params.category,
+      billable_unit: params.billable_unit,
+      destination_country: params.destination_country ?? null,
+      effective_at: params.effective_at ?? null,
+    }),
   usage: (instituteId: string | null | undefined) =>
     instituteQueryKeys.scoped(instituteId, "communication", "usage"),
+  usageList: (
+    instituteId: string | null | undefined,
+    params?: {
+      channel?: string
+      from?: string
+      to?: string
+      limit?: number
+      offset?: number
+    }
+  ) =>
+    instituteQueryKeys.scoped(instituteId, "communication", "usage", "list", {
+      channel: params?.channel ?? null,
+      from: params?.from ?? null,
+      to: params?.to ?? null,
+      limit: params?.limit ?? 50,
+      offset: params?.offset ?? 0,
+    }),
   credits: (instituteId: string | null | undefined) =>
     instituteQueryKeys.scoped(instituteId, "communication", "credits"),
 } as const

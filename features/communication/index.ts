@@ -744,3 +744,49 @@ export type {
   MemberNotificationPreferences,
   UpdateMemberNotificationPreferencesPayload,
 } from "./preferences.types"
+export { ChannelPricingView } from "./components/channel-pricing-view"
+export { UsageAllowancesView } from "./components/usage-allowances-view"
+export {
+  useCommunicationPrice,
+  useCommunicationUsage,
+} from "./hooks/use-usage-pricing"
+export {
+  getCommunicationPrice,
+  getCommunicationUsage,
+} from "./usage-pricing.api"
+export {
+  channelPriceQuerySchema,
+  channelPriceResponseSchema,
+  communicationBillableUnitSchema,
+  communicationPriceCategorySchema,
+  communicationPriceRecordSchema,
+  communicationUsagePaginationSchema,
+  communicationUsagePeriodSchema,
+  communicationUsageResponseSchema,
+  externalBillingResponsibilitySchema,
+  usageQuerySchema,
+} from "./usage-pricing.schema"
+export type {
+  ChannelPriceResult,
+  CommunicationBillableUnit,
+  CommunicationPriceRecord,
+  CommunicationUsagePagination,
+  CommunicationUsagePeriod,
+  CommunicationUsageResult,
+  ExternalBillingResponsibility,
+  GetChannelPriceParams,
+  ListUsageParams,
+} from "./usage-pricing.types"
+export {
+  buildRecentMonthOptions,
+  computeAdditionalUnits,
+  computeRemainingAllowance,
+  computeUsagePercent,
+  findLatestUsagePeriodForChannel,
+  formatPriceUnavailableReason,
+  formatSubscriptionStatusLabel,
+  formatUsageNumber,
+  formatUsagePeriodBounds,
+  getBillingUnitLabel,
+  type CalendarMonthOption,
+} from "./usage-pricing.utils"
