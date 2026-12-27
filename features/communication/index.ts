@@ -107,7 +107,14 @@ export { ChannelSettingsView } from "./components/channel-settings-view"
 export { CommunicationRouteFoundation } from "./components/communication-route-foundation"
 export { CommunicationSettingsSubNav } from "./components/communication-settings-sub-nav"
 export { InstitutePoliciesView } from "./components/institute-policies-view"
+export {
+  MessageCompositionStep,
+} from "./components/message-composition-step"
 export { MessagesAudienceWorkspace } from "./components/messages-audience-workspace"
+export {
+  MessagesComposerWorkspace,
+  type MessagesComposerWorkspaceProps,
+} from "./components/messages-composer-workspace"
 export { StudentCommunicationConsentSection } from "./components/student-communication-consent-section"
 export { TemplateApprovalsDialog } from "./components/template-approvals-dialog"
 export {
@@ -159,6 +166,7 @@ export {
   useUpdateCommunicationChannelSettings,
 } from "./hooks/use-channel-settings"
 export { useCommunicationAccess } from "./hooks/use-communication-access"
+export { useCommunicationPreview } from "./hooks/use-communication-preview"
 export {
   useMemberNotificationPreferences,
   useUpdateMemberNotificationPreferences,
@@ -296,6 +304,49 @@ export type {
   StudentConsentResponse,
   UpdateInstitutePoliciesPayload,
 } from "./policies-consent.types"
+export { previewCommunication } from "./requests.api"
+export {
+  AUTHORITATIVE_TEMPLATE_VARIABLES,
+  COMMUNICATION_COMPOSITION_MODES,
+  COMMUNICATION_REQUEST_TYPES,
+  MAX_CUSTOM_CONTENT_LENGTH,
+  MAX_CUSTOM_SUBJECT_LENGTH,
+  MAX_CUSTOM_TITLE_LENGTH,
+  channelReadinessPreviewSchema,
+  communicationCompositionModeSchema,
+  communicationPreviewPayloadSchema,
+  communicationPreviewResponseSchema,
+  communicationRequestTypeSchema,
+  customCompositionSchema,
+  messageCompositionSchema,
+  sampleRecipientPreviewSchema,
+  smsSegmentEstimateSchema,
+  templateCompositionSchema,
+} from "./requests.schema"
+export type {
+  ChannelReadinessPreview,
+  CommunicationComposerDraft,
+  CommunicationCompositionMode,
+  CommunicationPreviewPayload,
+  CommunicationPreviewResult,
+  CommunicationRequestType,
+  CompositionFormState,
+  CustomComposition,
+  MessageComposition,
+  SampleRecipientPreview,
+  SmsSegmentEstimate,
+  TemplateComposition,
+} from "./requests.types"
+export {
+  buildCommunicationPreviewPayload,
+  canUseCustomComposition,
+  deriveDefaultRequestType,
+  getDefaultSenderForChannel,
+  isAuthoritativeTemplateVariable,
+  sanitizeTemplateVariablesForPayload,
+  validateCompositionState,
+  type CompositionValidationResult,
+} from "./requests.utils"
 export {
   activateSenderIdentity,
   createSenderIdentity,

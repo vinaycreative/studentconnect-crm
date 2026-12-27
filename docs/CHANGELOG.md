@@ -1,3 +1,12 @@
+## COM-FE-11 Individual & Bulk Message Composition Workspace — 2026-12-27
+
+**Built**
+
+- Added `features/communication/requests.schema.ts`, `requests.types.ts`, `requests.api.ts`, `requests.utils.ts`, and `hooks/use-communication-preview.ts` aligned strictly to `POST /v1/institutes/:instituteId/communication/preview` (no submission, cost-estimate, or scheduling calls).
+- Added `MessageCompositionStep` (reusable audience summary, permission-gated channel readiness and read-only default sender display, exact 9 backend category enums, `individual`/`bulk` selector, template vs custom composition blocking custom SMS/WhatsApp, active template search & read-only content preview, authoritative vs manual variables, sandboxed HTML preview, backend `sms_estimate`, and masked `sample_recipients`).
+- Added unified 3-step `MessagesComposerWorkspace` (`1. Audience` → `2. Compose` → `3. Review (COM-FE-12)`) on `/communication/messages`, reusing COM-FE-10 `AudienceSelector`/`AudienceSummary`, resetting state cleanly on institute switch, invalidating incompatible selections on channel change, exposing `CommunicationComposerDraft` for COM-FE-12, and supporting optional initial props for COM-FE-21.
+- Added unit tests in `features/communication/requests.test.ts` and exported all new symbols from `features/communication/index.ts`. No backend, dependency, or mock-data changes were made.
+
 ## COM-FE-10 Communication Audience Selection & Recipient Eligibility — 2026-12-27
 
 **Built**
