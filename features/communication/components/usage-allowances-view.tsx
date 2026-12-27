@@ -4,6 +4,7 @@ import { useMemo, useState } from "react"
 import Link from "next/link"
 import {
   ArrowLeftIcon,
+  ArrowRightIcon,
   BellIcon,
   CalendarIcon,
   CheckCircle2Icon,
@@ -14,6 +15,7 @@ import {
   MessageSquareTextIcon,
   RefreshCwIcon,
   ShieldAlertIcon,
+  WalletIcon,
   type LucideIcon,
 } from "lucide-react"
 
@@ -60,7 +62,9 @@ import {
   useCommunicationSettings,
 } from "../hooks/use-channel-settings"
 import { useCommunicationAccess } from "../hooks/use-communication-access"
+import { useCommunicationCreditBalance } from "../hooks/use-credits"
 import { useCommunicationUsage } from "../hooks/use-usage-pricing"
+import { formatMicroPaiseInr } from "../requests.utils"
 import type { CommunicationUsagePeriod } from "../usage-pricing.types"
 import {
   buildRecentMonthOptions,
@@ -136,47 +140,7 @@ function AllowanceProgressBar({
   )
 }
 
-function UsageSubNav({
-  active,
-  canViewPricing,
-}: {
-  active: "usage" | "pricing"
-  canViewPricing: boolean
-}) {
-  return (
-    <nav
-      aria-label="Communication usage sections"
-      className="flex items-center gap-6 border-b"
-    >
-      <Link
-        href={COMMUNICATION_USAGE_ROUTES.usage.href}
-        aria-current={active === "usage" ? "page" : undefined}
-        className={cn(
-          "-mb-px border-b-2 pb-2.5 text-sm font-medium transition-colors",
-          active === "usage"
-            ? "border-foreground text-foreground"
-            : "border-transparent text-muted-foreground hover:text-foreground"
-        )}
-      >
-        Usage &amp; allowances
-      </Link>
-      {canViewPricing ? (
-        <Link
-          href={COMMUNICATION_USAGE_ROUTES.pricing.href}
-          aria-current={active === "pricing" ? "page" : undefined}
-          className={cn(
-            "-mb-px border-b-2 pb-2.5 text-sm font-medium transition-colors",
-            active === "pricing"
-              ? "border-foreground text-foreground"
-              : "border-transparent text-muted-foreground hover:text-foreground"
-          )}
-        >
-          Pricing
-        </Link>
-      ) : null}
-    </nav>
-  )
-}
+import { CommunicationUsageSubNav } from "./communication-usage-sub-nav"
 
 export function UsageAllowancesView() {
   const { activeInstitute } = useInstitute()
@@ -192,11 +156,20 @@ export function UsageAllowancesView() {
     access.authorization.canAccess({
       anyPermissions: [COMMUNICATION_PERMISSIONS.requestsRead],
     })
+  const canReadCredits =
+    access.authorization.isReady &&
+    access.authorization.canAccess({
+      anyPermissions: [COMMUNICATION_PERMISSIONS.creditsRead],
+    })
   const canManageSettings =
     access.authorization.isReady &&
     access.authorization.canAccess({
       anyPermissions: [COMMUNICATION_PERMISSIONS.settingsManage],
     })
+
+  const creditBalanceQuery = useCommunicationCreditBalance({
+    enabled: access.hasPermissionAccess && canReadAccounting,
+  })
 
   const entitlementsSnapshotQuery = useInstituteEntitlementSnapshot({
     enabled: access.hasPermissionAccess,
@@ -276,7 +249,12 @@ export function UsageAllowancesView() {
         title="Communication Usage & Credits"
         description="Manage communication usage, allowances and pricing."
       />
-      <UsageSubNav active="usage" canViewPricing={canReadRequests} />
+      <CommunicationUsageSubNav
+        active="usage"
+        canViewUsage
+        canViewPricing={canReadRequests}
+        canViewCredits={canReadAccounting || canReadCredits}
+      />
     </div>
   )
 
@@ -422,7 +400,12 @@ export function UsageAllowancesView() {
           title="Communication Usage & Credits"
           description="Manage communication usage, allowances and pricing."
         />
-        <UsageSubNav active="usage" canViewPricing={canReadRequests} />
+        <CommunicationUsageSubNav
+        active="usage"
+        canViewUsage
+        canViewPricing={canReadRequests}
+        canViewCredits={canReadAccounting || canReadCredits}
+      />
       </div>
 
       {access.isSubscriptionRestricted ? (
@@ -502,6 +485,54 @@ export function UsageAllowancesView() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Prepaid credit balance summary (separate from monthly allowances) */}
+      {canReadAccounting ? (
+        <Card>
+          <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
+            <div className="space-y-1">
+              <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <WalletIcon className="size-3.5" />
+                Prepaid communication credits
+              </p>
+              {creditBalanceQuery.isLoading ? (
+                <Skeleton className="h-7 w-32" />
+              ) : creditBalanceQuery.isError ? (
+                <p className="text-sm text-destructive">
+                  Balance unavailable
+                </p>
+              ) : (
+                <div className="flex flex-wrap items-baseline gap-3">
+                  <p className="text-xl font-semibold tracking-tight tabular-nums">
+                    {formatMicroPaiseInr(
+                      creditBalanceQuery.data?.available_balance_micro_paise
+                    ) ?? "Unavailable"}
+                  </p>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    Reserved:{" "}
+                    {formatMicroPaiseInr(
+                      creditBalanceQuery.data?.reserved_balance_micro_paise
+                    ) ?? "—"}
+                  </span>
+                </div>
+              )}
+              <p className="text-xs text-muted-foreground">
+                Monthly allowances are consumed first before prepaid credits.
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              render={
+                <Link href={COMMUNICATION_USAGE_ROUTES.transactions.href} />
+              }
+            >
+              View transactions
+              <ArrowRightIcon data-icon="inline-end" />
+            </Button>
+          </CardContent>
+        </Card>
+      ) : null}
 
       {/* Monthly communication allowances */}
       <section className="space-y-3" aria-labelledby="monthly-allowances-heading">

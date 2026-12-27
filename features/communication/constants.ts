@@ -319,7 +319,10 @@ export const COMMUNICATION_USAGE_ROUTES = {
       "Inspect the derived prepaid credit balance and immutable INR micro-paise ledger.",
     apiDoc: "docs/api/communication-accounting.md",
     requireSubscription: true,
-    anyPermissions: [COMMUNICATION_PERMISSIONS.accountingRead],
+    anyPermissions: [
+      COMMUNICATION_PERMISSIONS.accountingRead,
+      COMMUNICATION_PERMISSIONS.creditsRead,
+    ],
   },
 } as const satisfies Record<string, CommunicationRouteMeta>
 

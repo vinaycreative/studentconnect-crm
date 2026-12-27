@@ -790,3 +790,57 @@ export {
   getBillingUnitLabel,
   type CalendarMonthOption,
 } from "./usage-pricing.utils"
+export { CreditsTransactionsView } from "./components/credits-transactions-view"
+export { CommunicationUsageSubNav } from "./components/communication-usage-sub-nav"
+export {
+  getCommunicationCreditBalance,
+  getCommunicationCreditLedger,
+  listCommunicationCreditPurchases,
+} from "./credits.api"
+export {
+  creditBalanceResponseSchema,
+  creditLedgerEntrySchema,
+  creditLedgerPaginationSchema,
+  creditLedgerQuerySchema,
+  creditLedgerResponseSchema,
+  creditLedgerTransactionTypeSchema,
+  creditPurchaseFundingStatusSchema,
+  creditPurchasePaymentStatusSchema,
+  creditPurchaseQuerySchema,
+  creditPurchaseRecordSchema,
+  creditPurchaseStatusSchema,
+  creditPurchasesListEnvelopeSchema,
+  signedMicroPaiseSchema,
+} from "./credits.schema"
+export type {
+  CreditBalance,
+  CreditLedgerEntry,
+  CreditLedgerPagination,
+  CreditLedgerTransactionType,
+  CreditLedgerResult,
+  CreditPurchaseFundingStatus,
+  CreditPurchasePaymentStatus,
+  CreditPurchaseRecord,
+  CreditPurchaseStatus,
+  CreditPurchasesListResult,
+  ListCreditLedgerParams,
+  ListCreditPurchasesParams,
+} from "./credits.types"
+export {
+  CREDIT_TRANSACTION_TYPE_DESCRIPTIONS,
+  CREDIT_TRANSACTION_TYPE_LABELS,
+  formatSignedMicroPaiseDelta,
+  getCreditTransactionTypeLabel,
+  getFundingStatusMeta,
+  getLedgerEntryDirection,
+  getPaymentStatusMeta,
+  getPurchaseStatusMeta,
+  isPositiveMicroPaise,
+  isZeroMicroPaise,
+  type CreditDirectionMeta,
+} from "./credits.utils"
+export {
+  useCommunicationCreditBalance,
+  useCommunicationCreditLedger,
+  useCommunicationCreditPurchases,
+} from "./hooks/use-credits"
