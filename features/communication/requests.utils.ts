@@ -214,3 +214,72 @@ export function buildCommunicationPreviewPayload(input: {
   const parsed = communicationPreviewPayloadSchema.safeParse(candidate)
   return parsed.success ? parsed.data : null
 }
+
+const MICRO_PAISE_PER_INR = BigInt("100000000")
+
+/**
+ * Exact BigInt formatter for INR micro-paise decimal strings
+ * (`1 INR = 100,000,000 micro-paise` per `docs/api/communication-accounting.md`).
+ * Returns `null` when the value is unavailable so missing prices never render as ₹0.00.
+ */
+export function formatMicroPaiseInr(
+  value: string | null | undefined
+): string | null {
+  if (value === null || value === undefined || !/^-?[0-9]+$/.test(value)) {
+    return null
+  }
+  const amount = BigInt(value)
+  const negative = amount < BigInt(0)
+  const abs = negative ? -amount : amount
+  const rupees = abs / MICRO_PAISE_PER_INR
+  const remainder = abs % MICRO_PAISE_PER_INR
+  const fractionalRaw = remainder.toString().padStart(8, "0")
+  const trimmed = fractionalRaw.replace(/0+$/, "")
+  const decimals = trimmed.length <= 2 ? fractionalRaw.slice(0, 2) : trimmed.slice(0, 4)
+  return `${negative ? "-" : ""}₹${rupees.toString()}.${decimals}`
+}
+
+export function generateIdempotencyKey(): string {
+  const random =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`
+  return `comm-req-${random}`
+}
+
+export function hasUnfundedCredits(
+  estimate:
+    | { estimated_unfunded_micro_paise?: string | null }
+    | null
+    | undefined
+): boolean {
+  const raw = estimate?.estimated_unfunded_micro_paise
+  if (!raw || !/^-?[0-9]+$/.test(raw)) return false
+  return BigInt(raw) > BigInt(0)
+}
+
+export function calculateRemainingCreditsMicroPaise(
+  availableMicroPaise: string | null | undefined,
+  costAfterAllowanceMicroPaise: string | null | undefined
+): string | null {
+  if (
+    !availableMicroPaise ||
+    !costAfterAllowanceMicroPaise ||
+    !/^-?[0-9]+$/.test(availableMicroPaise) ||
+    !/^-?[0-9]+$/.test(costAfterAllowanceMicroPaise)
+  ) {
+    return null
+  }
+  return (
+    BigInt(availableMicroPaise) - BigInt(costAfterAllowanceMicroPaise)
+  ).toString()
+}
+
+export function isAmbiguousSubmissionError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false
+  const err = error as { status?: number | null; code?: string | null }
+  if (err.code === "NETWORK_ERROR" || err.code === "TIMEOUT" || err.code === "ECONNABORTED") {
+    return true
+  }
+  return err.status === null || err.status === 502 || err.status === 503 || err.status === 504
+}

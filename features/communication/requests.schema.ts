@@ -155,6 +155,86 @@ export const sampleRecipientPreviewSchema = z.object({
   eligibility_reason: z.string().nullable().default(null),
 })
 
+const microPaiseStringSchema = z.string().regex(/^-?[0-9]+$/)
+
+export const channelCostEstimateSchema = z.object({
+  intended_recipient_count: z.number().int().min(0),
+  eligible_recipient_count: z.number().int().min(0),
+  excluded_recipient_count: z.number().int().min(0),
+  estimated_logical_deliveries: z.number().int().min(0),
+  estimated_billable_units: z.number().int().min(0).nullable(),
+  billable_unit: z.string().nullable().optional(),
+  pricing_available: z.boolean().nullable().default(null),
+  unavailable_reason: z.string().nullable().optional(),
+  price_id: z.string().nullable().optional(),
+  price_version: z.number().int().nullable().optional(),
+  destination_scope: z.string().nullable().optional(),
+  currency: z.string().nullable().optional(),
+  unit_price_micro_paise: microPaiseStringSchema.nullable().optional(),
+  gross_estimated_cost_micro_paise: microPaiseStringSchema.nullable().optional(),
+  estimated_after_allowance_micro_paise: microPaiseStringSchema
+    .nullable()
+    .optional(),
+  allowance_units_applied: z.number().int().min(0).nullable().optional(),
+  allowance_units_reserved: z.number().int().min(0).nullable().optional(),
+  allowance_units_consumed: z.number().int().min(0).nullable().optional(),
+  estimated_paid_units: z.number().int().min(0).nullable().optional(),
+  provider_ownership_model: z.string().nullable().default(null),
+  external_billing_responsibility: z.string().nullable().optional(),
+  configured_allowance_limit: z.number().int().nullable().default(null),
+  remaining_allowance: z.number().int().nullable().default(null),
+  allowance_balance_available: z.boolean().default(false),
+  estimate_is_final: z.boolean().default(false),
+})
+
+export const communicationCostEstimateResponseSchema = z.object({
+  estimate_at: z.string(),
+  request_type: communicationRequestTypeSchema,
+  channels: z.array(communicationChannelSchema),
+  intended_recipient_count: z.number().int().min(0),
+  eligible_in_app_recipient_count: z.number().int().min(0).default(0),
+  excluded_recipient_count: z.number().int().min(0).default(0),
+  channel_estimates: z
+    .record(z.string(), channelCostEstimateSchema)
+    .default({}),
+  gross_estimated_cost_micro_paise: microPaiseStringSchema.nullable(),
+  estimated_cost_after_allowance_micro_paise: microPaiseStringSchema.nullable(),
+  available_prepaid_credit_micro_paise: microPaiseStringSchema
+    .nullable()
+    .default(null),
+  estimated_credit_covered_micro_paise: microPaiseStringSchema
+    .nullable()
+    .default(null),
+  estimated_unfunded_micro_paise: microPaiseStringSchema
+    .nullable()
+    .default(null),
+  currency: z.string().default("INR"),
+  estimate_is_final: z.boolean().default(false),
+  actual_allowance_remaining_available: z.boolean().default(false),
+  prepaid_credit_balance_available: z.boolean().default(false),
+  limitations: z.array(z.string()).default([]),
+  external_delivery_enabled: z.boolean().default(false),
+})
+
+export const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$/
+
+export const submitCommunicationRequestPayloadSchema =
+  communicationPreviewPayloadSchema.safeExtend({
+    idempotency_key: z.string().regex(IDEMPOTENCY_KEY_PATTERN),
+    simulate_external: z.boolean().default(false),
+    allow_partial_channels: z.boolean().default(false),
+  })
+
+export const submitCommunicationRequestResponseSchema = z.object({
+  already_exists: z.boolean(),
+  request_id: communicationUuidSchema,
+  status: z.string(),
+  recipient_count: z.number().int().min(0),
+  outbox_event_id: communicationUuidSchema.nullable().optional(),
+  external_simulation_only: z.boolean().default(false),
+  external_delivery_enabled: z.boolean().default(false),
+})
+
 export const communicationPreviewResponseSchema = z.object({
   request_type: communicationRequestTypeSchema,
   category: communicationCategorySchema,

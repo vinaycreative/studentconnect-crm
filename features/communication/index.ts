@@ -110,6 +110,7 @@ export { InstitutePoliciesView } from "./components/institute-policies-view"
 export {
   MessageCompositionStep,
 } from "./components/message-composition-step"
+export { MessageReviewStep } from "./components/message-review-step"
 export { MessagesAudienceWorkspace } from "./components/messages-audience-workspace"
 export {
   MessagesComposerWorkspace,
@@ -166,7 +167,9 @@ export {
   useUpdateCommunicationChannelSettings,
 } from "./hooks/use-channel-settings"
 export { useCommunicationAccess } from "./hooks/use-communication-access"
+export { useCommunicationEstimate } from "./hooks/use-communication-estimate"
 export { useCommunicationPreview } from "./hooks/use-communication-preview"
+export { useSubmitCommunication } from "./hooks/use-submit-communication"
 export {
   useMemberNotificationPreferences,
   useUpdateMemberNotificationPreferences,
@@ -304,16 +307,23 @@ export type {
   StudentConsentResponse,
   UpdateInstitutePoliciesPayload,
 } from "./policies-consent.types"
-export { previewCommunication } from "./requests.api"
+export {
+  estimateCommunicationCost,
+  previewCommunication,
+  submitCommunicationRequest,
+} from "./requests.api"
 export {
   AUTHORITATIVE_TEMPLATE_VARIABLES,
   COMMUNICATION_COMPOSITION_MODES,
   COMMUNICATION_REQUEST_TYPES,
+  IDEMPOTENCY_KEY_PATTERN,
   MAX_CUSTOM_CONTENT_LENGTH,
   MAX_CUSTOM_SUBJECT_LENGTH,
   MAX_CUSTOM_TITLE_LENGTH,
+  channelCostEstimateSchema,
   channelReadinessPreviewSchema,
   communicationCompositionModeSchema,
+  communicationCostEstimateResponseSchema,
   communicationPreviewPayloadSchema,
   communicationPreviewResponseSchema,
   communicationRequestTypeSchema,
@@ -321,12 +331,16 @@ export {
   messageCompositionSchema,
   sampleRecipientPreviewSchema,
   smsSegmentEstimateSchema,
+  submitCommunicationRequestPayloadSchema,
+  submitCommunicationRequestResponseSchema,
   templateCompositionSchema,
 } from "./requests.schema"
 export type {
+  ChannelCostEstimate,
   ChannelReadinessPreview,
   CommunicationComposerDraft,
   CommunicationCompositionMode,
+  CommunicationCostEstimateResult,
   CommunicationPreviewPayload,
   CommunicationPreviewResult,
   CommunicationRequestType,
@@ -335,13 +349,20 @@ export type {
   MessageComposition,
   SampleRecipientPreview,
   SmsSegmentEstimate,
+  SubmitCommunicationRequestPayload,
+  SubmitCommunicationRequestResult,
   TemplateComposition,
 } from "./requests.types"
 export {
   buildCommunicationPreviewPayload,
+  calculateRemainingCreditsMicroPaise,
   canUseCustomComposition,
   deriveDefaultRequestType,
+  formatMicroPaiseInr,
+  generateIdempotencyKey,
   getDefaultSenderForChannel,
+  hasUnfundedCredits,
+  isAmbiguousSubmissionError,
   isAuthoritativeTemplateVariable,
   sanitizeTemplateVariablesForPayload,
   validateCompositionState,
