@@ -232,6 +232,17 @@ export function MessageDetailSheet({
                     <RefreshCwIcon />
                     Refresh
                   </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    render={
+                      <Link
+                        href={`/communication/deliveries?request_id=${record.id}`}
+                      />
+                    }
+                  >
+                    View delivery history
+                  </Button>
                   {allowReschedule ? (
                     <Button
                       size="sm"

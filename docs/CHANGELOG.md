@@ -1,3 +1,11 @@
+## COM-FE-16 Communication Delivery History & Reconciliation — 2026-12-27
+
+**Built**
+
+- Added `features/communication/deliveries.schema.ts`, `deliveries.types.ts`, `deliveries.api.ts`, `deliveries.utils.ts`, `hooks/use-deliveries.ts`, and `deliveries_*` query keys integrating all 7 documented delivery endpoints (`list`, `detail`, `attempts`, `events`, `retry`, `reconcile`, `cancel`).
+- Added `DeliveriesManagementView` on `/communication/deliveries` (status pills, collapsible backend filters, masked scannable rows, clean 2-column detail view with real-timestamp timeline, attempt history, provider events, retry/reconcile/cancel confirmation dialogs, and strict `provider_accepted` vs `delivered` vs `uncertain` distinction).
+- Added `View delivery history` cross-link in `MessageDetailSheet` passing `?request_id=<id>` to Delivery History. Added unit tests in `features/communication/deliveries.test.ts` and exported all new symbols from `features/communication/index.ts`. No backend, dependency, or mock-data changes were made.
+
 ## COM-FE-15 Automated Communication & Reminder Configuration — 2026-12-27
 
 **Built**
