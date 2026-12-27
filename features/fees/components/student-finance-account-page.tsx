@@ -2,12 +2,14 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { ArrowLeftIcon, CircleAlertIcon, CreditCardIcon, RefreshCwIcon } from "lucide-react"
+import { ArrowLeftIcon, CircleAlertIcon, CreditCardIcon, MessageSquareTextIcon, RefreshCwIcon } from "lucide-react"
 import { PageHeader } from "@/components/shared/page-header"
 import { SectionCard } from "@/components/shared/section-card"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { COMMUNICATION_PERMISSIONS } from "@/features/communication/constants"
+import { buildContextualComposerHref } from "@/features/communication/contextual.utils"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useBranchesList } from "@/features/branches"
 import { useBatchDetails } from "@/features/batches"
@@ -27,11 +29,12 @@ const errorText = (error: unknown) => error instanceof Error ? error.message : "
 
 export function StudentFinanceAccountPage({ studentId }: { studentId: string }) {
   const { isReady, canAccess } = useAuthorization()
-  const { hasResolved, isFeatureEnabled } = useInstituteEntitlements()
+  const { hasResolved, isFeatureEnabled, businessOperationsEnabled } = useInstituteEntitlements()
   const canReadFees = isReady && canAccess({ anyPermissions: ["student.fees.read", "student.fees.manage"] })
   const canManageFees = isReady && canAccess({ anyPermissions: ["student.fees.manage"] })
   const canReadEnrollments = isReady && canAccess({ anyPermissions: ["student.enrollments.read", "student.enrollments.manage"] })
   const canReadBatches = isReady && canAccess({ anyPermissions: ["academic.batches.read", "academic.batches.manage"] })
+  const canSendCommunication = isReady && canAccess({ anyPermissions: [COMMUNICATION_PERMISSIONS.requestsSend] }) && businessOperationsEnabled
   const allowed = !hasResolved || isFeatureEnabled("fees.enabled")
   const enabled = canReadFees && allowed
   const [paymentOffset, setPaymentOffset] = useState(0)
@@ -92,7 +95,7 @@ export function StudentFinanceAccountPage({ studentId }: { studentId: string }) 
     </SectionCard>
 
     <SectionCard title="Outstanding balances & installments" description="Review what is due for each course and collect against the correct agreement.">
-      {agreementsQuery.isPending ? <div className="space-y-2"><Skeleton className="h-24 w-full" /><Skeleton className="h-24 w-full" /></div> : feesError ? null : outstandingAgreements.length ? <div className="space-y-4">{outstandingAgreements.map((agreement) => { const enrollment = enrollmentById.get(agreement.enrollment_id); const courseName = enrollment ? courseById.get(enrollment.course_id)?.name : undefined; const installments = agreement.installments.filter((item) => !item.superseded_at && item.outstanding_amount > 0); return <article key={agreement.id} className="rounded-xl border p-4"><div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start"><div><p className="font-semibold">{courseName ?? "Course fee agreement"}</p><p className="mt-1 text-xs text-muted-foreground">{enrollment?.enrollment_code ?? "Enrollment"} · {label(enrollment?.status ?? "active")}</p></div><div className="flex items-center justify-between gap-3 sm:justify-end"><div className="sm:text-right"><p className="text-xs text-muted-foreground">Outstanding</p><p className="font-semibold tabular-nums">{money(agreement.financial_summary.outstanding_balance, agreement.currency)}</p></div>{canManageFees ? <Button size="sm" onClick={() => setCollectAgreement(agreement)}>Collect</Button> : null}</div></div><div className="mt-4 overflow-x-auto rounded-lg border"><table className="w-full min-w-[480px] text-sm"><thead className="bg-muted/50"><tr><th className="p-2.5 text-left font-medium">Installment</th><th className="p-2.5 text-left font-medium">Due date</th><th className="p-2.5 text-left font-medium">Status</th><th className="p-2.5 text-right font-medium">Remaining</th></tr></thead><tbody>{installments.map((installment) => <tr key={installment.id} className="border-t"><td className="p-2.5">{installment.name ?? `Installment ${installment.installment_number}`}</td><td className="p-2.5">{date(installment.due_date)}</td><td className="p-2.5"><Badge variant={installment.due_status === "overdue" ? "destructive" : "outline"}>{installment.due_status === "overdue" ? "Overdue" : installment.payment_status === "partially_paid" ? "Partially paid" : "Upcoming"}</Badge></td><td className="p-2.5 text-right font-medium tabular-nums">{money(installment.outstanding_amount, agreement.currency)}</td></tr>)}</tbody></table></div></article> })}</div> : <EmptyState text="This student has no outstanding fees." />}
+      {agreementsQuery.isPending ? <div className="space-y-2"><Skeleton className="h-24 w-full" /><Skeleton className="h-24 w-full" /></div> : feesError ? null : outstandingAgreements.length ? <div className="space-y-4">{outstandingAgreements.map((agreement) => { const enrollment = enrollmentById.get(agreement.enrollment_id); const courseName = enrollment ? courseById.get(enrollment.course_id)?.name : undefined; const installments = agreement.installments.filter((item) => !item.superseded_at && item.outstanding_amount > 0); return <article key={agreement.id} className="rounded-xl border p-4"><div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start"><div><p className="font-semibold">{courseName ?? "Course fee agreement"}</p><p className="mt-1 text-xs text-muted-foreground">{enrollment?.enrollment_code ?? "Enrollment"} · {label(enrollment?.status ?? "active")}</p></div><div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end"><div className="sm:text-right"><p className="text-xs text-muted-foreground">Outstanding</p><p className="font-semibold tabular-nums">{money(agreement.financial_summary.outstanding_balance, agreement.currency)}</p></div>{canSendCommunication ? <Link className={buttonVariants({ size: "sm", variant: "outline" })} href={buildContextualComposerHref({ targets: [{ type: "student", id: studentId }], recipientCategories: ["student", "guardian"], category: "fees", returnTo: `/fees/collect/${studentId}`, sourceLabel: "fee details" })}><MessageSquareTextIcon />Send fee reminder</Link> : null}{canManageFees ? <Button size="sm" onClick={() => setCollectAgreement(agreement)}>Collect</Button> : null}</div></div><div className="mt-4 overflow-x-auto rounded-lg border"><table className="w-full min-w-[480px] text-sm"><thead className="bg-muted/50"><tr><th className="p-2.5 text-left font-medium">Installment</th><th className="p-2.5 text-left font-medium">Due date</th><th className="p-2.5 text-left font-medium">Status</th><th className="p-2.5 text-right font-medium">Remaining</th></tr></thead><tbody>{installments.map((installment) => <tr key={installment.id} className="border-t"><td className="p-2.5">{installment.name ?? `Installment ${installment.installment_number}`}</td><td className="p-2.5">{date(installment.due_date)}</td><td className="p-2.5"><Badge variant={installment.due_status === "overdue" ? "destructive" : "outline"}>{installment.due_status === "overdue" ? "Overdue" : installment.payment_status === "partially_paid" ? "Partially paid" : "Upcoming"}</Badge></td><td className="p-2.5 text-right font-medium tabular-nums">{money(installment.outstanding_amount, agreement.currency)}</td></tr>)}</tbody></table></div></article> })}</div> : <EmptyState text="This student has no outstanding fees." />}
     </SectionCard>
 
     <SectionCard title="Payment history" description={`${totalPayments} payment${totalPayments === 1 ? "" : "s"} across this student’s enrollments.`}>

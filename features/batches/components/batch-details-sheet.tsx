@@ -10,6 +10,7 @@ import {
   CheckCircle2Icon,
   CircleAlertIcon,
   MapPinIcon,
+  MessageSquareTextIcon,
   PencilIcon,
   PlayIcon,
   RefreshCwIcon,
@@ -18,8 +19,11 @@ import {
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
+import { COMMUNICATION_PERMISSIONS } from "@/features/communication/constants"
+import { buildContextualComposerHref } from "@/features/communication/contextual.utils"
+import { useAuthorization, useInstituteEntitlements } from "@/features/institutes"
 import {
   Sheet,
   SheetContent,
@@ -77,6 +81,13 @@ export function BatchDetailsSheet({
     enabled: open && Boolean(batchId),
   })
 
+  const { isReady, canAccess } = useAuthorization()
+  const { businessOperationsEnabled } = useInstituteEntitlements()
+  const canSendCommunication =
+    isReady &&
+    businessOperationsEnabled &&
+    canAccess({ anyPermissions: [COMMUNICATION_PERMISSIONS.requestsSend] })
+
   const batch = detailQuery.data
 
   const canEdit = batch ? capabilities.canEditBatch(batch) : false
@@ -115,6 +126,23 @@ export function BatchDetailsSheet({
                   {batch.course.name} ({batch.course.code})
                 </Badge>
               </SheetDescription>
+              {canSendCommunication ? (
+                <div className="pt-1">
+                  <Link
+                    href={buildContextualComposerHref({
+                      targets: [{ type: "batch", id: batch.id }],
+                      recipientCategories: ["student"],
+                      category: "academic",
+                      returnTo: "/batches",
+                      sourceLabel: "batches",
+                    })}
+                    className={buttonVariants({ size: "sm", variant: "default" })}
+                  >
+                    <MessageSquareTextIcon className="size-4" />
+                    Send message
+                  </Link>
+                </div>
+              ) : null}
             </div>
           ) : (
             <div className="pr-8">

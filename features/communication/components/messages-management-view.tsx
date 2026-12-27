@@ -1,7 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import Link from "next/link"
+import { useRouter, useSearchParams } from "next/navigation"
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -39,6 +40,7 @@ import {
   COMMUNICATION_PERMISSIONS,
   COMMUNICATION_ROUTES,
 } from "../constants"
+import { parseContextualComposerParams } from "../contextual.utils"
 import { getCommunicationErrorMessage } from "../errors"
 import { useCommunicationSettings } from "../hooks/use-channel-settings"
 import { useCommunicationAccess } from "../hooks/use-communication-access"
@@ -67,6 +69,12 @@ const STATUS_TABS: Array<{
 ]
 
 export function MessagesManagementView() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const contextualInit = useMemo(
+    () => parseContextualComposerParams(searchParams),
+    [searchParams]
+  )
   const { activeInstitute } = useInstitute()
   const {
     authorization,
@@ -187,11 +195,18 @@ export function MessagesManagementView() {
     )
   }
 
-  if (mode === "compose") {
+  if (mode === "compose" || contextualInit) {
     return (
       <MessagesComposerWorkspace
+        initialAudience={contextualInit?.initialAudience}
+        initialCategory={contextualInit?.initialCategory}
+        returnTo={contextualInit?.returnTo}
+        sourceLabel={contextualInit?.sourceLabel}
         onReturnToMessages={() => {
           setMode("list")
+          if (contextualInit) {
+            router.replace(COMMUNICATION_ROUTES.messages.href)
+          }
           void listQuery.refetch()
         }}
       />

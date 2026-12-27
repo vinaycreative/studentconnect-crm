@@ -1,3 +1,11 @@
+## COM-FE-21 Contextual Communication Integration Across CRM Modules — 2026-12-27
+
+**Built**
+
+- Added privacy-safe contextual composer bridge in `features/communication/contextual.utils.ts` (UUIDs, backend enums, and validated relative `returnTo` paths only — zero PII/amounts in URLs), wrapped `/communication/messages` in `<Suspense>`, and updated `MessagesManagementView` / `MessagesComposerWorkspace` to initialize the single unified composer from `?compose=1`.
+- Integrated permission-gated contextual entry points (all requiring `communication.requests.send` and reusing the single Audience → Compose → Review composer): Student Profile (`Send message` & `Contact guardian`), Students Directory (page checkbox bulk selection + `Send message`), Student Fee Account (`Send fee reminder` per outstanding agreement), Batch Details (`Send message`), and Enquiry Details (`Send follow-up`, covering both standard and website-attributed enquiries).
+- Added unit tests in `features/communication/contextual.test.ts` and exported contextual helpers from `features/communication/index.ts`. No duplicate composers, backend changes, dependencies, or mock data were added.
+
 ## COM-FE-20 Communication Overview & Operational Summary — 2026-12-27
 
 **Built**
