@@ -5,14 +5,6 @@ import {
   COMMUNICATION_CHANNELS,
 } from "./constants"
 
-const channelShape = Object.fromEntries(
-  COMMUNICATION_CHANNELS.map((key) => [key, z.boolean()])
-) as Record<(typeof COMMUNICATION_CHANNELS)[number], z.ZodBoolean>
-
-const categoryShape = Object.fromEntries(
-  COMMUNICATION_CATEGORIES.map((key) => [key, z.boolean()])
-) as Record<(typeof COMMUNICATION_CATEGORIES)[number], z.ZodBoolean>
-
 const partialChannelShape = Object.fromEntries(
   COMMUNICATION_CHANNELS.map((key) => [key, z.boolean().optional()])
 ) as Record<(typeof COMMUNICATION_CHANNELS)[number], z.ZodOptional<z.ZodBoolean>>
@@ -24,10 +16,12 @@ const partialCategoryShape = Object.fromEntries(
   z.ZodOptional<z.ZodBoolean>
 >
 
-export const memberNotificationChannelsSchema = z.object(channelShape).strict()
+export const memberNotificationChannelsSchema = z
+  .object(partialChannelShape)
+  .strict()
 
 export const memberNotificationCategoriesSchema = z
-  .object(categoryShape)
+  .object(partialCategoryShape)
   .strict()
 
 export const memberNotificationPreferencesSchema = z
