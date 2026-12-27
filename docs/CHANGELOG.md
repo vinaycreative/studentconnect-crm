@@ -1,3 +1,11 @@
+## COM-FE-17 Communication Entitlements, Pricing & Monthly Allowances — 2026-12-27
+
+**Built**
+
+- Added `features/communication/usage-pricing.schema.ts`, `usage-pricing.types.ts`, `usage-pricing.api.ts`, `usage-pricing.utils.ts`, `hooks/use-usage-pricing.ts`, and `usageList` / `priceLookup` query keys integrating `GET /communication/usage` (`communication.accounting.read`) and `GET /communication/prices` (`communication.requests.read`), reusing `useCommunicationEntitlements`, `useInstituteEntitlementSnapshot`, and `formatMicroPaiseInr`.
+- Added `UsageAllowancesView` on `/settings/communication/usage` (subscription & period card distinguishing trial vs active, per-channel monthly allowance cards with progress bars, communication entitlements strictly separated from channel configuration, and calendar-month usage breakdown table) and `ChannelPricingView` on `/settings/communication/pricing` (live managed-provider selling prices with unavailable handling and institute-owned billing disclosure).
+- Added unit tests in `features/communication/usage-pricing.test.ts` and exported all new symbols from `features/communication/index.ts`. No backend, dependency, or mock-data changes were made.
+
 ## COM-FE-16 Communication Delivery History & Reconciliation — 2026-12-27
 
 **Built**
