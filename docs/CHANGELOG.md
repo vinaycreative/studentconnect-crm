@@ -1,3 +1,11 @@
+## COM-FE-20 Communication Overview & Operational Summary — 2026-12-27
+
+**Built**
+
+- Added `features/communication/overview.utils.ts` and `CommunicationOverviewView` on `/communication`, replacing the COM-FE-02 foundation placeholder with a real-data operational summary reusing existing hooks (`useCommunicationRequestsList`, `useDeliveriesList`, `useAnnouncementsList`, `useCommunicationEvents`, `useCommunicationReminders`, `useCommunicationEntitlements`, `useCommunicationUsage`, `useCommunicationCreditBalance`, `useCommunicationCreditPurchases`, and `AddCreditsDialog`).
+- Includes timezone-aware reporting period filtering (`Last 7 days`, `Last 30 days`, `This month`) scoped to request/delivery activity counts only, recent & upcoming scheduled communication, channel readiness, configured automation counts, recent announcements, monthly allowance bars, prepaid credit balance with inline `Add credits`, deduplicated backend-derived attention items, and permission-gated quick actions. Omits fabricated time-series charts, channel percentages, and pending template approval counts where no institute aggregate API exists.
+- Added unit tests in `features/communication/overview.test.ts` and exported all new symbols from `features/communication/index.ts`. No backend changes, dependencies, or mock data were added.
+
 ## COM-FE-19 Razorpay Communication Credit Purchase Integration — 2026-12-27
 
 **Built**
