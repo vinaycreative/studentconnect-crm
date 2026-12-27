@@ -5,6 +5,7 @@ import {
   communicationCategorySchema,
   communicationChannelSchema,
   communicationRecipientCategorySchema,
+  communicationRequestStatusSchema,
   communicationUuidSchema,
 } from "./communication.schema"
 
@@ -221,6 +222,7 @@ export const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$/
 export const submitCommunicationRequestPayloadSchema =
   communicationPreviewPayloadSchema.safeExtend({
     idempotency_key: z.string().regex(IDEMPOTENCY_KEY_PATTERN),
+    scheduled_at: z.string().datetime({ offset: true }).optional(),
     simulate_external: z.boolean().default(false),
     allow_partial_channels: z.boolean().default(false),
   })
@@ -234,6 +236,87 @@ export const submitCommunicationRequestResponseSchema = z.object({
   external_simulation_only: z.boolean().default(false),
   external_delivery_enabled: z.boolean().default(false),
 })
+
+export const ALL_REQUEST_TYPES = [
+  "announcement",
+  "individual",
+  "bulk",
+  "automated",
+  "reminder",
+] as const
+
+export const communicationRequestRecordSchema = z.object({
+  id: communicationUuidSchema,
+  institute_id: communicationUuidSchema,
+  announcement_id: communicationUuidSchema.nullable().optional(),
+  request_type: z.enum(ALL_REQUEST_TYPES),
+  category: communicationCategorySchema,
+  composition_mode: communicationCompositionModeSchema,
+  status: communicationRequestStatusSchema,
+  scheduled_at: z.string().nullable().optional(),
+  schedule_revision: z.number().int().nullable().optional(),
+  executed_at: z.string().nullable().optional(),
+  deferred_until: z.string().nullable().optional(),
+  title: z.string(),
+  subject: z.string().nullable().optional(),
+  channels: z.array(communicationChannelSchema).default([]),
+  attachments: z.array(z.unknown()).default([]),
+  template_id: communicationUuidSchema.nullable().optional(),
+  template_key: z.string().nullable().optional(),
+  template_language: z.string().nullable().optional(),
+  template_version: z.number().int().nullable().optional(),
+  recipient_count: z.number().int().min(0).default(0),
+  student_count: z.number().int().min(0).default(0),
+  member_count: z.number().int().min(0).default(0),
+  guardian_count: z.number().int().min(0).default(0),
+  eligible_in_app_count: z.number().int().min(0).default(0),
+  deferred_count: z.number().int().min(0).default(0),
+  suppressed_count: z.number().int().min(0).default(0),
+  invalid_count: z.number().int().min(0).default(0),
+  processed_count: z.number().int().min(0).default(0),
+  failed_count: z.number().int().min(0).default(0),
+  provider_summary: z.record(z.string(), z.unknown()).nullable().optional(),
+  external_simulation_only: z.boolean().default(false),
+  created_by_member_id: communicationUuidSchema.nullable().optional(),
+  submitted_at: z.string().nullable().optional(),
+  published_at: z.string().nullable().optional(),
+  cancelled_at: z.string().nullable().optional(),
+  cancelled_by_member_id: communicationUuidSchema.nullable().optional(),
+  cancellation_reason: z.string().nullable().optional(),
+  created_at: z.string(),
+  updated_at: z.string(),
+})
+
+export const listCommunicationRequestsQuerySchema = z.object({
+  request_type: z.enum(ALL_REQUEST_TYPES).optional(),
+  category: communicationCategorySchema.optional(),
+  channel: communicationChannelSchema.optional(),
+  status: communicationRequestStatusSchema.optional(),
+  from: z.string().datetime({ offset: true }).optional(),
+  to: z.string().datetime({ offset: true }).optional(),
+  limit: z.number().int().min(1).max(100).optional(),
+  offset: z.number().int().min(0).max(100_000).optional(),
+})
+
+export const listCommunicationRequestsResponseSchema = z.object({
+  requests: z.array(communicationRequestRecordSchema),
+  total: z.number().int().min(0),
+  limit: z.number().int().positive(),
+  offset: z.number().int().min(0),
+})
+
+export const cancelCommunicationRequestPayloadSchema = z
+  .object({
+    reason: z.string().trim().min(1).max(500).optional(),
+  })
+  .strict()
+
+export const rescheduleCommunicationRequestPayloadSchema = z
+  .object({
+    scheduled_at: z.string().datetime({ offset: true }),
+    expected_schedule_revision: z.number().int().positive().optional(),
+  })
+  .strict()
 
 export const communicationPreviewResponseSchema = z.object({
   request_type: communicationRequestTypeSchema,

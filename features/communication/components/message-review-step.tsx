@@ -35,6 +35,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 
 import type { AudienceSelectionValue } from "../audience.types"
@@ -53,9 +54,13 @@ import type {
 } from "../requests.types"
 import {
   calculateRemainingCreditsMicroPaise,
+  formatDateTimeInTimezone,
   formatMicroPaiseInr,
+  getDeviceTimezone,
   hasUnfundedCredits,
   isAmbiguousSubmissionError,
+  isIsoTimestampInFuture,
+  zonedDateTimeToIso,
 } from "../requests.utils"
 
 const CHANNEL_LABELS: Record<CommunicationChannel, string> = {
@@ -95,6 +100,10 @@ type MessageReviewStepProps = {
   estimateError: unknown
   simulateExternal: boolean
   allowPartialChannels: boolean
+  deliveryTiming: "now" | "schedule"
+  scheduleDate: string
+  scheduleTime: string
+  instituteTimezone: string
   canReadRequests: boolean
   canSendRequests: boolean
   isSubscriptionRestricted: boolean
@@ -104,11 +113,15 @@ type MessageReviewStepProps = {
   lastIdempotencyKey: string | null
   onSimulateExternalChange: (checked: boolean) => void
   onAllowPartialChannelsChange: (checked: boolean) => void
+  onDeliveryTimingChange: (timing: "now" | "schedule") => void
+  onScheduleDateChange: (date: string) => void
+  onScheduleTimeChange: (time: string) => void
   onRefreshReview: () => void
   onEditAudience: () => void
   onEditCompose: () => void
   onConfirmSubmit: () => void
   onComposeAnother: () => void
+  onReturnToMessages?: () => void
 }
 
 export function MessageReviewStep({
@@ -125,6 +138,10 @@ export function MessageReviewStep({
   estimateError,
   simulateExternal,
   allowPartialChannels,
+  deliveryTiming,
+  scheduleDate,
+  scheduleTime,
+  instituteTimezone,
   canReadRequests,
   canSendRequests,
   isSubscriptionRestricted,
@@ -134,13 +151,20 @@ export function MessageReviewStep({
   lastIdempotencyKey,
   onSimulateExternalChange,
   onAllowPartialChannelsChange,
+  onDeliveryTimingChange,
+  onScheduleDateChange,
+  onScheduleTimeChange,
   onRefreshReview,
   onEditCompose,
   onConfirmSubmit,
   onComposeAnother,
+  onReturnToMessages,
 }: MessageReviewStepProps) {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [showExclusionDetails, setShowExclusionDetails] = useState(false)
+  const [scheduleValidationError, setScheduleValidationError] = useState<
+    string | null
+  >(null)
 
   const hasExternal = audience.channels.some((ch) => ch !== "in_app")
   const hasInApp = audience.channels.includes("in_app")
@@ -184,6 +208,13 @@ export function MessageReviewStep({
     formatMicroPaiseInr(activeEstimate?.available_prepaid_credit_micro_paise) ??
     null
 
+  const isScheduledMode = deliveryTiming === "schedule"
+  const scheduledIso = isScheduledMode
+    ? zonedDateTimeToIso(scheduleDate, scheduleTime, instituteTimezone)
+    : null
+  const deviceTz = getDeviceTimezone()
+  const showDeviceTz = deviceTz !== instituteTimezone
+
   const blockedReasons: string[] = []
   if (isSubscriptionRestricted) {
     blockedReasons.push("An active subscription or trial is required.")
@@ -204,6 +235,22 @@ export function MessageReviewStep({
     blockedReasons.push(
       "Choose simulation (non-production) or in-app only to proceed."
     )
+  }
+  if (isScheduledMode && !scheduledIso) {
+    blockedReasons.push("Choose a valid scheduled date and time.")
+  }
+
+  const handleOpenConfirm = () => {
+    if (isScheduledMode && scheduledIso) {
+      if (!isIsoTimestampInFuture(scheduledIso)) {
+        setScheduleValidationError(
+          "Scheduled execution time must be in the future."
+        )
+        return
+      }
+    }
+    setScheduleValidationError(null)
+    setConfirmOpen(true)
   }
 
   const canOpenConfirm =
@@ -312,9 +359,13 @@ export function MessageReviewStep({
             <Button variant="outline" onClick={onComposeAnother}>
               Compose another message
             </Button>
-            <Button render={<Link href="/communication" />}>
-              Return to messages
-            </Button>
+            {onReturnToMessages ? (
+              <Button onClick={onReturnToMessages}>Return to messages</Button>
+            ) : (
+              <Button render={<Link href="/communication/messages" />}>
+                Return to messages
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -697,6 +748,97 @@ export function MessageReviewStep({
         </Card>
       </div>
 
+      {/* Delivery timing: Send now vs Schedule for later */}
+      <div className="space-y-3 rounded-lg border bg-card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-sm font-medium">Delivery timing</p>
+            <p className="text-xs text-muted-foreground">
+              Institute timezone: {instituteTimezone}
+            </p>
+          </div>
+          <div className="flex gap-1.5">
+            <Button
+              type="button"
+              size="xs"
+              variant={deliveryTiming === "now" ? "default" : "outline"}
+              disabled={isSubmitting}
+              onClick={() => onDeliveryTimingChange("now")}
+            >
+              Send now
+            </Button>
+            <Button
+              type="button"
+              size="xs"
+              variant={deliveryTiming === "schedule" ? "default" : "outline"}
+              disabled={isSubmitting}
+              onClick={() => onDeliveryTimingChange("schedule")}
+            >
+              Schedule for later
+            </Button>
+          </div>
+        </div>
+
+        {isScheduledMode ? (
+          <div className="space-y-2 border-t pt-3">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <label
+                  htmlFor="schedule-date"
+                  className="text-xs font-medium text-muted-foreground"
+                >
+                  Date ({instituteTimezone})
+                </label>
+                <Input
+                  id="schedule-date"
+                  type="date"
+                  disabled={isSubmitting}
+                  value={scheduleDate}
+                  onChange={(event) => {
+                    setScheduleValidationError(null)
+                    onScheduleDateChange(event.target.value)
+                  }}
+                />
+              </div>
+              <div className="space-y-1">
+                <label
+                  htmlFor="schedule-time"
+                  className="text-xs font-medium text-muted-foreground"
+                >
+                  Time ({instituteTimezone})
+                </label>
+                <Input
+                  id="schedule-time"
+                  type="time"
+                  disabled={isSubmitting}
+                  value={scheduleTime}
+                  onChange={(event) => {
+                    setScheduleValidationError(null)
+                    onScheduleTimeChange(event.target.value)
+                  }}
+                />
+              </div>
+            </div>
+            {scheduledIso && showDeviceTz ? (
+              <p className="text-xs text-muted-foreground">
+                Device time ({deviceTz}):{" "}
+                {formatDateTimeInTimezone(scheduledIso, deviceTz)}
+              </p>
+            ) : null}
+            {scheduleValidationError ? (
+              <p className="text-xs text-destructive">
+                {scheduleValidationError}
+              </p>
+            ) : null}
+            <p className="text-xs text-muted-foreground">
+              Scheduled recipients are re-resolved at execution time using your
+              pinned template version. Current counts and estimates are
+              informational only.
+            </p>
+          </div>
+        ) : null}
+      </div>
+
       {/* Required backend execution mode opt-in when external channels are selected */}
       {hasExternal ? (
         <div className="flex flex-wrap items-center gap-4 rounded-lg border bg-muted/20 px-4 py-3 text-xs">
@@ -769,7 +911,7 @@ export function MessageReviewStep({
         <Button
           type="button"
           disabled={!canOpenConfirm}
-          onClick={() => setConfirmOpen(true)}
+          onClick={handleOpenConfirm}
         >
           {isSubmitting ? (
             <Loader2Icon className="animate-spin" />
@@ -778,9 +920,11 @@ export function MessageReviewStep({
           )}
           {isSubmitting
             ? "Submitting…"
-            : activePreview
-              ? `Submit to ${eligibleCount} recipient${eligibleCount === 1 ? "" : "s"}`
-              : "Review & submit"}
+            : isScheduledMode
+              ? "Schedule message"
+              : activePreview
+                ? `Submit to ${eligibleCount} recipient${eligibleCount === 1 ? "" : "s"}`
+                : "Review & submit"}
         </Button>
       </div>
 
@@ -788,10 +932,15 @@ export function MessageReviewStep({
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Confirm communication</DialogTitle>
+            <DialogTitle>
+              {isScheduledMode
+                ? "Confirm scheduled communication"
+                : "Confirm communication"}
+            </DialogTitle>
             <DialogDescription>
-              You are about to submit a {channelSummaryLabel} message to{" "}
-              {eligibleCount} eligible recipient{eligibleCount === 1 ? "" : "s"}.
+              {isScheduledMode && scheduledIso
+                ? `Schedule this ${channelSummaryLabel} message for ${formatDateTimeInTimezone(scheduledIso, instituteTimezone)} (${instituteTimezone}).`
+                : `You are about to submit a ${channelSummaryLabel} message to ${eligibleCount} eligible recipient${eligibleCount === 1 ? "" : "s"}.`}
             </DialogDescription>
           </DialogHeader>
 
@@ -846,7 +995,7 @@ export function MessageReviewStep({
               ) : (
                 <SendIcon />
               )}
-              Confirm &amp; submit
+              {isScheduledMode ? "Confirm & schedule" : "Confirm & submit"}
             </Button>
           </DialogFooter>
         </DialogContent>

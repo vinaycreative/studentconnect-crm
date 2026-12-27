@@ -4,8 +4,12 @@ import test from "node:test"
 import { http } from "@/lib/http"
 
 import {
+  cancelCommunicationRequest,
   estimateCommunicationCost,
+  getCommunicationRequest,
+  listCommunicationRequests,
   previewCommunication,
+  rescheduleCommunicationRequest,
   submitCommunicationRequest,
 } from "./requests.api"
 import {
@@ -15,15 +19,20 @@ import {
 import {
   buildCommunicationPreviewPayload,
   calculateRemainingCreditsMicroPaise,
+  canCancelRequest,
+  canRescheduleRequest,
   canUseCustomComposition,
   deriveDefaultRequestType,
+  extractDateAndTimeInTimezone,
   formatMicroPaiseInr,
   generateIdempotencyKey,
+  getRequestStatusBadge,
   hasUnfundedCredits,
   isAmbiguousSubmissionError,
   isAuthoritativeTemplateVariable,
   sanitizeTemplateVariablesForPayload,
   validateCompositionState,
+  zonedDateTimeToIso,
 } from "./requests.utils"
 import type { SafeTemplate } from "./templates.types"
 
@@ -462,6 +471,105 @@ test("estimateCommunicationCost and submitCommunicationRequest call exact endpoi
       `/institutes/${INSTITUTE_ID}/communication/requests`
     )
   } finally {
+    http.post = originalPost
+  }
+})
+
+test("timezone conversion, lifecycle guards, and status badges", () => {
+  const iso = zonedDateTimeToIso("2027-01-10", "14:30", "Asia/Kolkata")
+  assert.equal(iso, "2027-01-10T09:00:00.000Z")
+  assert.deepEqual(extractDateAndTimeInTimezone(iso, "Asia/Kolkata"), {
+    date: "2027-01-10",
+    time: "14:30",
+  })
+  assert.equal(zonedDateTimeToIso("invalid", "14:30", "Asia/Kolkata"), null)
+
+  assert.equal(canRescheduleRequest({ status: "scheduled" }), true)
+  assert.equal(
+    canRescheduleRequest({ status: "scheduled", announcement_id: TEMPLATE_ID }),
+    false
+  )
+  assert.equal(canRescheduleRequest({ status: "queued" }), false)
+  assert.equal(canCancelRequest({ status: "queued" }), true)
+  assert.equal(canCancelRequest({ status: "completed" }), false)
+  assert.equal(getRequestStatusBadge("partially_completed").label, "Partial")
+})
+
+test("list, get, reschedule, and cancel request endpoints use exact paths", async () => {
+  const originalGet = http.get
+  const originalPost = http.post
+  const visited: string[] = []
+
+  const sampleRecord = {
+    id: TEMPLATE_ID,
+    institute_id: INSTITUTE_ID,
+    announcement_id: null,
+    request_type: "bulk",
+    category: "fees",
+    composition_mode: "custom",
+    status: "scheduled",
+    scheduled_at: "2027-01-10T09:00:00.000Z",
+    schedule_revision: 1,
+    title: "Fee reminder",
+    channels: ["in_app"],
+    created_at: "2026-12-27T05:00:00.000Z",
+    updated_at: "2026-12-27T05:00:00.000Z",
+  }
+
+  http.get = (async (url: string) => {
+    visited.push(`GET ${url}`)
+    if (url.endsWith("/requests")) {
+      return {
+        data: {
+          data: {
+            requests: [sampleRecord],
+            total: 1,
+            limit: 20,
+            offset: 0,
+          },
+        },
+      }
+    }
+    return { data: { data: sampleRecord } }
+  }) as typeof http.get
+
+  http.post = (async (url: string) => {
+    visited.push(`POST ${url}`)
+    return { data: { data: { ok: true } } }
+  }) as typeof http.post
+
+  try {
+    const list = await listCommunicationRequests(INSTITUTE_ID, {
+      status: "scheduled",
+      limit: 20,
+      offset: 0,
+    })
+    assert.equal(list.total, 1)
+    assert.equal(list.requests[0]?.status, "scheduled")
+
+    const detail = await getCommunicationRequest(INSTITUTE_ID, TEMPLATE_ID)
+    assert.equal(detail.id, TEMPLATE_ID)
+
+    await rescheduleCommunicationRequest(INSTITUTE_ID, TEMPLATE_ID, {
+      scheduled_at: "2027-01-11T09:00:00.000Z",
+      expected_schedule_revision: 1,
+    })
+    await cancelCommunicationRequest(INSTITUTE_ID, TEMPLATE_ID, {
+      reason: "Postponed",
+    })
+
+    assert.deepEqual(visited, [
+      `GET /institutes/${INSTITUTE_ID}/communication/requests`,
+      `GET /institutes/${INSTITUTE_ID}/communication/requests/${TEMPLATE_ID}`,
+      `POST /institutes/${INSTITUTE_ID}/communication/requests/${TEMPLATE_ID}/reschedule`,
+      `POST /institutes/${INSTITUTE_ID}/communication/requests/${TEMPLATE_ID}/cancel`,
+    ])
+
+    await assert.rejects(() =>
+      getCommunicationRequest(INSTITUTE_ID, "not-a-uuid")
+    )
+  } finally {
+    http.get = originalGet
     http.post = originalPost
   }
 })

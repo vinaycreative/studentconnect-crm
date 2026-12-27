@@ -1,3 +1,13 @@
+## COM-FE-13 Message Management & Scheduled Communication — 2026-12-27
+
+**Built**
+
+- Extended `features/communication/requests.schema.ts`, `requests.types.ts`, `requests.api.ts`, `requests.utils.ts`, and `keys.ts` for `GET /communication/requests`, `GET /communication/requests/:id`, `POST /communication/requests/:id/reschedule` (with `expected_schedule_revision`), `POST /communication/requests/:id/cancel`, optional `scheduled_at` on submission, lifecycle guards, and zero-dependency `Intl.DateTimeFormat` institute-timezone helpers.
+- Added `useCommunicationRequestsList`, `useCommunicationRequestDetail`, `useRescheduleCommunicationRequest`, and `useCancelCommunicationRequest` (refreshing request, detail, usage, credits, and entitlements on success and conflict errors).
+- Added `MessagesManagementView` (status tabs, backend type/channel/category/date filters, limit/offset pagination, `New message` toggle opening the unified composer) and `MessageDetailSheet` (communication info, processing counts, institute + device timezone display, reschedule dialog, cancel confirmation dialog, announcement redirect notice) on `/communication/messages`.
+- Extended `MessageReviewStep` and `MessagesComposerWorkspace` with `Send now` vs `Schedule for later` inside Step 3 using institute timezone conversion and explicit execution-time audience re-resolution notice.
+- Extended unit tests in `features/communication/requests.test.ts` and exported all new symbols from `features/communication/index.ts`. No backend, dependency, or mock-data changes were made.
+
 ## COM-FE-12 Communication Review, Cost Estimation & Message Submission — 2026-12-27
 
 **Built**

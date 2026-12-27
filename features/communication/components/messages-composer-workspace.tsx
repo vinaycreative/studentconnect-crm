@@ -24,6 +24,7 @@ import { isAudiencePreviewCompatible } from "../audience.utils"
 import type { CommunicationCategory } from "../communication.types"
 import { COMMUNICATION_PERMISSIONS, COMMUNICATION_ROUTES } from "../constants"
 import { useAudiencePreview } from "../hooks/use-audience-preview"
+import { useCommunicationSettings } from "../hooks/use-channel-settings"
 import { useCommunicationAccess } from "../hooks/use-communication-access"
 import { useCommunicationEstimate } from "../hooks/use-communication-estimate"
 import { useCommunicationPreview } from "../hooks/use-communication-preview"
@@ -40,6 +41,7 @@ import {
   deriveDefaultRequestType,
   generateIdempotencyKey,
   validateCompositionState,
+  zonedDateTimeToIso,
 } from "../requests.utils"
 import { AudienceSelector } from "./audience-selector"
 import { AudienceSummary } from "./audience-summary"
@@ -70,6 +72,8 @@ export type MessagesComposerWorkspaceProps = {
   initialRequestType?: CommunicationRequestType
   /** Optional consumer hook for review/submission observers. */
   onDraftReady?: (draft: CommunicationComposerDraft) => void
+  /** Optional callback to return to the Messages list view. */
+  onReturnToMessages?: () => void
 }
 
 function buildAudienceSignature(
@@ -114,9 +118,11 @@ function MessagesComposerInner({
   canUseAnnouncementsPreview,
   canReadRequests,
   canSendRequests,
+  instituteTimezone,
   initialAudience,
   initialCategory,
   initialRequestType,
+  onReturnToMessages,
 }: {
   instituteId: string | null
   isSubscriptionRestricted: boolean
@@ -124,9 +130,11 @@ function MessagesComposerInner({
   canUseAnnouncementsPreview: boolean
   canReadRequests: boolean
   canSendRequests: boolean
+  instituteTimezone: string
   initialAudience?: AudienceSelectionValue
   initialCategory?: CommunicationCategory
   initialRequestType?: CommunicationRequestType
+  onReturnToMessages?: () => void
 }) {
   const [step, setStep] = useState<ComposerStep>("audience")
   const [audience, setAudience] = useState<AudienceSelectionValue>(
@@ -141,6 +149,11 @@ function MessagesComposerInner({
     useState<CompositionFormState>(DEFAULT_COMPOSITION)
   const [simulateExternal, setSimulateExternal] = useState(false)
   const [allowPartialChannels, setAllowPartialChannels] = useState(false)
+  const [deliveryTiming, setDeliveryTiming] = useState<"now" | "schedule">(
+    "now"
+  )
+  const [scheduleDate, setScheduleDate] = useState("")
+  const [scheduleTime, setScheduleTime] = useState("10:00")
   const [submitResult, setSubmitResult] =
     useState<SubmitCommunicationRequestResult | null>(null)
   const [lastIdempotencyKey, setLastIdempotencyKey] = useState<string | null>(
@@ -317,10 +330,18 @@ function MessagesComposerInner({
 
   const handleConfirmSubmit = () => {
     if (!preparedPayload || !canSendRequests || isSubscriptionRestricted) return
+    const scheduledIso =
+      deliveryTiming === "schedule"
+        ? zonedDateTimeToIso(scheduleDate, scheduleTime, instituteTimezone)
+        : undefined
+    if (deliveryTiming === "schedule" && !scheduledIso) return
+
     const submissionSignature = JSON.stringify({
       compositionSignature,
       simulateExternal,
       allowPartialChannels,
+      deliveryTiming,
+      scheduledIso: scheduledIso ?? null,
     })
     if (
       !idempotencyRef.current ||
@@ -338,6 +359,7 @@ function MessagesComposerInner({
       {
         ...preparedPayload,
         idempotency_key: idempotencyKey,
+        ...(scheduledIso ? { scheduled_at: scheduledIso } : {}),
         simulate_external: simulateExternal,
         allow_partial_channels: allowPartialChannels,
       },
@@ -356,6 +378,9 @@ function MessagesComposerInner({
     setComposition(DEFAULT_COMPOSITION)
     setSimulateExternal(false)
     setAllowPartialChannels(false)
+    setDeliveryTiming("now")
+    setScheduleDate("")
+    setScheduleTime("10:00")
     setSubmitResult(null)
     setLastIdempotencyKey(null)
     idempotencyRef.current = null
@@ -374,6 +399,16 @@ function MessagesComposerInner({
         actions={
           step === "audience" ? (
             <div className="flex flex-wrap gap-2">
+              {onReturnToMessages ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={onReturnToMessages}
+                >
+                  <ArrowLeftIcon />
+                  Messages
+                </Button>
+              ) : null}
               <Button
                 variant="outline"
                 size="sm"
@@ -562,6 +597,10 @@ function MessagesComposerInner({
           estimateError={costEstimate.error}
           simulateExternal={simulateExternal}
           allowPartialChannels={allowPartialChannels}
+          deliveryTiming={deliveryTiming}
+          scheduleDate={scheduleDate}
+          scheduleTime={scheduleTime}
+          instituteTimezone={instituteTimezone}
           canReadRequests={canReadRequests}
           canSendRequests={canSendRequests}
           isSubscriptionRestricted={isSubscriptionRestricted}
@@ -579,11 +618,24 @@ function MessagesComposerInner({
             if (checked) setSimulateExternal(false)
             submitMutation.reset()
           }}
+          onDeliveryTimingChange={(timing) => {
+            setDeliveryTiming(timing)
+            submitMutation.reset()
+          }}
+          onScheduleDateChange={(date) => {
+            setScheduleDate(date)
+            submitMutation.reset()
+          }}
+          onScheduleTimeChange={(time) => {
+            setScheduleTime(time)
+            submitMutation.reset()
+          }}
           onRefreshReview={handleRefreshReview}
           onEditAudience={() => setStep("audience")}
           onEditCompose={() => setStep("compose")}
           onConfirmSubmit={handleConfirmSubmit}
           onComposeAnother={handleComposeAnother}
+          onReturnToMessages={onReturnToMessages}
         />
       )}
     </div>
@@ -603,6 +655,11 @@ export function MessagesComposerWorkspace(
     error,
     refetchAuthorization,
   } = useCommunicationAccess(COMMUNICATION_ROUTES.messages)
+  const canReadSettings =
+    authorization.isReady &&
+    authorization.hasPermission(COMMUNICATION_PERMISSIONS.settingsManage)
+  const settingsQuery = useCommunicationSettings({ enabled: canReadSettings })
+  const instituteTimezone = settingsQuery.data?.timezone || "Asia/Kolkata"
 
   if (authorization.isLoading || (!authorization.isReady && !isError)) {
     return (
@@ -684,9 +741,11 @@ export function MessagesComposerWorkspace(
       canSendRequests={authorization.hasPermission(
         COMMUNICATION_PERMISSIONS.requestsSend
       )}
+      instituteTimezone={instituteTimezone}
       initialAudience={props.initialAudience}
       initialCategory={props.initialCategory}
       initialRequestType={props.initialRequestType}
+      onReturnToMessages={props.onReturnToMessages}
     />
   )
 }

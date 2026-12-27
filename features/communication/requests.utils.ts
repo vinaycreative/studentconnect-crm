@@ -283,3 +283,190 @@ export function isAmbiguousSubmissionError(error: unknown): boolean {
   }
   return err.status === null || err.status === 502 || err.status === 503 || err.status === 504
 }
+
+export function canCancelRequest(record: {
+  status: string
+  announcement_id?: string | null
+}): boolean {
+  if (record.announcement_id) return false
+  return ["draft", "submitted", "queued", "scheduled"].includes(record.status)
+}
+
+export function canRescheduleRequest(record: {
+  status: string
+  announcement_id?: string | null
+}): boolean {
+  if (record.announcement_id) return false
+  return record.status === "scheduled"
+}
+
+export function getRequestStatusBadge(status: string): {
+  label: string
+  variant: "default" | "secondary" | "outline" | "destructive"
+} {
+  switch (status) {
+    case "scheduled":
+      return { label: "Scheduled", variant: "outline" }
+    case "queued":
+      return { label: "Queued", variant: "secondary" }
+    case "submitted":
+      return { label: "Submitted", variant: "secondary" }
+    case "processing":
+      return { label: "Processing", variant: "secondary" }
+    case "completed":
+      return { label: "Completed", variant: "default" }
+    case "partially_completed":
+      return { label: "Partial", variant: "outline" }
+    case "published":
+      return { label: "Published", variant: "default" }
+    case "failed":
+      return { label: "Failed", variant: "destructive" }
+    case "cancelled":
+      return { label: "Cancelled", variant: "outline" }
+    case "draft":
+    default:
+      return { label: status.replaceAll("_", " "), variant: "outline" }
+  }
+}
+
+export function getDeviceTimezone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"
+  } catch {
+    return "UTC"
+  }
+}
+
+export function formatDateTimeInTimezone(
+  iso: string | null | undefined,
+  timeZone: string
+): string {
+  if (!iso) return "—"
+  const parsed = new Date(iso)
+  if (Number.isNaN(parsed.getTime())) return "—"
+  try {
+    return new Intl.DateTimeFormat("en-IN", {
+      timeZone,
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(parsed)
+  } catch {
+    return parsed.toLocaleString()
+  }
+}
+
+function getTimezoneParts(date: Date, timeZone: string) {
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  })
+  const parts = formatter.formatToParts(date)
+  const map: Record<string, string> = {}
+  for (const part of parts) {
+    if (part.type !== "literal") map[part.type] = part.value
+  }
+  const hour = map.hour === "24" ? "00" : map.hour
+  return {
+    year: Number(map.year),
+    month: Number(map.month),
+    day: Number(map.day),
+    hour: Number(hour),
+    minute: Number(map.minute),
+    second: Number(map.second),
+  }
+}
+
+/**
+ * Converts a local calendar date (`YYYY-MM-DD`) and time (`HH:mm`) interpreted
+ * in the given IANA timezone (e.g. `Asia/Kolkata`) into an ISO-8601 UTC string.
+ * Returns `null` if the input or timezone is invalid.
+ */
+export function zonedDateTimeToIso(
+  dateStr: string,
+  timeStr: string,
+  timeZone: string
+): string | null {
+  const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim())
+  const timeMatch = /^(\d{2}):(\d{2})$/.exec(timeStr.trim())
+  if (!dateMatch || !timeMatch) return null
+
+  const year = Number(dateMatch[1])
+  const month = Number(dateMatch[2])
+  const day = Number(dateMatch[3])
+  const hour = Number(timeMatch[1])
+  const minute = Number(timeMatch[2])
+
+  if (
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > 31 ||
+    hour < 0 ||
+    hour > 23 ||
+    minute < 0 ||
+    minute > 59
+  ) {
+    return null
+  }
+
+  try {
+    const naiveUtc = Date.UTC(year, month - 1, day, hour, minute, 0)
+    // Two-pass offset refinement handles DST transitions accurately.
+    let candidate = new Date(naiveUtc)
+    for (let i = 0; i < 2; i += 1) {
+      const parts = getTimezoneParts(candidate, timeZone)
+      const representedUtc = Date.UTC(
+        parts.year,
+        parts.month - 1,
+        parts.day,
+        parts.hour,
+        parts.minute,
+        parts.second
+      )
+      const diffMs = naiveUtc - representedUtc
+      candidate = new Date(candidate.getTime() + diffMs)
+    }
+    const verify = getTimezoneParts(candidate, timeZone)
+    if (
+      verify.year !== year ||
+      verify.month !== month ||
+      verify.day !== day ||
+      verify.hour !== hour ||
+      verify.minute !== minute
+    ) {
+      return null
+    }
+    return candidate.toISOString()
+  } catch {
+    return null
+  }
+}
+
+export function isIsoTimestampInFuture(iso: string): boolean {
+  const ms = new Date(iso).getTime()
+  return Number.isFinite(ms) && ms > Date.now()
+}
+
+export function extractDateAndTimeInTimezone(
+  iso: string | null | undefined,
+  timeZone: string
+): { date: string; time: string } {
+  if (!iso) return { date: "", time: "" }
+  const parsed = new Date(iso)
+  if (Number.isNaN(parsed.getTime())) return { date: "", time: "" }
+  try {
+    const p = getTimezoneParts(parsed, timeZone)
+    return {
+      date: `${String(p.year).padStart(4, "0")}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}`,
+      time: `${String(p.hour).padStart(2, "0")}:${String(p.minute).padStart(2, "0")}`,
+    }
+  } catch {
+    return { date: "", time: "" }
+  }
+}
