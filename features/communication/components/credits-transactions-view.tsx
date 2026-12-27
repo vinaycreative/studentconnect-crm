@@ -773,11 +773,22 @@ export function CreditsTransactionsView() {
             <div className="space-y-4">
               <Alert>
                 <InfoIcon />
-                <AlertTitle>Read-only purchase history</AlertTitle>
-                <AlertDescription>
-                  Creating, verifying, and reconciling Razorpay credit purchases
-                  will be enabled in the upcoming purchase workflow. A captured
-                  payment does not add balance until backend funding completes.
+                <AlertTitle>Manage credit purchases</AlertTitle>
+                <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                  <span>
+                    A captured payment does not add balance until backend
+                    funding completes. To add credits or reconcile a pending
+                    purchase, open the Credits workspace.
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    render={
+                      <Link href={COMMUNICATION_USAGE_ROUTES.credits.href} />
+                    }
+                  >
+                    Open Credits
+                  </Button>
                 </AlertDescription>
               </Alert>
 

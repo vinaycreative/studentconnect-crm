@@ -1,3 +1,12 @@
+## COM-FE-19 Razorpay Communication Credit Purchase Integration — 2026-12-27
+
+**Built**
+
+- Added reusable `lib/razorpay-checkout.ts` dynamic script loader and single-instance Checkout launcher (no secret keys, no browser signature verification).
+- Extended `features/communication/credits.{schema,types,api,utils}.ts`, `hooks/use-credits.ts`, `constants.ts` (confirmed exact `communication.credits.purchase` permission), and `keys.ts` (`creditsPurchaseDetail`) for `POST /communication/credits/purchases` (with `Idempotency-Key`), `GET /:purchaseId`, `POST /:purchaseId/verify`, and `POST /:purchaseId/reconcile`.
+- Added `CreditsOverviewView` on `/settings/communication/credits` and `AddCreditsDialog` (exact `BigInt` INR whole-paise input, server-authoritative order review before Checkout, Checkout dismissal/failure/pending/bounded-poll recovery, backend-verified success view fetching fresh balance), added `Credits` tab to `CommunicationUsageSubNav`, and linked insufficient-credit state in `MessageReviewStep` to `/settings/communication/credits` (new tab to preserve draft).
+- Added COM-FE-19 unit tests in `features/communication/credits.test.ts` and exported all new symbols from `features/communication/index.ts`. No backend changes, dependencies, or mock data were added.
+
 ## COM-FE-18 Prepaid Communication Credits & Transaction History — 2026-12-27
 
 **Built**

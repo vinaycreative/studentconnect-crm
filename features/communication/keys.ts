@@ -431,4 +431,16 @@ export const communicationQueryKeys = {
         offset: params?.offset ?? 0,
       }
     ),
+  creditsPurchaseDetail: (
+    instituteId: string | null | undefined,
+    purchaseId: string | null | undefined
+  ) =>
+    instituteQueryKeys.scoped(
+      instituteId,
+      "communication",
+      "credits",
+      "purchases",
+      "detail",
+      purchaseId ?? null
+    ),
 } as const

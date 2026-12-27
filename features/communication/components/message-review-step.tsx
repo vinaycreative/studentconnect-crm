@@ -732,10 +732,20 @@ export function MessageReviewStep({
                       Sufficient balance
                     </p>
                   ) : unfunded ? (
-                    <p className="inline-flex items-center gap-1.5 text-xs font-medium text-destructive">
-                      <AlertTriangleIcon className="size-3.5" />
-                      Insufficient prepaid credits
-                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="inline-flex items-center gap-1.5 text-xs font-medium text-destructive">
+                        <AlertTriangleIcon className="size-3.5" />
+                        Insufficient prepaid credits
+                      </p>
+                      <Link
+                        href="/settings/communication/credits"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs font-medium text-primary underline underline-offset-4 hover:opacity-80"
+                      >
+                        Add credits
+                      </Link>
+                    </div>
                   ) : null}
                 </div>
 

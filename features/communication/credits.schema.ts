@@ -122,3 +122,52 @@ export const creditPurchasesListEnvelopeSchema = z.object({
   limit: z.number().int().positive(),
   offset: z.number().int().nonnegative(),
 })
+
+export const createCreditPurchasePayloadSchema = z
+  .object({
+    credit_amount_micro_paise: z
+      .string()
+      .regex(/^\d{1,18}$/, "Credit amount must be a positive integer string."),
+  })
+  .strict()
+
+export const verifyCreditPurchasePayloadSchema = z
+  .object({
+    razorpay_payment_id: z
+      .string()
+      .regex(/^pay_[A-Za-z0-9]+$/, "Invalid Razorpay payment ID."),
+    razorpay_signature: z
+      .string()
+      .regex(/^[a-fA-F0-9]{64}$/, "Invalid Razorpay payment signature."),
+  })
+  .strict()
+
+export const creditPurchaseCheckoutOrderSchema = z.object({
+  id: z.string().uuid(),
+  purchase_reference: z.string(),
+  razorpay_order_id: z.string(),
+  razorpay_key_id: z.string(),
+  amount: z.number().int().positive(),
+  currency: z.string(),
+  credit_amount_micro_paise: signedMicroPaiseSchema,
+  purchase_status: creditPurchaseStatusSchema,
+})
+
+export const creditPurchasePendingResponseSchema = z.object({
+  id: z.string().uuid(),
+  purchase_reference: z.string().optional(),
+  purchase_status: creditPurchaseStatusSchema,
+  payment_status: creditPurchasePaymentStatusSchema.optional(),
+  funding_status: creditPurchaseFundingStatusSchema.optional(),
+  reason: z.string().optional(),
+})
+
+export const createCreditPurchaseResponseSchema = z.union([
+  creditPurchaseCheckoutOrderSchema,
+  creditPurchasePendingResponseSchema,
+])
+
+export const creditPurchaseMutationResultSchema = z.union([
+  creditPurchaseRecordSchema,
+  creditPurchasePendingResponseSchema,
+])

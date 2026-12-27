@@ -11,12 +11,15 @@ export function CommunicationUsageSubNav({
   canViewUsage,
   canViewPricing,
   canViewCredits,
+  canViewTransactions,
 }: {
-  active: "usage" | "pricing" | "transactions"
+  active: "usage" | "pricing" | "credits" | "transactions"
   canViewUsage: boolean
   canViewPricing: boolean
   canViewCredits: boolean
+  canViewTransactions?: boolean
 }) {
+  const showTransactions = canViewTransactions ?? canViewCredits
   const items = [
     {
       key: "usage" as const,
@@ -31,10 +34,16 @@ export function CommunicationUsageSubNav({
       visible: canViewPricing,
     },
     {
-      key: "transactions" as const,
-      label: "Credits & transactions",
-      href: COMMUNICATION_USAGE_ROUTES.transactions.href,
+      key: "credits" as const,
+      label: "Credits",
+      href: COMMUNICATION_USAGE_ROUTES.credits.href,
       visible: canViewCredits,
+    },
+    {
+      key: "transactions" as const,
+      label: "Transactions",
+      href: COMMUNICATION_USAGE_ROUTES.transactions.href,
+      visible: showTransactions,
     },
   ].filter((item) => item.visible)
 

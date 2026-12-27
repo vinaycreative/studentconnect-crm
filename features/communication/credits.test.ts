@@ -4,18 +4,29 @@ import { beforeEach, describe, it } from "node:test"
 import { http } from "@/lib/http"
 
 import {
+  createCommunicationCreditPurchase,
   getCommunicationCreditBalance,
   getCommunicationCreditLedger,
+  getCommunicationCreditPurchase,
   listCommunicationCreditPurchases,
+  reconcileCommunicationCreditPurchase,
+  verifyCommunicationCreditPurchase,
 } from "./credits.api"
 import {
+  canReconcilePurchase,
+  canResumePurchaseCheckout,
+  formatPaiseInr,
   formatSignedMicroPaiseDelta,
+  getCreditPurchaseErrorMessage,
   getCreditTransactionTypeLabel,
   getFundingStatusMeta,
   getLedgerEntryDirection,
   getPaymentStatusMeta,
   getPurchaseStatusMeta,
+  isCheckoutOrderResponse,
+  isPurchaseTerminal,
   isZeroMicroPaise,
+  parseInrInputToMicroPaise,
 } from "./credits.utils"
 
 const INSTITUTE_ID = "11111111-1111-4111-8111-111111111111"
@@ -201,5 +212,212 @@ describe("credits api", () => {
     )
     assert.equal(result.data[0]?.purchase_reference, "CP-2026-0001")
     assert.equal(result.data[0]?.funding_status, "funded")
+  })
+})
+
+describe("credit purchase utils (COM-FE-19)", () => {
+  it("parses INR input to exact micro-paise strings with whole-paise precision", () => {
+    assert.deepEqual(parseInrInputToMicroPaise("500"), {
+      ok: true,
+      microPaise: "50000000000",
+      paise: 50000,
+    })
+    assert.deepEqual(parseInrInputToMicroPaise("1,000.50"), {
+      ok: true,
+      microPaise: "100050000000",
+      paise: 100050,
+    })
+    assert.equal(parseInrInputToMicroPaise("").ok, false)
+    assert.equal(parseInrInputToMicroPaise("0").ok, false)
+    assert.equal(parseInrInputToMicroPaise("-10").ok, false)
+    assert.equal(parseInrInputToMicroPaise("10.123").ok, false)
+    assert.equal(parseInrInputToMicroPaise("abc").ok, false)
+  })
+
+  it("formats integer paise safely and distinguishes checkout vs pending responses", () => {
+    assert.equal(formatPaiseInr(100000), "₹1000.00")
+    assert.equal(formatPaiseInr(118050), "₹1180.50")
+    assert.equal(formatPaiseInr(null), "—")
+    assert.equal(
+      isCheckoutOrderResponse({
+        id: PURCHASE_ID,
+        purchase_reference: "CP-1",
+        razorpay_order_id: "order_123",
+        razorpay_key_id: "rzp_test_123",
+        amount: 100000,
+        currency: "INR",
+        credit_amount_micro_paise: "10000000000",
+        purchase_status: "pending",
+      }),
+      true
+    )
+    assert.equal(
+      isCheckoutOrderResponse({
+        id: PURCHASE_ID,
+        purchase_status: "reconciliation_required",
+      }),
+      false
+    )
+  })
+
+  it("enforces purchase terminal, resume, and reconcile lifecycle guards", () => {
+    assert.equal(
+      isPurchaseTerminal({ purchase_status: "paid", funding_status: "funded" }),
+      true
+    )
+    assert.equal(
+      isPurchaseTerminal({
+        purchase_status: "pending",
+        funding_status: "not_funded",
+      }),
+      false
+    )
+    assert.equal(
+      canResumePurchaseCheckout({
+        purchase_status: "pending",
+        funding_status: "not_funded",
+        gateway_order_id: "order_1",
+      }),
+      true
+    )
+    assert.equal(
+      canResumePurchaseCheckout({
+        purchase_status: "paid",
+        funding_status: "funded",
+        gateway_order_id: "order_1",
+      }),
+      false
+    )
+    assert.equal(
+      canReconcilePurchase({
+        purchase_status: "financial_exception",
+        funding_status: "not_funded",
+      }),
+      false
+    )
+    assert.match(
+      getCreditPurchaseErrorMessage(
+        { code: "CREDIT_PURCHASES_UNAVAILABLE" },
+        "fallback"
+      ),
+      /not enabled/
+    )
+  })
+})
+
+describe("credit purchase api (COM-FE-19)", () => {
+  let lastPost: {
+    url?: string
+    body?: unknown
+    config?: Record<string, unknown>
+  } = {}
+  let lastGet: { url?: string; config?: Record<string, unknown> } = {}
+  let mockResponse: unknown = {}
+
+  beforeEach(() => {
+    lastPost = {}
+    lastGet = {}
+    mockResponse = {}
+    http.post = (async (
+      url: string,
+      body?: unknown,
+      config?: Record<string, unknown>
+    ) => {
+      lastPost = { url, body, config }
+      return { data: mockResponse }
+    }) as typeof http.post
+    http.get = (async (url: string, config?: Record<string, unknown>) => {
+      lastGet = { url, config }
+      return { data: mockResponse }
+    }) as typeof http.get
+  })
+
+  it("creates purchase orders with Idempotency-Key header", async () => {
+    mockResponse = {
+      data: {
+        id: PURCHASE_ID,
+        purchase_reference: "CP-2026-0002",
+        razorpay_order_id: "order_abc",
+        razorpay_key_id: "rzp_test_abc",
+        amount: 100000,
+        currency: "INR",
+        credit_amount_micro_paise: "100000000000",
+        purchase_status: "pending",
+      },
+    }
+
+    const result = await createCommunicationCreditPurchase(
+      INSTITUTE_ID,
+      { credit_amount_micro_paise: "100000000000" },
+      "comm-credit-key-1"
+    )
+    assert.equal(
+      lastPost.url,
+      `/institutes/${INSTITUTE_ID}/communication/credits/purchases`
+    )
+    const headers = lastPost.config?.headers as Record<string, string>
+    assert.equal(headers["Idempotency-Key"], "comm-credit-key-1")
+    assert.equal(isCheckoutOrderResponse(result), true)
+  })
+
+  it("gets, verifies, and reconciles purchases using exact backend endpoints", async () => {
+    const samplePurchase = {
+      id: PURCHASE_ID,
+      purchase_reference: "CP-2026-0002",
+      requested_credit_micro_paise: "100000000000",
+      tax_micro_paise: "0",
+      fee_micro_paise: "0",
+      payable_micro_paise: "100000000000",
+      currency: "INR",
+      gateway_environment: "test",
+      gateway_order_id: "order_abc",
+      gateway_payment_id: "pay_xyz",
+      purchase_status: "paid",
+      payment_status: "captured",
+      funding_status: "funded",
+      created_at: "2026-12-27T10:00:00.000Z",
+      credit_funded_at: "2026-12-27T10:01:00.000Z",
+    }
+
+    mockResponse = { data: samplePurchase }
+    const detail = await getCommunicationCreditPurchase(
+      INSTITUTE_ID,
+      PURCHASE_ID
+    )
+    assert.equal(
+      lastGet.url,
+      `/institutes/${INSTITUTE_ID}/communication/credits/purchases/${PURCHASE_ID}`
+    )
+    assert.equal(detail.id, PURCHASE_ID)
+
+    const verified = await verifyCommunicationCreditPurchase(
+      INSTITUTE_ID,
+      PURCHASE_ID,
+      {
+        razorpay_payment_id: "pay_xyz123",
+        razorpay_signature: "a".repeat(64),
+      }
+    )
+    assert.equal(
+      lastPost.url,
+      `/institutes/${INSTITUTE_ID}/communication/credits/purchases/${PURCHASE_ID}/verify`
+    )
+    assert.equal(verified.funding_status, "funded")
+
+    mockResponse = {
+      data: {
+        id: PURCHASE_ID,
+        purchase_status: "reconciliation_required",
+      },
+    }
+    const reconciled = await reconcileCommunicationCreditPurchase(
+      INSTITUTE_ID,
+      PURCHASE_ID
+    )
+    assert.equal(
+      lastPost.url,
+      `/institutes/${INSTITUTE_ID}/communication/credits/purchases/${PURCHASE_ID}/reconcile`
+    )
+    assert.equal(reconciled.purchase_status, "reconciliation_required")
   })
 })

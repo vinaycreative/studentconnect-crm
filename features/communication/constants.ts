@@ -10,12 +10,8 @@ import type {
 } from "./communication.types"
 
 /**
- * Exact institute-facing permission keys documented under `docs/api/`.
- *
- * Contract gap: `docs/api/communication-credit-purchases.md` requires "the
- * purchase permission" for `POST /communication/credits/purchases`, `/verify`,
- * and `/reconcile`, without naming the exact key. Do not invent a permission
- * string here until backend documentation confirms it.
+ * Exact institute-facing permission keys documented under `docs/api/` and
+ * verified against `../studentconnect-backend` route guards.
  */
 export const COMMUNICATION_PERMISSIONS = {
   announcementsRead: "communication.announcements.read",
@@ -33,6 +29,7 @@ export const COMMUNICATION_PERMISSIONS = {
   templatesManage: "communication.templates.manage",
   accountingRead: "communication.accounting.read",
   creditsRead: "communication.credits.read",
+  creditsPurchase: "communication.credits.purchase",
 } as const
 
 export type CommunicationPermission =
@@ -126,6 +123,7 @@ export const COMMUNICATION_SETTINGS_ACCESS_PERMISSIONS = [
 export const COMMUNICATION_USAGE_ACCESS_PERMISSIONS = [
   COMMUNICATION_PERMISSIONS.accountingRead,
   COMMUNICATION_PERMISSIONS.creditsRead,
+  COMMUNICATION_PERMISSIONS.creditsPurchase,
   COMMUNICATION_PERMISSIONS.requestsRead,
 ] as const
 
@@ -302,14 +300,17 @@ export const COMMUNICATION_USAGE_ROUTES = {
   },
   credits: {
     id: "usage-credits",
-    title: "Credit purchases",
+    title: "Credits",
     href: "/settings/communication/credits",
     description:
-      "Review prepaid communication credit purchases and checkout verification status.",
+      "View your prepaid communication balance, add credits with Razorpay, and track purchase status.",
     apiDoc: "docs/api/communication-credit-purchases.md",
     requireSubscription: true,
-    anyPermissions: [COMMUNICATION_PERMISSIONS.creditsRead],
-    note: "Read-only permission is documented as communication.credits.read. The backend purchase-initialization permission key is not yet named in docs/api/communication-credit-purchases.md.",
+    anyPermissions: [
+      COMMUNICATION_PERMISSIONS.accountingRead,
+      COMMUNICATION_PERMISSIONS.creditsRead,
+      COMMUNICATION_PERMISSIONS.creditsPurchase,
+    ],
   },
   transactions: {
     id: "usage-transactions",

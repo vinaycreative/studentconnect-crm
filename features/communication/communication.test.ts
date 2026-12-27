@@ -227,9 +227,10 @@ describe("communication foundation", () => {
       false
     )
 
-    // Ensure no invented credit-purchase write permission key exists.
+    // Confirmed against backend credit-purchases.routes.ts:17 (`communication.credits.purchase`).
+    // Ensure no invented `communication.credits.manage` key exists.
     const allKnownPermissions = Object.values(COMMUNICATION_PERMISSIONS)
-    assert.equal(allKnownPermissions.includes("communication.credits.purchase" as never), false)
+    assert.equal(allKnownPermissions.includes("communication.credits.purchase"), true)
     assert.equal(allKnownPermissions.includes("communication.credits.manage" as never), false)
 
     // Verify self-scoped preferences route explicitly opts out of permission/subscription requirements.
