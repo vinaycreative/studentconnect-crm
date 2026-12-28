@@ -6,6 +6,7 @@ import type {
 } from "./communication.types"
 import type {
   ALL_REQUEST_TYPES,
+  CONTEXTUAL_RESOURCE_TYPES,
   cancelCommunicationRequestPayloadSchema,
   channelCostEstimateSchema,
   channelReadinessPreviewSchema,
@@ -21,6 +22,7 @@ import type {
   rescheduleCommunicationRequestPayloadSchema,
   sampleRecipientPreviewSchema,
   smsSegmentEstimateSchema,
+  sourceReferenceSchema,
   submitCommunicationRequestPayloadSchema,
   submitCommunicationRequestResponseSchema,
   templateCompositionSchema,
@@ -30,6 +32,10 @@ import type { SafeTemplate } from "./templates.types"
 export type CommunicationRequestType = z.output<
   typeof communicationRequestTypeSchema
 >
+
+export type ContextualResourceType = (typeof CONTEXTUAL_RESOURCE_TYPES)[number]
+
+export type CommunicationSourceReference = z.output<typeof sourceReferenceSchema>
 
 export type CommunicationCompositionMode = z.output<
   typeof communicationCompositionModeSchema

@@ -5,8 +5,8 @@ import Link from "next/link"
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
-  CheckCircle2Icon,
   CircleAlertIcon,
+  ClockIcon,
   InfoIcon,
   RefreshCwIcon,
   ShieldAlertIcon,
@@ -15,7 +15,14 @@ import {
 import { PageHeader } from "@/components/shared/page-header"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useInstitute } from "@/features/institutes"
 
@@ -32,6 +39,7 @@ import { useSubmitCommunication } from "../hooks/use-submit-communication"
 import type {
   CommunicationComposerDraft,
   CommunicationRequestType,
+  CommunicationSourceReference,
   CompositionFormState,
   SubmitCommunicationRequestResult,
 } from "../requests.types"
@@ -39,7 +47,10 @@ import {
   buildCommunicationPreviewPayload,
   canUseCustomComposition,
   deriveDefaultRequestType,
+  formatDateTimeInTimezone,
   generateIdempotencyKey,
+  getDeviceTimezone,
+  isIsoTimestampInFuture,
   validateCompositionState,
   zonedDateTimeToIso,
 } from "../requests.utils"
@@ -48,7 +59,7 @@ import { AudienceSummary } from "./audience-summary"
 import { MessageCompositionStep } from "./message-composition-step"
 import { MessageReviewStep } from "./message-review-step"
 
-type ComposerStep = "audience" | "compose" | "review"
+type ComposerView = "compose" | "review"
 
 const DEFAULT_AUDIENCE: AudienceSelectionValue = {
   targets: [],
@@ -57,7 +68,7 @@ const DEFAULT_AUDIENCE: AudienceSelectionValue = {
 }
 
 const DEFAULT_COMPOSITION: CompositionFormState = {
-  mode: "template",
+  mode: "custom",
   title: "",
   subject: "",
   content: "",
@@ -66,15 +77,16 @@ const DEFAULT_COMPOSITION: CompositionFormState = {
 }
 
 export type MessagesComposerWorkspaceProps = {
-  /** Future contextual initialization boundary (COM-FE-21). */
+  /** Contextual initialization boundary (reused by COM-FE-27). */
   initialAudience?: AudienceSelectionValue
   initialCategory?: CommunicationCategory
   initialRequestType?: CommunicationRequestType
+  initialSourceReference?: CommunicationSourceReference | null
   /** Optional consumer hook for review/submission observers. */
   onDraftReady?: (draft: CommunicationComposerDraft) => void
   /** Optional callback to return to the Messages list view. */
   onReturnToMessages?: () => void
-  /** Optional contextual back navigation when launched from another CRM module (COM-FE-21). */
+  /** Optional contextual back navigation when launched from another CRM module. */
   returnTo?: string | null
   sourceLabel?: string | null
 }
@@ -96,12 +108,14 @@ function buildCompositionSignature(
   requestType: CommunicationRequestType,
   category: CommunicationCategory,
   audience: AudienceSelectionValue,
-  composition: CompositionFormState
+  composition: CompositionFormState,
+  sourceReference: CommunicationSourceReference | null
 ): string {
   return JSON.stringify({
     instituteId,
     requestType,
     category,
+    sourceReference: sourceReference ?? null,
     targets: audience.targets.map((item) => item.key).sort(),
     categories: [...audience.recipient_categories].sort(),
     channels: [...audience.channels].sort(),
@@ -125,6 +139,7 @@ function MessagesComposerInner({
   initialAudience,
   initialCategory,
   initialRequestType,
+  initialSourceReference,
   onReturnToMessages,
   returnTo,
   sourceLabel,
@@ -139,11 +154,12 @@ function MessagesComposerInner({
   initialAudience?: AudienceSelectionValue
   initialCategory?: CommunicationCategory
   initialRequestType?: CommunicationRequestType
+  initialSourceReference?: CommunicationSourceReference | null
   onReturnToMessages?: () => void
   returnTo?: string | null
   sourceLabel?: string | null
 }) {
-  const [step, setStep] = useState<ComposerStep>("audience")
+  const [view, setView] = useState<ComposerView>("compose")
   const [audience, setAudience] = useState<AudienceSelectionValue>(
     initialAudience ?? DEFAULT_AUDIENCE
   )
@@ -152,8 +168,13 @@ function MessagesComposerInner({
   )
   const [requestTypeOverride, setRequestTypeOverride] =
     useState<CommunicationRequestType | null>(initialRequestType ?? null)
-  const [composition, setComposition] =
-    useState<CompositionFormState>(DEFAULT_COMPOSITION)
+  const [composition, setComposition] = useState<CompositionFormState>(() => {
+    const startAudience = initialAudience ?? DEFAULT_AUDIENCE
+    if (!canUseCustomComposition(startAudience.channels)) {
+      return { ...DEFAULT_COMPOSITION, mode: "template" }
+    }
+    return DEFAULT_COMPOSITION
+  })
   const [simulateExternal, setSimulateExternal] = useState(false)
   const [allowPartialChannels, setAllowPartialChannels] = useState(false)
   const [deliveryTiming, setDeliveryTiming] = useState<"now" | "schedule">(
@@ -161,12 +182,14 @@ function MessagesComposerInner({
   )
   const [scheduleDate, setScheduleDate] = useState("")
   const [scheduleTime, setScheduleTime] = useState("10:00")
+  const [scheduleError, setScheduleError] = useState<string | null>(null)
   const [submitResult, setSubmitResult] =
     useState<SubmitCommunicationRequestResult | null>(null)
   const [lastIdempotencyKey, setLastIdempotencyKey] = useState<string | null>(
     null
   )
 
+  const sourceReference = initialSourceReference ?? null
   const idempotencyRef = useRef<{ signature: string; key: string } | null>(null)
 
   const audiencePreview = useAudiencePreview()
@@ -234,10 +257,10 @@ function MessagesComposerInner({
   const audienceUnavailableReason = useMemo(() => {
     if (!hasCompleteAudience) return null
     if (!isAudienceStatelessCompatible) {
-      return "Enquiry targets and categories are resolved with composition via POST /communication/preview in the Compose and Review steps."
+      return "Enquiry recipients are resolved with composition during message preview."
     }
     if (!canUseAnnouncementsPreview) {
-      return "Stateless audience preview requires communication.announcements.read. Continue to Compose to preview via POST /communication/preview."
+      return "Stateless audience preview requires communication.announcements.read. Use Review message for full eligibility preview."
     }
     return null
   }, [
@@ -284,8 +307,9 @@ function MessagesComposerInner({
         category,
         audience,
         composition,
+        sourceReference,
       }),
-    [audience, category, composition, requestType]
+    [audience, category, composition, requestType, sourceReference]
   )
 
   const compositionSignature = useMemo(
@@ -295,9 +319,10 @@ function MessagesComposerInner({
         requestType,
         category,
         audience,
-        composition
+        composition,
+        sourceReference
       ),
-    [audience, category, composition, instituteId, requestType]
+    [audience, category, composition, instituteId, requestType, sourceReference]
   )
   const isMessagePreviewCurrent =
     messagePreview.resolvedSignature === compositionSignature
@@ -312,6 +337,13 @@ function MessagesComposerInner({
     canReadRequests &&
     !isSubscriptionRestricted
 
+  const scheduledIso =
+    deliveryTiming === "schedule"
+      ? zonedDateTimeToIso(scheduleDate, scheduleTime, instituteTimezone)
+      : null
+  const deviceTz = getDeviceTimezone()
+  const showDeviceTz = Boolean(deviceTz && deviceTz !== instituteTimezone)
+
   const handleRunMessagePreview = () => {
     if (!canRunMessagePreview || !preparedPayload) return
     void messagePreview.runPreview(preparedPayload, compositionSignature)
@@ -323,8 +355,19 @@ function MessagesComposerInner({
     void costEstimate.runEstimate(preparedPayload, compositionSignature)
   }
 
-  const handleGoToReview = () => {
-    setStep("review")
+  const handleReviewMessage = () => {
+    if (deliveryTiming === "schedule") {
+      if (!scheduleDate || !scheduleTime || !scheduledIso) {
+        setScheduleError("Choose a valid date and time to schedule.")
+        return
+      }
+      if (!isIsoTimestampInFuture(scheduledIso)) {
+        setScheduleError("Scheduled time must be in the future.")
+        return
+      }
+    }
+    setScheduleError(null)
+    setView("review")
     if (
       canRunMessagePreview &&
       preparedPayload &&
@@ -337,18 +380,18 @@ function MessagesComposerInner({
 
   const handleConfirmSubmit = () => {
     if (!preparedPayload || !canSendRequests || isSubscriptionRestricted) return
-    const scheduledIso =
+    const finalScheduledIso =
       deliveryTiming === "schedule"
         ? zonedDateTimeToIso(scheduleDate, scheduleTime, instituteTimezone)
         : undefined
-    if (deliveryTiming === "schedule" && !scheduledIso) return
+    if (deliveryTiming === "schedule" && !finalScheduledIso) return
 
     const submissionSignature = JSON.stringify({
       compositionSignature,
       simulateExternal,
       allowPartialChannels,
       deliveryTiming,
-      scheduledIso: scheduledIso ?? null,
+      scheduledIso: finalScheduledIso ?? null,
     })
     if (
       !idempotencyRef.current ||
@@ -366,7 +409,7 @@ function MessagesComposerInner({
       {
         ...preparedPayload,
         idempotency_key: idempotencyKey,
-        ...(scheduledIso ? { scheduled_at: scheduledIso } : {}),
+        ...(finalScheduledIso ? { scheduled_at: finalScheduledIso } : {}),
         simulate_external: simulateExternal,
         allow_partial_channels: allowPartialChannels,
       },
@@ -388,6 +431,7 @@ function MessagesComposerInner({
     setDeliveryTiming("now")
     setScheduleDate("")
     setScheduleTime("10:00")
+    setScheduleError(null)
     setSubmitResult(null)
     setLastIdempotencyKey(null)
     idempotencyRef.current = null
@@ -395,16 +439,22 @@ function MessagesComposerInner({
     messagePreview.reset()
     costEstimate.reset()
     submitMutation.reset()
-    setStep("audience")
+    setView("compose")
   }
+
+  const canGoToReview = validation.isValid && !isSubscriptionRestricted
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Messages"
-        description="Unified individual and bulk communication workspace: Audience, Compose, and Review."
+        title={view === "review" ? "Review message" : "Send message"}
+        description={
+          view === "review"
+            ? "Verify eligible recipients, rendered preview, and estimated cost before submitting."
+            : "Send an individual, bulk, or scheduled message using one unified composer."
+        }
         actions={
-          step === "audience" ? (
+          view === "compose" ? (
             <div className="flex flex-wrap gap-2">
               {returnTo ? (
                 <Button
@@ -426,39 +476,11 @@ function MessagesComposerInner({
                 </Button>
               ) : null}
               <Button
-                variant="outline"
                 size="sm"
-                disabled={!canResolveAudience || audiencePreview.isPending}
-                onClick={handleResolveAudience}
+                disabled={!canGoToReview}
+                onClick={handleReviewMessage}
               >
-                <RefreshCwIcon />
-                {audiencePreview.isPending ? "Resolving…" : "Resolve audience"}
-              </Button>
-              <Button
-                size="sm"
-                disabled={!hasCompleteAudience || isSubscriptionRestricted}
-                onClick={() => setStep("compose")}
-              >
-                Continue to Compose
-                <ArrowRightIcon />
-              </Button>
-            </div>
-          ) : step === "compose" ? (
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setStep("audience")}
-              >
-                <ArrowLeftIcon />
-                Audience
-              </Button>
-              <Button
-                size="sm"
-                disabled={!validation.isValid || isSubscriptionRestricted}
-                onClick={handleGoToReview}
-              >
-                Continue to Review
+                Review message
                 <ArrowRightIcon />
               </Button>
             </div>
@@ -466,10 +488,10 @@ function MessagesComposerInner({
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setStep("compose")}
+              onClick={() => setView("compose")}
             >
               <ArrowLeftIcon />
-              Back to Compose
+              Edit message
             </Button>
           )
         }
@@ -481,8 +503,8 @@ function MessagesComposerInner({
           <AlertTitle>Subscription required</AlertTitle>
           <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
             <span>
-              An active subscription or trial is required to use Messages. Your
-              role permissions remain unaffected.
+              An active subscription or trial is required to send or schedule
+              messages. Your role permissions remain unaffected.
             </span>
             <Button
               variant="outline"
@@ -495,108 +517,191 @@ function MessagesComposerInner({
         </Alert>
       ) : null}
 
-      <nav
-        aria-label="Message composition steps"
-        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card px-4 py-2.5"
-      >
-        {(
-          [
-            { id: "audience", index: 1, label: "Audience" },
-            { id: "compose", index: 2, label: "Compose" },
-            { id: "review", index: 3, label: "Review" },
-          ] as const
-        ).map((item) => {
-          const active = step === item.id
-          const completed =
-            (item.id === "audience" && step !== "audience") ||
-            (item.id === "compose" && step === "review")
-          const disabledTab =
-            (item.id === "compose" && !hasCompleteAudience) ||
-            (item.id === "review" && !validation.isValid)
-          return (
-            <button
-              key={item.id}
-              type="button"
-              disabled={disabledTab}
-              aria-current={active ? "step" : undefined}
-              onClick={() =>
-                item.id === "review" ? handleGoToReview() : setStep(item.id)
-              }
-              className={`inline-flex items-center gap-2 rounded-md px-2 py-1 text-sm transition-colors disabled:opacity-50 ${
-                active
-                  ? "font-semibold text-foreground"
-                  : completed
-                    ? "font-medium text-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {completed ? (
-                <CheckCircle2Icon className="size-4 text-emerald-600" />
-              ) : (
-                <span
-                  className={`flex size-5 items-center justify-center rounded-full border text-xs ${
-                    active
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-muted-foreground/40 text-muted-foreground"
-                  }`}
-                >
-                  {item.index}
-                </span>
-              )}
-              <span>{item.label}</span>
-            </button>
-          )
-        })}
-      </nav>
-
-      {step === "audience" ? (
-        <div className="space-y-4">
+      {view === "compose" ? (
+        <div className="space-y-5">
+          {/* 1. Recipient & channel selection */}
           <AudienceSelector
             value={audience}
             onChange={handleAudienceChange}
             allowEnquiries
             disabled={isSubscriptionRestricted}
           />
-          <AudienceSummary
-            result={isAudiencePreviewCurrent ? audiencePreview.data : null}
-            selectedChannels={audience.channels}
-            isPending={audiencePreview.isPending}
-            isStale={isAudiencePreviewStale}
-            error={isAudiencePreviewCurrent ? audiencePreview.error : null}
-            hasSelection={hasCompleteAudience}
-            unavailableReason={audienceUnavailableReason}
-            onRetry={handleResolveAudience}
-            onResolve={handleResolveAudience}
-            canResolve={canResolveAudience}
+
+          {hasCompleteAudience ? (
+            <AudienceSummary
+              result={isAudiencePreviewCurrent ? audiencePreview.data : null}
+              selectedChannels={audience.channels}
+              isPending={audiencePreview.isPending}
+              isStale={isAudiencePreviewStale}
+              error={isAudiencePreviewCurrent ? audiencePreview.error : null}
+              hasSelection={hasCompleteAudience}
+              unavailableReason={audienceUnavailableReason}
+              onRetry={handleResolveAudience}
+              onResolve={handleResolveAudience}
+              canResolve={canResolveAudience}
+            />
+          ) : null}
+
+          {/* 2. Message content & optional template */}
+          <MessageCompositionStep
+            requestType={requestType}
+            category={category}
+            audience={audience}
+            composition={composition}
+            validationErrors={validation.errors}
+            previewResult={isMessagePreviewCurrent ? messagePreview.data : null}
+            isPreviewPending={messagePreview.isPending}
+            isPreviewStale={isMessagePreviewStale}
+            previewError={isMessagePreviewCurrent ? messagePreview.error : null}
+            canPreview={canRunMessagePreview}
+            disabled={isSubscriptionRestricted}
+            onRequestTypeChange={setRequestTypeOverride}
+            onCategoryChange={(next) => {
+              setCategory(next)
+              setSubmitResult(null)
+              submitMutation.reset()
+            }}
+            onCompositionChange={(next) => {
+              setComposition(next)
+              setSubmitResult(null)
+              submitMutation.reset()
+            }}
+            onEditAudience={() => {
+              window.scrollTo({ top: 0, behavior: "smooth" })
+            }}
+            onRunPreview={handleRunMessagePreview}
           />
+
+          {/* 3. Delivery timing (date/time shown only when scheduling) */}
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <ClockIcon className="size-4 text-muted-foreground" />
+                    When to send
+                  </CardTitle>
+                  <CardDescription>
+                    Queue for immediate processing or schedule for a future date
+                    and time ({instituteTimezone}).
+                  </CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4 pt-0">
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Delivery timing">
+                <Button
+                  type="button"
+                  size="sm"
+                  role="radio"
+                  aria-checked={deliveryTiming === "now"}
+                  variant={deliveryTiming === "now" ? "default" : "outline"}
+                  disabled={isSubscriptionRestricted}
+                  onClick={() => {
+                    setDeliveryTiming("now")
+                    setScheduleError(null)
+                    submitMutation.reset()
+                  }}
+                >
+                  Send now
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  role="radio"
+                  aria-checked={deliveryTiming === "schedule"}
+                  variant={deliveryTiming === "schedule" ? "default" : "outline"}
+                  disabled={isSubscriptionRestricted}
+                  onClick={() => {
+                    setDeliveryTiming("schedule")
+                    submitMutation.reset()
+                  }}
+                >
+                  Schedule for later
+                </Button>
+              </div>
+
+              {deliveryTiming === "schedule" ? (
+                <div className="space-y-2 border-t pt-4">
+                  <div className="grid max-w-md gap-3 sm:grid-cols-2">
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="composer-schedule-date"
+                        className="text-xs font-medium text-muted-foreground"
+                      >
+                        Date ({instituteTimezone})
+                      </label>
+                      <Input
+                        id="composer-schedule-date"
+                        type="date"
+                        disabled={isSubscriptionRestricted}
+                        value={scheduleDate}
+                        onChange={(event) => {
+                          setScheduleDate(event.target.value)
+                          setScheduleError(null)
+                          submitMutation.reset()
+                        }}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="composer-schedule-time"
+                        className="text-xs font-medium text-muted-foreground"
+                      >
+                        Time ({instituteTimezone})
+                      </label>
+                      <Input
+                        id="composer-schedule-time"
+                        type="time"
+                        disabled={isSubscriptionRestricted}
+                        value={scheduleTime}
+                        onChange={(event) => {
+                          setScheduleTime(event.target.value)
+                          setScheduleError(null)
+                          submitMutation.reset()
+                        }}
+                      />
+                    </div>
+                  </div>
+                  {scheduledIso && showDeviceTz ? (
+                    <p className="text-xs text-muted-foreground">
+                      Device time ({deviceTz}):{" "}
+                      {formatDateTimeInTimezone(scheduledIso, deviceTz)}
+                    </p>
+                  ) : null}
+                  {scheduleError ? (
+                    <p className="text-xs text-destructive">{scheduleError}</p>
+                  ) : null}
+                  <p className="text-xs text-muted-foreground">
+                    Scheduled recipients are re-resolved at execution time using
+                    your pinned template version.
+                  </p>
+                </div>
+              ) : null}
+            </CardContent>
+          </Card>
+
+          {/* Compact bottom primary CTA */}
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {onReturnToMessages ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onReturnToMessages}
+              >
+                Cancel
+              </Button>
+            ) : null}
+            <Button
+              size="sm"
+              disabled={!canGoToReview}
+              onClick={handleReviewMessage}
+            >
+              Review message
+              <ArrowRightIcon />
+            </Button>
+          </div>
         </div>
-      ) : step === "compose" ? (
-        <MessageCompositionStep
-          requestType={requestType}
-          category={category}
-          audience={audience}
-          composition={composition}
-          validationErrors={validation.errors}
-          previewResult={isMessagePreviewCurrent ? messagePreview.data : null}
-          isPreviewPending={messagePreview.isPending}
-          isPreviewStale={isMessagePreviewStale}
-          previewError={isMessagePreviewCurrent ? messagePreview.error : null}
-          canPreview={canRunMessagePreview}
-          disabled={isSubscriptionRestricted}
-          onRequestTypeChange={setRequestTypeOverride}
-          onCategoryChange={(next) => {
-            setCategory(next)
-            setSubmitResult(null)
-            submitMutation.reset()
-          }}
-          onCompositionChange={(next) => {
-            setComposition(next)
-            setSubmitResult(null)
-            submitMutation.reset()
-          }}
-          onEditAudience={() => setStep("audience")}
-          onRunPreview={handleRunMessagePreview}
-        />
       ) : (
         <MessageReviewStep
           requestType={requestType}
@@ -647,8 +752,8 @@ function MessagesComposerInner({
             submitMutation.reset()
           }}
           onRefreshReview={handleRefreshReview}
-          onEditAudience={() => setStep("audience")}
-          onEditCompose={() => setStep("compose")}
+          onEditAudience={() => setView("compose")}
+          onEditCompose={() => setView("compose")}
           onConfirmSubmit={handleConfirmSubmit}
           onComposeAnother={handleComposeAnother}
           onReturnToMessages={onReturnToMessages}
@@ -679,7 +784,7 @@ export function MessagesComposerWorkspace(
 
   if (authorization.isLoading || (!authorization.isReady && !isError)) {
     return (
-      <div className="space-y-6" aria-busy="true" aria-label="Loading Messages">
+      <div className="space-y-6" aria-busy="true" aria-label="Loading composer">
         <div className="space-y-2">
           <Skeleton className="h-7 w-48" />
           <Skeleton className="h-4 w-96 max-w-full" />
@@ -761,6 +866,7 @@ export function MessagesComposerWorkspace(
       initialAudience={props.initialAudience}
       initialCategory={props.initialCategory}
       initialRequestType={props.initialRequestType}
+      initialSourceReference={props.initialSourceReference}
       onReturnToMessages={props.onReturnToMessages}
       returnTo={props.returnTo}
       sourceLabel={props.sourceLabel}

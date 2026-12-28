@@ -476,7 +476,9 @@ export function MessageCompositionStep({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {COMMUNICATION_CATEGORIES.map((item) => (
+                {COMMUNICATION_CATEGORIES.filter(
+                  (item) => item !== "subscription"
+                ).map((item) => (
                   <SelectItem key={item} value={item}>
                     {CATEGORY_LABELS[item]}
                   </SelectItem>

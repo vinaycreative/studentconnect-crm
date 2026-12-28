@@ -54,6 +54,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import { useInstitute } from "@/features/institutes"
+import { cn } from "@/lib/utils"
 
 import type {
   CommunicationRecipientCategory,
@@ -859,8 +860,8 @@ export function DeliveriesManagementView() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Delivery history"
-        description="Track recipient-level external delivery status, attempts, and reconciliation."
+        title="History"
+        description="Track external delivery records, statuses, attempts, and reconciliation."
         actions={
           <div className="flex gap-2">
             <Button
@@ -886,6 +887,22 @@ export function DeliveriesManagementView() {
         }
       />
 
+      <Alert>
+        <InfoIcon />
+        <AlertDescription className="text-xs">
+          History displays external delivery records (Email, SMS, and WhatsApp).
+          Built-in in-app request status is available under{" "}
+          <Link
+            href="/communication/messages"
+            className="font-medium underline underline-offset-4 hover:text-foreground"
+          >
+            Messages
+          </Link>
+          ; automatic in-app notifications are not exposed in this external
+          delivery ledger.
+        </AlertDescription>
+      </Alert>
+
       {!isLoading && isSubscriptionRestricted ? (
         <Alert>
           <InfoIcon />
@@ -905,20 +922,34 @@ export function DeliveriesManagementView() {
         </Alert>
       ) : null}
 
-      <div className="flex flex-wrap gap-1.5" role="tablist">
-        {STATUS_PILLS.map((pill) => (
-          <Button
-            key={pill.id}
-            size="sm"
-            variant={statusFilter === pill.id ? "default" : "outline"}
-            onClick={() => {
-              setStatusFilter(pill.id)
-              setOffset(0)
-            }}
-          >
-            {pill.label}
-          </Button>
-        ))}
+      <div
+        className="flex items-center gap-5 overflow-x-auto border-b"
+        role="tablist"
+        aria-label="Delivery status filters"
+      >
+        {STATUS_PILLS.map((pill) => {
+          const active = statusFilter === pill.id
+          return (
+            <button
+              key={pill.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                setStatusFilter(pill.id)
+                setOffset(0)
+              }}
+              className={cn(
+                "-mb-px shrink-0 whitespace-nowrap border-b-2 pb-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                active
+                  ? "border-foreground text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {pill.label}
+            </button>
+          )
+        })}
       </div>
 
       {showFilters ? (

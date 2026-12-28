@@ -573,3 +573,85 @@ test("list, get, reschedule, and cancel request endpoints use exact paths", asyn
     http.post = originalPost
   }
 })
+
+test("contextual source_reference contract readiness for COM-FE-27", () => {
+  // Contextual template request may omit explicit template_id/template_key.
+  const contextualPayload = communicationPreviewPayloadSchema.safeParse({
+    request_type: "individual",
+    category: "fees",
+    channels: ["in_app"],
+    recipient_categories: ["student"],
+    targets: [{ audience_type: "student", student_id: STUDENT_ID }],
+    source_reference: {
+      resource_type: "fee_installment",
+      resource_id: TEMPLATE_ID,
+    },
+    composition: {
+      mode: "template",
+      variables: {},
+    },
+  })
+  assert.equal(contextualPayload.success, true)
+
+  // Non-contextual template request still strictly requires template_id or template_key.
+  const nonContextualMissingTemplate = communicationPreviewPayloadSchema.safeParse({
+    request_type: "individual",
+    category: "fees",
+    channels: ["in_app"],
+    recipient_categories: ["student"],
+    targets: [{ audience_type: "student", student_id: STUDENT_ID }],
+    composition: {
+      mode: "template",
+      variables: {},
+    },
+  })
+  assert.equal(nonContextualMissingTemplate.success, false)
+
+  // Reject unsupported contextual resource_type.
+  const invalidContext = communicationPreviewPayloadSchema.safeParse({
+    request_type: "individual",
+    category: "fees",
+    channels: ["in_app"],
+    recipient_categories: ["student"],
+    targets: [{ audience_type: "student", student_id: STUDENT_ID }],
+    source_reference: {
+      resource_type: "unknown_resource",
+      resource_id: TEMPLATE_ID,
+    },
+    composition: { mode: "template", variables: {} },
+  })
+  assert.equal(invalidContext.success, false)
+
+  // Builder forwards source_reference cleanly.
+  const built = buildCommunicationPreviewPayload({
+    requestType: "individual",
+    category: "fees",
+    audience: {
+      targets: [
+        {
+          key: `student:${STUDENT_ID}`,
+          label: "Student",
+          target: { audience_type: "student", student_id: STUDENT_ID },
+        },
+      ],
+      recipient_categories: ["student"],
+      channels: ["in_app"],
+    },
+    composition: {
+      mode: "template",
+      title: "",
+      subject: "",
+      content: "",
+      selectedTemplate: null,
+      variables: {},
+    },
+    sourceReference: {
+      resource_type: "fee_installment",
+      resource_id: TEMPLATE_ID,
+    },
+  })
+  assert.deepEqual(built?.source_reference, {
+    resource_type: "fee_installment",
+    resource_id: TEMPLATE_ID,
+  })
+})
