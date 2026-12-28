@@ -13,11 +13,12 @@ All routes documented here are institute-facing and mounted under `/v1/institute
 
 Returns the effective policy for the institute. Institutes without a persisted `communication_settings` row return deterministic defaults with `version: 0`, `updated_at: null`, and `updated_by_member_id: null`.
 
-Default policy:
+Default policy (including institutes with no saved settings row):
 - `channels`: `{ "in_app": true, "email": legacy ?? false, "sms": legacy ?? false, "whatsapp": legacy ?? false }` (reads optional legacy flags from `institutes.settings.communication`).
-- `categories`: all 9 approved categories enabled (`announcement`, `enquiry`, `student`, `fees`, `attendance`, `academic`, `exam`, `website`, `communication`).
-- `events`: `{}`.
-- `reminders`: `{}`.
+- `categories`: all 10 approved categories enabled (`announcement`, `enquiry`, `student`, `fees`, `attendance`, `academic`, `exam`, `website`, `communication`, `subscription`).
+- `category_channels`: unset values inherit the global channel setting.
+- `events` and `reminders`: effective values merge built-in backend defaults with stored institute overrides; they are not empty effective policies.
+- `low_credit_threshold_micro_paise`: unset/null; low-credit threshold alerts are opt-in.
 - `guardians`: `{ "enabled": false, "targeting": "primary" }`.
 - `quiet_hours`: `{ "enabled": true, "start": "21:00", "end": "08:00" }` (evaluated in `institutes.timezone`).
 
@@ -31,10 +32,14 @@ Request body fields (strict object; at least one section besides `expected_versi
 - `categories`: partial map of approved categories → boolean
 - `events`: partial map of configurable `OUTBOX_EVENT_TYPES` (excludes `auth.*` and `platform.*`) → `{ enabled, recipients, channels }`
 - `reminders`: partial map of approved reminder policies
+- `category_channels`: partial category-to-channel boolean overrides; `null` clears an override and restores inheritance
+- `low_credit_threshold_micro_paise`: positive integer micro-paise or `null` to disable the low-balance threshold
 - `guardians`: partial `{ enabled: boolean, targeting: 'primary' | 'all' }`
 - `quiet_hours`: partial `{ enabled: boolean, start: 'HH:MM', end: 'HH:MM' }` (`start !== end`)
 
 Enabling a channel in settings does not imply provider configuration, subscription entitlement or credit balance. Provider configuration and billing enforcement remain disabled until subsequent tasks.
+
+Effective channel availability is `global channel enabled AND category enabled AND (explicit category-channel override OR inherited global setting)`. The `subscription` category is member-only by policy and defaults to in-app. In-app notifications need no provider credentials or communication credits. Effective defaults are documented in [the COM-BE refinement handoff](communication-refinement-handoff.md); external channels remain subject to eligibility and dispatch gates.
 
 ## Event policies
 
@@ -65,8 +70,9 @@ Supported reminder keys and schedule fields (each extends `{ enabled, recipients
 - `fee_overdue` (`fees`): `{ days_after: int[] }` (1–10 unique values, `1..90`)
 - `assignment_deadline` (`academic`): `{ hours_before: int[] }` (1–10 unique values, `1..168`)
 - `exam_schedule` (`exam`): `{ hours_before: int }` (`1..168`)
+- `subscription_expiry` (`subscription`): `{ days_before: int[] }` (1–10 unique values, `1..90`)
 
-Reminder scheduling and execution are out of scope for COM-BE-04.
+When no reminder override is stored, effective built-in defaults are: enquiry follow-up at due time; fee upcoming at 3 days and due date; fee overdue at days 3, 6, 9, 12 and 15; assignment and examination at 24 hours; subscription expiry at days 7 and 1. Built-in policies are enabled for in-app (students for fee/academic/exam and members for enquiry/subscription). `PUT` replaces the stored override map; built-in defaults remain in effective resolution.
 
 ## Institute member communication preferences & self consent
 

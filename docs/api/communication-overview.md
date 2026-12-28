@@ -1,18 +1,18 @@
 # CRM Communication API Overview
 
-This is the CRM-facing entry point for the institute communication API contracts in this directory. Detailed route payloads, response shapes, filters and validation rules remain in linked endpoint documents; use those documents as endpoint references and treat the implementation details below as known limitations where their contract is incomplete.
+This is the CRM-facing entry point for the institute communication API contracts in this directory. Detailed route payloads, response shapes, filters and validation rules remain in linked endpoint documents. The verified COM-BE-26–37 refinements and COM-FE handoff are summarized in [communication-refinement-handoff.md](communication-refinement-handoff.md).
 
 ## Scope and source
 
 This index covers institute-authenticated CRM APIs under `/v1/institutes/:instituteId`. It excludes platform administration and Student Portal APIs. Provider callbacks are documented only where they are part of a CRM initiated workflow; the CRM does not call provider webhook endpoints.
 
-The source is the completed COM-BE-01–25 implementation documentation and current backend route implementation. COM-BE-25 reports backend acceptance **NOT READY**: unit checks pass, but the full integration suite and worker isolation gates fail; COM-BE-17 paid-delivery reservation/settlement is not wired, and several provider/domain integrations remain incomplete. API documentation availability does not mean real delivery or production readiness.
+The original API contracts began with COM-BE-01–25; this reference also reflects current COM-BE-26–37 backend source inspection. The requested COM-BE-38 final verification report/release gate was not found in the available backend checkout. COM-BE-37 is recorded partial: paid-delivery reservation, settlement/release and dispatch integration remain unwired. API documentation availability does not mean real delivery or production readiness.
 
 ## Contract map
 
 | CRM capability | Institute API group | Contract reference |
 |---|---|---|
-| CRM in-app notification inbox | `GET /notifications`, `GET /notifications/unread-count`, `PATCH /notifications/:id/read`, `POST /notifications/read`, `POST /notifications/read-all` | [crm-notifications.md](crm-notifications.md) |
+| CRM in-app notification inbox and automatic event notices | `GET /notifications`, `GET /notifications/unread-count`, `PATCH /notifications/:id/read`, `POST /notifications/read`, `POST /notifications/read-all`; automatic domain notices are backend-produced | [crm-notifications.md](crm-notifications.md), [communication-refinement-handoff.md](communication-refinement-handoff.md) |
 | Announcement audience preview and lifecycle | `POST /communication/audience-preview`; `/announcements` collection, detail and draft/lifecycle actions | [announcements.md](announcements.md) |
 | Manual individual/bulk communication | `POST /communication/preview`, `/communication/cost-estimate`, `/communication/requests`; request detail, recipients, cancel and reschedule | [communication-requests.md](communication-requests.md) |
 | Scheduling and automated reminders | scheduled request fields/actions, announcement schedules, settings-backed reminder policies | [communication-scheduling.md](communication-scheduling.md), [communication-settings-consent.md](communication-settings-consent.md) |
@@ -78,4 +78,4 @@ Backend producers currently cover selected events: enquiry creation/admission co
 
 ## Backend contract documentation gaps
 
-The backend API reference is not uniformly schema-complete. In particular, provider configuration/supported-provider endpoints, sender identity endpoints, template approval mutations, and some purchase/payment response states are described as operation summaries rather than complete typed request/response schemas. The CRM copy preserves the documented contract and does not infer missing response fields. Before implementing those forms, frontend work should validate their exact payload and response DTOs against `src/modules/communication/**` schemas and services or have backend API docs expanded. No missing endpoint is inferred here.
+The backend API reference is not uniformly schema-complete. In particular, provider configuration/supported-provider endpoints, sender identity endpoints, template approval mutations, and some purchase/payment response states are described as operation summaries rather than complete typed request/response schemas. The CRM copy preserves the documented contract and does not infer missing response fields. Before implementing those forms, frontend work should validate their exact payload and response DTOs against backend communication schemas and services or have backend API docs expanded. No missing endpoint is inferred here. Also, the COM-BE-38 final verification report/release gate was unavailable during COM-FE-23 review.

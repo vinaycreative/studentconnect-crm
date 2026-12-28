@@ -25,7 +25,7 @@ Migrations `20261226220000_com_be_10_scheduled_communication_reminders.sql` and 
 - `POST /v1/institutes/:instituteId/communication/requests` (COM-BE-09) — accepts optional `scheduled_at` (future ISO timestamp with offset). Creates `status: 'scheduled'`, `schedule_revision: 1` without freezing recipients or enqueuing outbox until due time.
 - `POST /v1/institutes/:instituteId/communication/requests/:requestId/reschedule` (`communication.requests.send`) — `{ scheduled_at, expected_schedule_revision? }`. Invalidates prior schedule occurrence by incrementing `schedule_revision`.
 - `POST /v1/institutes/:instituteId/communication/requests/:requestId/cancel` — cancels eligible `scheduled` requests; workers and scheduler ignore cancelled rows.
-- Reminder policies continue to use COM-BE-04's existing `/v1/institutes/:instituteId/communication/settings` and `/reminders` endpoints.
+- Reminder policies continue to use the existing `/v1/institutes/:instituteId/communication/settings` and `/reminders` endpoints. Current built-in in-app policies include enquiry follow-up at due time, fee reminders 3 days before/on due date and days 3/6/9/12/15 overdue, assignment and exam reminders 24 hours ahead, and subscription expiry reminders 7 and 1 day ahead. See [communication settings](communication-settings-consent.md) and the [COM-BE refinement handoff](communication-refinement-handoff.md) for defaults and customization bounds.
 
 ## Runtime configuration
 
@@ -40,4 +40,6 @@ Disabled by default; runs inside the existing worker entrypoint (`src/modules/co
 
 - `calculateReminderOccurrences(...)` in `src/modules/communication/scheduler/reminder-engine.ts` computes deterministic, bounded occurrences (`before_*`, `at_due`/`on_due_date`, `after_*`) from COM-BE-04 reminder policies with stable keys `${category}:${resourceType}:${resourceId}:v${deadlineRevision}:${intervalKey}`.
 - `DomainReminderHandler` / `ReminderHandlerRegistry` in `src/modules/communication/scheduler/reminder-registry.ts` enforces mandatory `revalidate()` before any reminder occurrence is queued so paid installments, completed follow-ups, cancelled lectures, rescheduled exams, submitted assignments, and renewed subscriptions suppress obsolete reminders.
-- Domain-specific reminder producers are pending **COM-BE-19 through COM-BE-22**.
+- Domain-specific reminder producers are implemented for enquiry follow-up, fee installments, assignments, examinations and subscription expiry. Each handler revalidates current domain state before queueing. Runtime remains disabled by default; this does not imply external delivery readiness.
+
+Reminder occurrence state is internal scheduler bookkeeping, not a CRM endpoint: `pending`, `queued`, `dispatched`, `suppressed`, `deferred`, `expired`, or `failed`. A successful in-app notification records `dispatched`. Suppression records a reason such as `INSTALLMENT_SETTLED`, `INSTALLMENT_RESCHEDULED`, `FOLLOWUP_COMPLETED`, `ENQUIRY_CONVERTED`, `ASSIGNMENT_DEADLINE_CHANGED`, `EXAM_SCHEDULE_CHANGED`, `CHANNEL_OR_CATEGORY_DISABLED`, `REMINDER_DISABLED`, `PREFERENCE_DISABLED`, or `RECIPIENT_UNAVAILABLE`; exact reason depends on the handler and current resource. In-app reminders are not held by quiet hours. External-only reminder policies remain unavailable while external delivery is gated.
