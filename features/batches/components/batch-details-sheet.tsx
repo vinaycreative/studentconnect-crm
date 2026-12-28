@@ -1,5 +1,6 @@
 "use client"
 
+import { useState } from "react"
 import Link from "next/link"
 import {
   ArchiveIcon,
@@ -19,10 +20,11 @@ import {
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { COMMUNICATION_PERMISSIONS } from "@/features/communication/constants"
-import { buildContextualComposerHref } from "@/features/communication/contextual.utils"
+import { ContextualCommunicationSheet } from "@/features/communication/components/contextual-communication-sheet"
+import type { ContextualComposerContext } from "@/features/communication/contextual.utils"
 import { useAuthorization, useInstituteEntitlements } from "@/features/institutes"
 import {
   Sheet,
@@ -88,7 +90,12 @@ export function BatchDetailsSheet({
     businessOperationsEnabled &&
     canAccess({ anyPermissions: [COMMUNICATION_PERMISSIONS.requestsSend] })
 
+  const [commContext, setCommContext] = useState<ContextualComposerContext | null>(null)
   const batch = detailQuery.data
+  const canMessageBatch =
+    canSendCommunication &&
+    Boolean(batch) &&
+    (batch?.status === "active" || batch?.status === "upcoming")
 
   const canEdit = batch ? capabilities.canEditBatch(batch) : false
   const canActivate = batch ? capabilities.canActivateBatch(batch) : false
@@ -126,21 +133,28 @@ export function BatchDetailsSheet({
                   {batch.course.name} ({batch.course.code})
                 </Badge>
               </SheetDescription>
-              {canSendCommunication ? (
+              {canMessageBatch && batch ? (
                 <div className="pt-1">
-                  <Link
-                    href={buildContextualComposerHref({
-                      targets: [{ type: "batch", id: batch.id }],
-                      recipientCategories: ["student"],
-                      category: "academic",
-                      returnTo: "/batches",
-                      sourceLabel: "batches",
-                    })}
-                    className={buttonVariants({ size: "sm", variant: "default" })}
+                  <Button
+                    size="sm"
+                    onClick={() =>
+                      setCommContext({
+                        sourceReference: {
+                          resource_type: "batch",
+                          resource_id: batch.id,
+                        },
+                        resourceTitle: batch.name,
+                        resourceSubtitle: `${batch.course.name} · ${batch.branch.name}`,
+                        details: [
+                          { label: "Course", value: batch.course.name },
+                          { label: "Branch", value: batch.branch.name },
+                        ],
+                      })
+                    }
                   >
                     <MessageSquareTextIcon className="size-4" />
-                    Send message
-                  </Link>
+                    Message students
+                  </Button>
                 </div>
               ) : null}
             </div>
@@ -430,6 +444,13 @@ export function BatchDetailsSheet({
           </SheetFooter>
         ) : null}
       </SheetContent>
+      <ContextualCommunicationSheet
+        open={Boolean(commContext)}
+        onOpenChange={(next) => {
+          if (!next) setCommContext(null)
+        }}
+        context={commContext}
+      />
     </Sheet>
   )
 }

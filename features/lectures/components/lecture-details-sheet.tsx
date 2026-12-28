@@ -2,7 +2,10 @@
 
 import { useMemo, useState } from "react"
 import Link from "next/link"
-import { ArrowUpRightIcon, CalendarClockIcon, CheckIcon, LoaderCircleIcon, PlayIcon, UserRoundIcon, XIcon } from "lucide-react"
+import { ArrowUpRightIcon, CalendarClockIcon, CheckIcon, LoaderCircleIcon, MessageSquareTextIcon, PlayIcon, UserRoundIcon, XIcon } from "lucide-react"
+import { ContextualCommunicationSheet } from "@/features/communication/components/contextual-communication-sheet"
+import { COMMUNICATION_PERMISSIONS } from "@/features/communication/constants"
+import type { ContextualComposerContext } from "@/features/communication/contextual.utils"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -17,7 +20,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { useProfessorAssignmentsForBatch } from "@/features/assignments"
 import { useClassroomsList } from "@/features/classrooms"
 import { useCreateLectureAttendanceSession, useAcademicRoster, useAcademicSessions } from "@/features/attendance/hooks/use-academic-attendance"
-import { useAuthorization } from "@/features/institutes"
+import { useAuthorization, useInstituteEntitlements } from "@/features/institutes"
 import { getLectureErrorMessage } from "../errors"
 import { useLectureDetails } from "../hooks/use-lectures"
 import { useLectureMutations } from "../hooks/use-lecture-mutations"
@@ -36,8 +39,11 @@ export function LectureDetailsSheet({ open, onOpenChange, entry, timezone, canMa
   const detail = useLectureDetails(lectureId, open)
   const lecture = detail.data ?? entry?.lecture ?? null
   const { canAccess, isReady } = useAuthorization()
+  const { businessOperationsEnabled } = useInstituteEntitlements()
   const mutations = useLectureMutations()
   const canPrepareAttendance = isReady && canManageAttendance && canAccess({ anyPermissions: ["academic.attendance.manage"] })
+  const canSendLectureUpdate = isReady && businessOperationsEnabled && Boolean(lecture) && lecture?.status !== "cancelled" && canAccess({ anyPermissions: [COMMUNICATION_PERMISSIONS.requestsSend] }) && canAccess({ anyPermissions: ["academic.lectures.read", "academic.lectures.manage"] })
+  const [commContext, setCommContext] = useState<ContextualComposerContext | null>(null)
   const [action, setAction] = useState<Action>(null)
   const [actionError, setActionError] = useState("")
   const [startsAt, setStartsAt] = useState("")
@@ -113,9 +119,10 @@ export function LectureDetailsSheet({ open, onOpenChange, entry, timezone, canMa
           {lecture.status === "cancelled" ? <p className="text-sm text-muted-foreground">Cancelled lectures cannot receive attendance.</p> : attendanceSession ? roster.isPending ? <p className="text-sm text-muted-foreground">Loading eligible roster…</p> : roster.isError ? <p className="text-sm text-destructive">Attendance roster could not be loaded.</p> : <><div className="grid grid-cols-2 gap-2 sm:grid-cols-5">{([ ["Eligible", counts.eligible], ["Present", counts.present], ["Absent", counts.absent], ["Late", counts.late], ["Unrecorded", counts.unrecorded] ] as const).map(([label, number]) => <div key={label} className="rounded-md bg-muted/50 p-2"><p className="text-[10px] text-muted-foreground">{label}</p><p className="mt-1 text-lg font-semibold tabular-nums">{number}</p></div>)}</div><div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" render={<Link href={`/attendance/lectures/${attendanceSession.id}`}/>}>Open attendance roster</Button>{canUseScanner && entry?.branchId ? <Button size="sm" variant="outline" render={<Link href={`/attendance?lecture_id=${lecture.id}&branch_id=${entry.branchId}`}/>}>Open reception scanner</Button> : null}</div></> : sessionList.isPending ? <p className="text-sm text-muted-foreground">Checking for an attendance session…</p> : sessionList.isError ? <p className="text-sm text-destructive">Attendance session could not be checked.</p> : canPrepareAttendance ? <Button size="sm" variant="outline" onClick={() => void prepareAttendance()} disabled={createAttendance.isPending}>{createAttendance.isPending ? <LoaderCircleIcon className="animate-spin"/> : <CalendarClockIcon/>}Prepare attendance</Button> : <p className="text-sm text-muted-foreground">No attendance session has been prepared.</p>}
         </section> : null}
 
-        {canManage ? <section className="space-y-2 border-t pt-4"><h3 className="text-sm font-semibold">Lecture actions</h3><div className="flex flex-wrap gap-2">
-          {lecture.status === "scheduled" ? <><Button size="sm" onClick={() => void runLifecycle("start")} disabled={mutations.start.isPending}><PlayIcon/>Start lecture</Button><Button size="sm" variant="outline" onClick={() => makeAction("reschedule")}><CalendarClockIcon/>Reschedule</Button><Button size="sm" variant="outline" onClick={() => makeAction("substitute")} disabled={!canReadAssignments}><UserRoundIcon/>Substitute teacher</Button><Button size="sm" variant="destructive" onClick={() => makeAction("cancel")}><XIcon/>Cancel lecture</Button></> : lecture.status === "in_progress" ? <Button size="sm" onClick={() => void runLifecycle("complete")} disabled={mutations.complete.isPending}><CheckIcon/>Complete lecture</Button> : null}
-        </div>{!canRunLifecycle && lecture.status !== "completed" && lecture.status !== "cancelled" ? <p className="text-xs text-muted-foreground">Actions are unavailable for this lecture status.</p> : null}</section> : null}
+        {canManage || canSendLectureUpdate ? <section className="space-y-2 border-t pt-4"><h3 className="text-sm font-semibold">Lecture actions</h3><div className="flex flex-wrap gap-2">
+          {canSendLectureUpdate ? <Button size="sm" variant="outline" onClick={() => setCommContext({ sourceReference: { resource_type: "lecture", resource_id: lecture.id }, resourceTitle: lecture.title || entry?.subjectName || "Lecture", resourceSubtitle: `${entry?.batchName ?? "Batch"} · ${formatClock(lecture.starts_at, timezone)}`, details: [{ label: "Date", value: formatLectureDate(lecture.starts_at, timezone, { dateStyle: "medium" }) }, { label: "Time", value: `${formatClock(lecture.starts_at, timezone)} – ${formatClock(lecture.ends_at, timezone)}` }] })}><MessageSquareTextIcon/>Send schedule update</Button> : null}
+          {canManage && lecture.status === "scheduled" ? <><Button size="sm" onClick={() => void runLifecycle("start")} disabled={mutations.start.isPending}><PlayIcon/>Start lecture</Button><Button size="sm" variant="outline" onClick={() => makeAction("reschedule")}><CalendarClockIcon/>Reschedule</Button><Button size="sm" variant="outline" onClick={() => makeAction("substitute")} disabled={!canReadAssignments}><UserRoundIcon/>Substitute teacher</Button><Button size="sm" variant="destructive" onClick={() => makeAction("cancel")}><XIcon/>Cancel lecture</Button></> : canManage && lecture.status === "in_progress" ? <Button size="sm" onClick={() => void runLifecycle("complete")} disabled={mutations.complete.isPending}><CheckIcon/>Complete lecture</Button> : null}
+        </div>{canManage && !canRunLifecycle && lecture.status !== "completed" && lecture.status !== "cancelled" ? <p className="text-xs text-muted-foreground">Actions are unavailable for this lecture status.</p> : null}</section> : null}
       </div> : null}
     </SheetContent>
 
@@ -126,5 +133,6 @@ export function LectureDetailsSheet({ open, onOpenChange, entry, timezone, canMa
       {actionError ? <Alert variant="destructive"><AlertDescription>{actionError}</AlertDescription></Alert> : null}
       <DialogFooter><Button variant="outline" onClick={() => setAction(null)}>Keep lecture</Button><Button variant={action === "cancel" ? "destructive" : "default"} onClick={() => void submitAction()} disabled={(action === "reschedule" && (!startsAt || !endsAt)) || (action === "substitute" && (!replacementId || !reason.trim())) || (action === "cancel" && !reason.trim()) || mutations.reschedule.isPending || mutations.substitute.isPending || mutations.cancel.isPending}>{mutations.reschedule.isPending || mutations.substitute.isPending || mutations.cancel.isPending ? <LoaderCircleIcon className="animate-spin"/> : null}{action === "reschedule" ? "Save new time" : action === "substitute" ? "Confirm substitution" : "Cancel lecture"}</Button></DialogFooter>
     </DialogContent></Dialog>
+    <ContextualCommunicationSheet open={Boolean(commContext)} onOpenChange={(next) => { if (!next) setCommContext(null) }} context={commContext} />
   </Sheet>
 }

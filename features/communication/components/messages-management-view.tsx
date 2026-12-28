@@ -218,6 +218,7 @@ export function MessagesManagementView() {
       <MessagesComposerWorkspace
         initialAudience={contextualInit?.initialAudience}
         initialCategory={contextualInit?.initialCategory}
+        initialSourceReference={contextualInit?.initialSourceReference}
         returnTo={contextualInit?.returnTo}
         sourceLabel={contextualInit?.sourceLabel}
         onReturnToMessages={() => {

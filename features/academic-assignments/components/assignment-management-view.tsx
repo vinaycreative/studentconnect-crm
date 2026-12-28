@@ -3,7 +3,10 @@
 import { useMemo, useState } from "react"
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { ArchiveIcon, BookOpenCheckIcon, CircleAlertIcon, ExternalLinkIcon, FileTextIcon, PlusIcon, RefreshCwIcon, SearchIcon, UsersIcon, XIcon } from "lucide-react"
+import { ArchiveIcon, BookOpenCheckIcon, CircleAlertIcon, ExternalLinkIcon, FileTextIcon, MessageSquareTextIcon, PlusIcon, RefreshCwIcon, SearchIcon, UsersIcon, XIcon } from "lucide-react"
+import { ContextualCommunicationSheet } from "@/features/communication/components/contextual-communication-sheet"
+import { COMMUNICATION_PERMISSIONS } from "@/features/communication/constants"
+import type { ContextualComposerContext } from "@/features/communication/contextual.utils"
 import { PageHeader } from "@/components/shared/page-header"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -193,6 +196,10 @@ function AssignmentDetails({ assignmentId, open, onOpenChange, batches, enrollme
   const [batchFilter, setBatchFilter] = useState("all")
   const [submissionTiming, setSubmissionTiming] = useState("all")
   const { activeInstitute, instituteId } = useInstitute()
+  const { isReady, canAccess } = useAuthorization()
+  const { businessOperationsEnabled } = useInstituteEntitlements()
+  const [commContext, setCommContext] = useState<ContextualComposerContext | null>(null)
+  const canSendAssignmentReminder = isReady && businessOperationsEnabled && canAccess({ anyPermissions: [COMMUNICATION_PERMISSIONS.requestsSend] }) && canAccess({ anyPermissions: ["academic.assignments.read", "academic.assignments.manage"] })
   const detail = useAssignmentDetails(assignmentId, { enabled: open })
   const summary = useAssignmentSummary(assignmentId, { enabled: open })
   const submissions = useAssignmentSubmissions(assignmentId, { enabled: open })
@@ -254,9 +261,9 @@ function AssignmentDetails({ assignmentId, open, onOpenChange, batches, enrollme
         {filteredSubmissions.length ? <div className="flex items-center justify-between text-sm"><span className="text-xs text-muted-foreground">{offset + 1}–{Math.min(offset + 20, filteredSubmissions.length)} of {filteredSubmissions.length}</span><div className="flex gap-2"><Button size="sm" variant="outline" disabled={offset === 0 || submissions.isFetching} onClick={() => setOffset(Math.max(0, offset - 20))}>Previous</Button><Button size="sm" variant="outline" disabled={offset + 20 >= filteredSubmissions.length || submissions.isFetching} onClick={() => setOffset(offset + 20)}>Next</Button></div></div> : null}
       </section>
       {transitionError ? <Alert variant="destructive"><AlertDescription>{getAssignmentErrorMessage(transitionError)}</AlertDescription></Alert> : null}
-      {canManage ? <div className="flex flex-wrap gap-2 border-t pt-4"><Button size="sm" variant="outline" onClick={() => onManageTargets(assignment)} disabled={assignment.status === "archived"}>{assignment.status === "draft" ? "Manage audience" : "Add individual recipients"}</Button>{actions.map(({ action, label }) => <Button key={action} size="sm" variant={action === "cancel" || action === "archive" ? "destructive" : "default"} disabled={transitionPending || (action === "publish" && !(assignment.targets?.length))} onClick={() => onTransition(assignment, action)}>{action === "archive" ? <ArchiveIcon /> : null}{label}</Button>)}{assignment.status === "draft" && !assignment.targets?.length ? <p className="basis-full text-xs text-muted-foreground">Add at least one audience before publishing.</p> : null}</div> : null}
+      {canManage || (canSendAssignmentReminder && (assignment.status === "published" || assignment.status === "closed")) ? <div className="flex flex-wrap gap-2 border-t pt-4">{canSendAssignmentReminder && (assignment.status === "published" || assignment.status === "closed") ? <Button size="sm" variant="outline" onClick={() => setCommContext({ sourceReference: { resource_type: "assignment", resource_id: assignment.id }, resourceTitle: assignment.title, resourceSubtitle: `${readable(assignment.status)} assignment`, details: [{ label: "Deadline", value: dateTime(assignment.due_at, timezone) }, { label: "Targets", value: targetNames || "Configured audience" }] })}><MessageSquareTextIcon />Send reminder</Button> : null}{canManage ? <><Button size="sm" variant="outline" onClick={() => onManageTargets(assignment)} disabled={assignment.status === "archived"}>{assignment.status === "draft" ? "Manage audience" : "Add individual recipients"}</Button>{actions.map(({ action, label }) => <Button key={action} size="sm" variant={action === "cancel" || action === "archive" ? "destructive" : "default"} disabled={transitionPending || (action === "publish" && !(assignment.targets?.length))} onClick={() => onTransition(assignment, action)}>{action === "archive" ? <ArchiveIcon /> : null}{label}</Button>)}{assignment.status === "draft" && !assignment.targets?.length ? <p className="basis-full text-xs text-muted-foreground">Add at least one audience before publishing.</p> : null}</> : null}</div> : null}
     </div> : null}
-  </SheetContent></Sheet>
+  </SheetContent><ContextualCommunicationSheet open={Boolean(commContext)} onOpenChange={(next) => { if (!next) setCommContext(null) }} context={commContext} /></Sheet>
 }
 
 export function AssignmentManagementView() {

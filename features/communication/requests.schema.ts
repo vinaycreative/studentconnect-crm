@@ -127,18 +127,32 @@ export const communicationPreviewPayloadSchema = z
       }),
     recipient_categories: z
       .array(communicationRecipientCategorySchema)
-      .min(1)
       .max(4)
+      .default([])
       .refine((items) => items.length === new Set(items).size, {
         message: "Duplicate recipient categories are not allowed.",
       }),
-    targets: z.array(audienceTargetSchema).min(1).max(MAX_AUDIENCE_TARGETS),
+    targets: z.array(audienceTargetSchema).max(MAX_AUDIENCE_TARGETS).default([]),
     source_reference: sourceReferenceSchema.optional(),
     composition: messageCompositionSchema,
     attachments: z.array(z.object({ file_id: communicationUuidSchema }).strict()).max(10).default([]),
   })
   .strict()
   .superRefine((payload, ctx) => {
+    if (!payload.source_reference && payload.targets.length === 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["targets"],
+        message: "Select at least one audience target.",
+      })
+    }
+    if (!payload.source_reference && payload.recipient_categories.length === 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["recipient_categories"],
+        message: "Select at least one recipient category.",
+      })
+    }
     if (
       payload.composition.mode === "template" &&
       !payload.source_reference &&
@@ -230,9 +244,16 @@ export const channelCostEstimateSchema = z.object({
   estimate_is_final: z.boolean().default(false),
 })
 
+export const contextualResponseMetadataSchema = z.object({
+  source_reference: sourceReferenceSchema,
+  category: communicationCategorySchema,
+  variables: z.record(z.string(), z.union([z.string(), z.number()])).default({}),
+})
+
 export const communicationCostEstimateResponseSchema = z.object({
   estimate_at: z.string(),
   request_type: communicationRequestTypeSchema,
+  context: contextualResponseMetadataSchema.nullable().optional(),
   channels: z.array(communicationChannelSchema),
   intended_recipient_count: z.number().int().min(0),
   eligible_in_app_recipient_count: z.number().int().min(0).default(0),
@@ -366,6 +387,7 @@ export const communicationPreviewResponseSchema = z.object({
   category: communicationCategorySchema,
   channels: z.array(communicationChannelSchema),
   composition_mode: communicationCompositionModeSchema,
+  context: contextualResponseMetadataSchema.nullable().optional(),
   recipient_count: z.number().int().min(0),
   student_count: z.number().int().min(0).default(0),
   member_count: z.number().int().min(0).default(0),

@@ -1,11 +1,11 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import Link from "next/link"
 import { CalendarClockIcon, CircleAlertIcon, MessageSquareTextIcon, PencilIcon, PlusIcon, RefreshCwIcon } from "lucide-react"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import { COMMUNICATION_PERMISSIONS } from "@/features/communication/constants"
-import { buildContextualComposerHref } from "@/features/communication/contextual.utils"
+import { ContextualCommunicationSheet } from "@/features/communication/components/contextual-communication-sheet"
+import type { ContextualComposerContext } from "@/features/communication/contextual.utils"
 import { Badge } from "@/components/ui/badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Field, FieldLabel } from "@/components/ui/field"
@@ -37,15 +37,34 @@ export function EnquiryDetailsSheet({ enquiryId, open, onOpenChange, branches }:
   const [editOpen, setEditOpen] = useState(false)
   const [followupOpen, setFollowupOpen] = useState(false)
   const [admissionOpen, setAdmissionOpen] = useState(false)
+  const [commContext, setCommContext] = useState<ContextualComposerContext | null>(null)
   const [editingFollowup, setEditingFollowup] = useState<EnquiryFollowup | null>(null)
   const enquiry = details.data
   const courseNames = useMemo(() => new Map((courses.data?.data.courses ?? []).map((course) => [course.id, course.name])), [courses.data])
   const memberNames = useMemo(() => new Map((members.data?.data.members ?? []).map((member) => [member.id, `${member.first_name} ${member.last_name ?? ""}`.trim()])), [members.data])
+  const canSendFollowup = canSendCommunication && Boolean(enquiry) && enquiry?.status !== "converted" && enquiry?.status !== "lost"
+  const openEnquiryComposer = () => {
+    if (!enquiry) return
+    setCommContext({
+      sourceReference: { resource_type: "enquiry", resource_id: enquiry.id },
+      resourceTitle: enquiry.student_name,
+      resourceSubtitle: `${enquiry.enquiry_code} · ${label(enquiry.status)}`,
+      details: [
+        { label: "Source", value: label(enquiry.source) },
+        { label: "Branch", value: branches.find((b) => b.id === enquiry.branch_id)?.name ?? "Institute-wide" },
+        { label: "Contact", value: enquiry.email ?? enquiry.phone ?? "No contact recorded" },
+        { label: "Counselor", value: enquiry.assigned_member_id ? memberNames.get(enquiry.assigned_member_id) ?? "Assigned member" : "Unassigned" },
+      ],
+      note: enquiry.source === "website"
+        ? "Website enquiry submission does not grant blanket external consent. Sending does not mark follow-ups as completed."
+        : "External delivery requires valid recipient consent. Sending does not mark follow-ups as completed.",
+    })
+  }
 
   return <>
     <Sheet open={open} onOpenChange={onOpenChange}><SheetContent className="w-full overflow-y-auto sm:max-w-2xl"><SheetHeader><SheetTitle>{enquiry ? enquiry.student_name : "Enquiry details"}</SheetTitle><SheetDescription>{enquiry ? `${enquiry.enquiry_code} · ${label(enquiry.status)}` : "Loading enquiry details…"}</SheetDescription></SheetHeader><div className="space-y-6 px-4 pb-6">
       {details.isPending ? <div className="space-y-3"><Skeleton className="h-20 w-full" /><Skeleton className="h-32 w-full" /><Skeleton className="h-40 w-full" /></div> : details.isError ? <Alert variant="destructive"><CircleAlertIcon /><AlertDescription className="flex items-center justify-between gap-3">{getEnquiryErrorMessage(details.error, "Couldn't load this enquiry.")}<Button size="xs" variant="outline" onClick={() => void details.refetch()}><RefreshCwIcon />Retry</Button></AlertDescription></Alert> : enquiry ? <>
-        <div className="flex flex-wrap items-center justify-between gap-2"><Badge>{label(enquiry.status)}</Badge><div className="flex flex-wrap gap-2">{canSendCommunication ? <Link className={buttonVariants({ size: "sm", variant: "outline" })} href={buildContextualComposerHref({ targets: [{ type: "enquiry", id: enquiry.id }], recipientCategories: ["enquiry"], category: "enquiry", returnTo: "/enquiries", sourceLabel: "enquiries" })}><MessageSquareTextIcon />Send follow-up</Link> : null}{canManage ? <><Button size="sm" variant="outline" onClick={() => setEditOpen(true)}><PencilIcon />Edit</Button><Button size="sm" onClick={() => setAdmissionOpen(true)}><PlusIcon />Convert to admission</Button></> : null}</div></div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><Badge>{label(enquiry.status)}</Badge><div className="flex flex-wrap gap-2">{canSendFollowup ? <Button size="sm" variant="outline" onClick={openEnquiryComposer}><MessageSquareTextIcon />Send follow-up</Button> : null}{canManage ? <><Button size="sm" variant="outline" onClick={() => setEditOpen(true)}><PencilIcon />Edit</Button><Button size="sm" onClick={() => setAdmissionOpen(true)}><PlusIcon />Convert to admission</Button></> : null}</div></div>
         {canManage ? <div className="rounded-lg border bg-muted/20 p-3"><p className="mb-2 text-xs font-medium text-muted-foreground">Change status</p><EnquiryStatusControl key={`${enquiry.id}:${enquiry.status}:${enquiry.lost_reason ?? ""}`} enquiry={enquiry} /></div> : null}
         <div className="grid gap-4 rounded-lg border p-4 sm:grid-cols-2"><Detail label="Email" value={enquiry.email ?? "—"} /><Detail label="Phone" value={enquiry.phone ?? "—"} /><Detail label="Guardian" value={enquiry.guardian_name ?? "—"} /><Detail label="Guardian phone" value={enquiry.guardian_phone ?? "—"} /><Detail label="Source" value={label(enquiry.source)} /><Detail label="Branch" value={branches.find((b) => b.id === enquiry.branch_id)?.name ?? "Institute-wide"} /><Detail label="Assigned counselor" value={enquiry.assigned_member_id ? memberNames.get(enquiry.assigned_member_id) ?? "Assigned member" : "Unassigned"} /><Detail label="Loss reason" value={enquiry.lost_reason ?? "—"} /><Detail label="Created" value={dateTime(enquiry.created_at)} /></div>
         {enquiry.website_attribution && <section className="space-y-3 rounded-lg border p-4" aria-labelledby="website-enquiry-attribution"><div><h3 id="website-enquiry-attribution" className="text-sm font-semibold">Website attribution</h3><p className="mt-1 text-xs text-muted-foreground">Persisted source context; attribution does not verify visitor identity.</p></div><div className="grid gap-3 sm:grid-cols-2">{([ ["Website hostname", enquiry.website_attribution.hostname], ["Landing page", enquiry.website_attribution.landing_path], ["Referrer", enquiry.website_attribution.referrer], ["UTM source", enquiry.website_attribution.utm_source], ["UTM medium", enquiry.website_attribution.utm_medium], ["UTM campaign", enquiry.website_attribution.utm_campaign], ["UTM content", enquiry.website_attribution.utm_content], ["UTM term", enquiry.website_attribution.utm_term] ] as const).filter(([, value]) => Boolean(value)).map(([name, value]) => <Detail key={name} label={name} value={value!} />)}</div><p className="text-xs text-muted-foreground">Contact consent timestamps and the privacy-policy reference are not included in the current CRM enquiry response.</p></section>}
@@ -57,6 +76,7 @@ export function EnquiryDetailsSheet({ enquiryId, open, onOpenChange, branches }:
     {enquiry ? <EnquiryFormSheet open={editOpen} onOpenChange={setEditOpen} mode="edit" enquiry={enquiry} branches={branches} /> : null}
     {enquiry ? <AdmissionFormSheet open={admissionOpen} onOpenChange={setAdmissionOpen} mode="enquiry" studentId={enquiry.student_id} enquiry={enquiry} /> : null}
     {enquiryId ? <FollowupFormSheet open={followupOpen} onOpenChange={setFollowupOpen} enquiryId={enquiryId} followup={editingFollowup} /> : null}
+    <ContextualCommunicationSheet open={Boolean(commContext)} onOpenChange={(next) => { if (!next) setCommContext(null) }} context={commContext} />
   </>
 }
 

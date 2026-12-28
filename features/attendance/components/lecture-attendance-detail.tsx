@@ -4,7 +4,10 @@ import { useMemo, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { toast } from "sonner"
-import { ActivityIcon, ArrowLeftIcon, LoaderCircleIcon, PencilIcon } from "lucide-react"
+import { ActivityIcon, ArrowLeftIcon, LoaderCircleIcon, MessageSquareTextIcon, PencilIcon } from "lucide-react"
+import { ContextualCommunicationSheet } from "@/features/communication/components/contextual-communication-sheet"
+import { COMMUNICATION_PERMISSIONS } from "@/features/communication/constants"
+import type { ContextualComposerContext } from "@/features/communication/contextual.utils"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -14,7 +17,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { PageHeader } from "@/components/shared/page-header"
-import { useInstitute, useAuthorization } from "@/features/institutes"
+import { useInstitute, useAuthorization, useInstituteEntitlements } from "@/features/institutes"
 import { useProfessorDetails } from "@/features/professors"
 import { useAcademicEvents, useAcademicRoster, useAcademicSession, useAcademicSessions, useCorrectAcademicAttendance, useMarkAcademicAttendance, useReopenAcademicSession } from "../hooks/use-academic-attendance"
 import type { AttendanceStatus, RosterEntry } from "../academic-api"
@@ -40,6 +43,8 @@ const formatClock = (value: unknown, timezone?: string) => {
 export function LectureAttendanceDetail({ sessionId }: { sessionId: string }) {
   const { activeInstitute } = useInstitute()
   const { canAccess, isReady } = useAuthorization()
+  const { businessOperationsEnabled } = useInstituteEntitlements()
+  const [commContext, setCommContext] = useState<ContextualComposerContext | null>(null)
   const timezone = activeInstitute?.timezone
   const detail = useAcademicSession(sessionId)
   const session = detail.data
@@ -70,6 +75,16 @@ export function LectureAttendanceDetail({ sessionId }: { sessionId: string }) {
   }, { all: 0, present: 0, absent: 0, late: 0, excused: 0, unrecorded: 0 }), [roster.data])
   const canCorrect = isReady && canAccess({ anyPermissions: ["academic.attendance.correct"] })
   const canManage = isReady && canAccess({ anyPermissions: ["academic.attendance.manage"] })
+  const canSendAbsenceNotice = isReady && businessOperationsEnabled && canAccess({ anyPermissions: [COMMUNICATION_PERMISSIONS.requestsSend] }) && canAccess({ anyPermissions: ["academic.attendance.read", "academic.attendance.manage"] })
+  const openAbsenceNotice = (entry: RosterEntry) => {
+    if (!entry.attendance || !session) return
+    setCommContext({
+      sourceReference: { resource_type: "attendance_absence", resource_id: entry.attendance.id },
+      resourceTitle: studentName(entry),
+      resourceSubtitle: `${row?.batch.name ?? "Batch"} · ${session.attendance_date}`,
+      details: [{ label: "Status", value: "Absent (finalized)" }, { label: "Date", value: session.attendance_date }],
+    })
+  }
 
   const openCorrection = (entry: RosterEntry) => {
     setEditing(entry)
@@ -124,15 +139,16 @@ export function LectureAttendanceDetail({ sessionId }: { sessionId: string }) {
     {roster.isError ? <Alert variant="destructive"><AlertTitle>Couldn’t load the student roster</AlertTitle><AlertDescription>{roster.error instanceof Error ? roster.error.message : "The roster could not be loaded."}</AlertDescription></Alert> : roster.isPending ? <p className="p-10 text-center text-sm text-muted-foreground">Loading eligible students…</p> : <>
       {grouped.other.length > 0 ? <Alert><AlertTitle>Gender data unavailable for {grouped.other.length} student{grouped.other.length === 1 ? "" : "s"}</AlertTitle><AlertDescription>The current attendance roster API does not return student gender. These students are listed below without gender classification.</AlertDescription></Alert> : null}
       <div className="grid items-start gap-5 xl:grid-cols-2">
-        <RosterGroup title="Male students" entries={grouped.male} onCorrect={openCorrection} canCorrect={canCorrect} canManage={canManage} status={session.status} timezone={timezone} />
-        <RosterGroup title="Female students" entries={grouped.female} onCorrect={openCorrection} canCorrect={canCorrect} canManage={canManage} status={session.status} timezone={timezone} />
-        {grouped.other.length ? <div className="xl:col-span-2"><RosterGroup title="Gender not available" entries={grouped.other} onCorrect={openCorrection} canCorrect={canCorrect} canManage={canManage} status={session.status} timezone={timezone} /></div> : null}
+        <RosterGroup title="Male students" entries={grouped.male} onCorrect={openCorrection} onNotifyAbsence={canSendAbsenceNotice ? openAbsenceNotice : undefined} canCorrect={canCorrect} canManage={canManage} status={session.status} timezone={timezone} />
+        <RosterGroup title="Female students" entries={grouped.female} onCorrect={openCorrection} onNotifyAbsence={canSendAbsenceNotice ? openAbsenceNotice : undefined} canCorrect={canCorrect} canManage={canManage} status={session.status} timezone={timezone} />
+        {grouped.other.length ? <div className="xl:col-span-2"><RosterGroup title="Gender not available" entries={grouped.other} onCorrect={openCorrection} onNotifyAbsence={canSendAbsenceNotice ? openAbsenceNotice : undefined} canCorrect={canCorrect} canManage={canManage} status={session.status} timezone={timezone} /></div> : null}
       </div>
     </>}
 
     <section className="space-y-3"><h2 className="flex items-center gap-2 font-medium"><ActivityIcon className="size-4"/>Session activity</h2>{events.isPending ? <p className="text-sm text-muted-foreground">Loading session activity…</p> : events.isError ? <p className="text-sm text-destructive">{events.error instanceof Error ? events.error.message : "Activity could not be loaded."}</p> : events.data?.length ? <div className="space-y-2">{events.data.map((event, index) => <div key={String(event.id ?? index)} className="rounded-lg border bg-card p-3 text-sm"><div className="flex flex-wrap justify-between gap-2"><strong>{formatLabel(String(event.event_type ?? event.type ?? "Attendance event"))}</strong><span className="text-xs text-muted-foreground">{formatTime(event.created_at ?? event.occurred_at, timezone)}</span></div><p className="mt-1 text-muted-foreground">{String(event.reason ?? "No reason supplied")}</p></div>)}</div> : <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">No session activity recorded.</p>}</section>
 
     <Dialog open={Boolean(editing)} onOpenChange={(open) => { if (!open) setEditing(null) }}><DialogContent><DialogHeader><DialogTitle>{editing?.attendance ? "Correct attendance" : "Add missing mark"}</DialogTitle><DialogDescription>{editing ? `${studentName(editing)} · ${editing.student_code}. Enter a reason for the audit history.` : "Attendance correction"}</DialogDescription></DialogHeader><Select value={nextStatus} onValueChange={(value) => setNextStatus((value ?? "present") as AttendanceStatus)}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{["present", "absent", "late", "excused"].map((value) => <SelectItem key={value} value={value}>{formatLabel(value)}</SelectItem>)}</SelectContent></Select><Textarea placeholder="Remarks (optional)" value={remarks} onChange={(event) => setRemarks(event.target.value)} maxLength={1000}/><Textarea placeholder="Required correction reason" value={reason} onChange={(event) => setReason(event.target.value)} maxLength={1000}/><DialogFooter><Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button><Button onClick={() => void saveCorrection()} disabled={!reason.trim() || correctAttendance.isPending || reopenSession.isPending || markAttendance.isPending}>{correctAttendance.isPending || reopenSession.isPending || markAttendance.isPending ? <LoaderCircleIcon className="animate-spin"/> : <PencilIcon/>}Save correction</Button></DialogFooter></DialogContent></Dialog>
+    <ContextualCommunicationSheet open={Boolean(commContext)} onOpenChange={(next) => { if (!next) setCommContext(null) }} context={commContext} />
   </main>
 }
 
@@ -140,6 +156,6 @@ function DetailCard({ label, value, numeric = false }: { label: string; value: s
   return <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">{label}</p><p className={`mt-1 font-semibold ${numeric ? "text-2xl tabular-nums" : "text-sm"}`}>{value}</p></CardContent></Card>
 }
 
-function RosterGroup({ title, entries, onCorrect, canCorrect, canManage, status, timezone }: { title: string; entries: RosterEntry[]; onCorrect: (entry: RosterEntry) => void; canCorrect: boolean; canManage: boolean; status: string; timezone?: string }) {
-  return <section className="overflow-hidden rounded-xl border bg-card"><header className="flex items-center justify-between border-b px-4 py-3"><h2 className="font-medium">{title}</h2><Badge variant="outline" className="tabular-nums">{entries.length} students</Badge></header>{entries.length ? <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-muted/50"><tr><th className="p-3 text-left">Student</th><th className="p-3 text-left">Attendance</th><th className="p-3 text-left">Marked at</th><th className="p-3 text-right">Correction</th></tr></thead><tbody>{entries.map((entry) => <tr key={entry.batch_assignment_id} className="border-t"><td className="p-3"><div className="flex items-center gap-2">{entry.photo_url ? <Image src={entry.photo_url} alt="" width={34} height={34} unoptimized className="size-8 rounded-full object-cover"/> : <span className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-xs">{studentName(entry).slice(0,1)}</span>}<span className="min-w-0"><strong className="block truncate font-medium">{studentName(entry)}</strong><small className="text-muted-foreground">{entry.student_code}{entry.roll_number ? ` · Roll ${entry.roll_number}` : ""}</small></span></div></td><td className="p-3">{entry.attendance ? <Badge variant={markColor(entry.attendance.status) as "default"}>{formatLabel(entry.attendance.status)}</Badge> : <Badge variant="outline">Unrecorded</Badge>}{entry.attendance?.remarks ? <p className="mt-1 max-w-48 truncate text-xs text-muted-foreground">{entry.attendance.remarks}</p> : null}</td><td className="whitespace-nowrap p-3 text-xs text-muted-foreground">{formatTime(entry.attendance?.marked_at, timezone)}</td><td className="p-3 text-right">{canCorrect && status === "finalized" && (entry.attendance || canManage) ? <Button size="xs" variant="outline" onClick={() => onCorrect(entry)}><PencilIcon/>Edit</Button> : null}</td></tr>)}</tbody></table></div> : <p className="px-4 py-8 text-center text-sm text-muted-foreground">No students in this group.</p>}</section>
+function RosterGroup({ title, entries, onCorrect, onNotifyAbsence, canCorrect, canManage, status, timezone }: { title: string; entries: RosterEntry[]; onCorrect: (entry: RosterEntry) => void; onNotifyAbsence?: (entry: RosterEntry) => void; canCorrect: boolean; canManage: boolean; status: string; timezone?: string }) {
+  return <section className="overflow-hidden rounded-xl border bg-card"><header className="flex items-center justify-between border-b px-4 py-3"><h2 className="font-medium">{title}</h2><Badge variant="outline" className="tabular-nums">{entries.length} students</Badge></header>{entries.length ? <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-muted/50"><tr><th className="p-3 text-left">Student</th><th className="p-3 text-left">Attendance</th><th className="p-3 text-left">Marked at</th><th className="p-3 text-right">Actions</th></tr></thead><tbody>{entries.map((entry) => <tr key={entry.batch_assignment_id} className="border-t"><td className="p-3"><div className="flex items-center gap-2">{entry.photo_url ? <Image src={entry.photo_url} alt="" width={34} height={34} unoptimized className="size-8 rounded-full object-cover"/> : <span className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-xs">{studentName(entry).slice(0,1)}</span>}<span className="min-w-0"><strong className="block truncate font-medium">{studentName(entry)}</strong><small className="text-muted-foreground">{entry.student_code}{entry.roll_number ? ` · Roll ${entry.roll_number}` : ""}</small></span></div></td><td className="p-3">{entry.attendance ? <Badge variant={markColor(entry.attendance.status) as "default"}>{formatLabel(entry.attendance.status)}</Badge> : <Badge variant="outline">Unrecorded</Badge>}{entry.attendance?.remarks ? <p className="mt-1 max-w-48 truncate text-xs text-muted-foreground">{entry.attendance.remarks}</p> : null}</td><td className="whitespace-nowrap p-3 text-xs text-muted-foreground">{formatTime(entry.attendance?.marked_at, timezone)}</td><td className="p-3 text-right"><div className="flex justify-end gap-1">{onNotifyAbsence && status === "finalized" && entry.attendance?.status === "absent" ? <Button size="xs" variant="outline" onClick={() => onNotifyAbsence(entry)}><MessageSquareTextIcon/>Absence notice</Button> : null}{canCorrect && status === "finalized" && (entry.attendance || canManage) ? <Button size="xs" variant="outline" onClick={() => onCorrect(entry)}><PencilIcon/>Edit</Button> : null}</div></td></tr>)}</tbody></table></div> : <p className="px-4 py-8 text-center text-sm text-muted-foreground">No students in this group.</p>}</section>
 }

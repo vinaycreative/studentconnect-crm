@@ -40,6 +40,26 @@ const COMMUNICATION_ERROR_MESSAGES: Readonly<Record<string, string>> = {
     "Communication consent service is temporarily unavailable.",
   CREDENTIAL_KEY_UNAVAILABLE:
     "Provider credential encryption service is temporarily unavailable.",
+  CONTEXT_PERMISSION_DENIED:
+    "Your role does not have permission to communicate about this business record.",
+  CONTEXT_CATEGORY_MISMATCH:
+    "The selected communication category does not match this business record.",
+  CONTEXT_TARGET_MISMATCH:
+    "Selected recipients cannot expand beyond the contextual business record.",
+  CONTEXT_RESOURCE_UNAVAILABLE:
+    "This business record is unavailable or no longer eligible for communication.",
+  CONTEXT_AUDIENCE_LIMIT_EXCEEDED:
+    "This business record's audience exceeds the supported recipient limit.",
+  CONTEXT_REFERENCE_INVALID:
+    "The linked business record reference is no longer valid.",
+  CONTEXT_TARGETS_UNAVAILABLE:
+    "No eligible recipients remain for this business record.",
+  FEE_INSTALLMENT_SETTLED:
+    "This fee installment is already settled and cannot receive a payment reminder.",
+  TARGETS_REQUIRED:
+    "Select recipients or launch from a supported business record.",
+  RECIPIENT_CATEGORIES_REQUIRED:
+    "Select at least one recipient type for non-contextual communication.",
 }
 
 export function getCommunicationErrorCode(error: unknown): string | null {
@@ -61,6 +81,7 @@ export function classifyCommunicationError(
     case "PERMISSION_DENIED":
     case "INSTITUTE_ACCESS_DENIED":
     case "OWNER_REQUIRED":
+    case "CONTEXT_PERMISSION_DENIED":
       return "permission_denied"
     case "SUBSCRIPTION_REQUIRED":
     case "SUBSCRIPTION_ENTITLEMENT_REQUIRED":
@@ -78,6 +99,9 @@ export function classifyCommunicationError(
     case "UNCERTAIN_DELIVERY_NOT_RETRYABLE":
     case "DELIVERY_NOT_RETRYABLE":
     case "CONTACT_CHANGED":
+    case "FEE_INSTALLMENT_SETTLED":
+    case "CONTEXT_REFERENCE_INVALID":
+    case "CONTEXT_TARGETS_UNAVAILABLE":
       return "conflict"
     case "EXTERNAL_DELIVERY_UNAVAILABLE":
       return "external_unavailable"
@@ -90,6 +114,12 @@ export function classifyCommunicationError(
     case "INVALID_EVIDENCE":
     case "CUSTOM_CHANNEL_NOT_PERMITTED":
     case "BULK_LIMIT_EXCEEDED":
+    case "CONTEXT_CATEGORY_MISMATCH":
+    case "CONTEXT_TARGET_MISMATCH":
+    case "CONTEXT_AUDIENCE_LIMIT_EXCEEDED":
+    case "CONTEXT_RESOURCE_UNAVAILABLE":
+    case "TARGETS_REQUIRED":
+    case "RECIPIENT_CATEGORIES_REQUIRED":
       return "validation"
     default:
       if (error instanceof HttpError) {

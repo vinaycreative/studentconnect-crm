@@ -44,6 +44,10 @@ import type {
   CommunicationCategory,
   CommunicationChannel,
 } from "../communication.types"
+import {
+  formatContextualVariableLabel,
+  formatContextualVariableValue,
+} from "../contextual.utils"
 import { getCommunicationErrorMessage } from "../errors"
 import type {
   CommunicationCostEstimateResult,
@@ -111,6 +115,8 @@ type MessageReviewStepProps = {
   submitError: unknown
   submitResult: SubmitCommunicationRequestResult | null
   lastIdempotencyKey: string | null
+  defaultTemplateKey?: string | null
+  returnLabel?: string | null
   onSimulateExternalChange: (checked: boolean) => void
   onAllowPartialChannelsChange: (checked: boolean) => void
   onDeliveryTimingChange: (timing: "now" | "schedule") => void
@@ -149,6 +155,8 @@ export function MessageReviewStep({
   submitError,
   submitResult,
   lastIdempotencyKey,
+  defaultTemplateKey = null,
+  returnLabel = null,
   onSimulateExternalChange,
   onAllowPartialChannelsChange,
   onDeliveryTimingChange,
@@ -363,8 +371,15 @@ export function MessageReviewStep({
             <Button variant="outline" onClick={onComposeAnother}>
               Compose another message
             </Button>
+            {returnLabel ? (
+              <Button variant="outline" render={<Link href="/communication/history" />}>
+                View history
+              </Button>
+            ) : null}
             {onReturnToMessages ? (
-              <Button onClick={onReturnToMessages}>Return to messages</Button>
+              <Button onClick={onReturnToMessages}>
+                {returnLabel ?? "Return to messages"}
+              </Button>
             ) : (
               <Button render={<Link href="/communication/messages" />}>
                 Return to messages
@@ -553,10 +568,40 @@ export function MessageReviewStep({
                 </dt>
                 <dd className="font-medium">
                   {composition.mode === "template"
-                    ? (composition.selectedTemplate?.name ?? "—")
+                    ? (composition.selectedTemplate?.name ??
+                      (defaultTemplateKey
+                        ? `System default (${defaultTemplateKey})`
+                        : "—"))
                     : "Custom message"}
                 </dd>
               </div>
+              {activePreview?.context &&
+              Object.keys(activePreview.context.variables).length > 0 ? (
+                <div className="rounded-lg border bg-muted/20 p-3">
+                  <dt className="mb-1.5 text-xs font-medium text-muted-foreground">
+                    Authoritative record values (
+                    {activePreview.context.source_reference.resource_type.replaceAll(
+                      "_",
+                      " "
+                    )}
+                    )
+                  </dt>
+                  <dd className="grid gap-1.5 text-xs sm:grid-cols-2">
+                    {Object.entries(activePreview.context.variables).map(
+                      ([key, value]) => (
+                        <div key={key} className="min-w-0">
+                          <span className="text-muted-foreground">
+                            {formatContextualVariableLabel(key)}:{" "}
+                          </span>
+                          <span className="font-medium">
+                            {formatContextualVariableValue(key, value)}
+                          </span>
+                        </div>
+                      )
+                    )}
+                  </dd>
+                </div>
+              ) : null}
             </dl>
 
             <div className="mt-auto space-y-2">
