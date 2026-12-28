@@ -43,7 +43,8 @@ Website management and public website contracts synchronized against backend `fe
 | [website-media.md](website-media.md) | Website asset management, upload, preview and public media delivery | WEB-BE-04 |
 | [website-achievements-testimonials.md](website-achievements-testimonials.md) | Eligible achievements, testimonials, consent and marketing configuration | WEB-BE-05 |
 | [public-websites.md](public-websites.md) | Hostname resolution and anonymous published website, catalogue, media, sitemap and enquiry APIs | WEB-BE-07/08/09/10; separate public contract |
-| [communication-overview.md](communication-overview.md) | CRM communication API map, auth/entitlement rules, simulation limits and known backend gates | COM-BE-01–25 institute-facing handoff; backend acceptance NOT READY |
+| [communication-overview.md](communication-overview.md) | CRM communication API map, auth/entitlement rules, simulation limits and known backend gates | COM-BE-01–37 source synchronized; COM-BE-38 report absent; external release NOT READY |
+| [communication-refinement-handoff.md](communication-refinement-handoff.md) | Verified COM-BE-26–37 defaults, automatic notifications/reminders, contextual request delta, frontend impact and release blockers | Source inspected; COM-BE-38 final report absent; external delivery remains blocked |
 | [crm-notifications.md](crm-notifications.md) | Member-scoped CRM notification inbox, unread count and read-state endpoints | Detailed; COM-BE-03 |
 | [announcements.md](announcements.md) | Announcement audience preview and lifecycle | Detailed; COM-BE-05/10 |
 | [communication-requests.md](communication-requests.md) | Preview, cost estimate, individual/bulk communication requests and recipient history | Detailed; COM-BE-09/10 |

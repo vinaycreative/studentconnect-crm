@@ -2,7 +2,7 @@
 
 Centralized communication template management supports **system templates** (`ownership_model = 'system'`, `institute_id IS NULL`) and **institute-specific customizations** (`ownership_model = 'institute'`), with versioned immutability and provider-scoped approval tracking (`communication_template_approvals`).
 
-Actual remote template submission, approval synchronization, and external message delivery belong to **COM-BE-12–14**. Existing authentication email templates and SMTP auth delivery remain separate and unchanged.
+Backend system templates are available for supported event/context keys and channels. Standard in-app notification/communication use does not require an institute to create a template first; institute customization is optional. Actual remote template submission, approval synchronization, and external message delivery remain distinct from template availability. Existing authentication email templates and SMTP auth delivery remain separate and unchanged.
 
 ## Channels and content contracts
 
@@ -57,6 +57,8 @@ Requires `communication.templates.read` (reads/preview) or `communication.templa
 1. Active institute-specific template in the requested language
 2. Active system template in the requested language
 3. Active `'en'` fallback (when `allowLanguageFallback !== false` and requested language differs from `'en'`)
+
+Contextual request preview/submission can use a mapped system template when template mode omits both `template_id` and `template_key`; only backend-resolved context chooses that mapping. Explicit client variables do not override authoritative business variables. A resolvable/renderable template does not mean an SMS/WhatsApp provider template is approved or external delivery can run. See the [COM-BE refinement handoff](communication-refinement-handoff.md).
 
 Returns safe metadata (no credentials) and stable reason codes:
 - `RESOLVED`
