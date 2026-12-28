@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useInstitute } from "@/features/institutes"
+import { cn } from "@/lib/utils"
 
 import type {
   AnnouncementDetail,
@@ -48,14 +49,21 @@ import { AnnouncementEditorView } from "./announcement-editor-view"
 
 const PAGE_LIMIT = 20
 
+const CHANNEL_LABELS: Record<string, string> = {
+  in_app: "In-app",
+  email: "Email",
+  sms: "SMS",
+  whatsapp: "WhatsApp",
+}
+
 const STATUS_TABS: Array<{
   id: "all" | AnnouncementStatus
   label: string
 }> = [
   { id: "all", label: "All" },
-  { id: "draft", label: "Draft" },
-  { id: "scheduled", label: "Scheduled" },
   { id: "published", label: "Published" },
+  { id: "scheduled", label: "Scheduled" },
+  { id: "draft", label: "Drafts" },
   { id: "withdrawn", label: "Withdrawn" },
   { id: "archived", label: "Archived" },
 ]
@@ -242,7 +250,7 @@ export function AnnouncementsManagementView() {
                 }}
               >
                 <PlusIcon />
-                Create announcement
+                New announcement
               </Button>
             ) : null}
           </div>
@@ -270,24 +278,33 @@ export function AnnouncementsManagementView() {
       ) : null}
 
       <div
-        className="flex flex-wrap gap-1.5"
+        className="flex items-center gap-5 overflow-x-auto border-b"
         role="tablist"
         aria-label="Announcement status views"
       >
-        {STATUS_TABS.map((tab) => (
-          <Button
-            key={tab.id}
-            type="button"
-            size="sm"
-            variant={statusTab === tab.id ? "default" : "outline"}
-            onClick={() => {
-              setStatusTab(tab.id)
-              setOffset(0)
-            }}
-          >
-            {tab.label}
-          </Button>
-        ))}
+        {STATUS_TABS.map((tab) => {
+          const active = statusTab === tab.id
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                setStatusTab(tab.id)
+                setOffset(0)
+              }}
+              className={cn(
+                "-mb-px shrink-0 whitespace-nowrap border-b-2 pb-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                active
+                  ? "border-foreground text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {tab.label}
+            </button>
+          )
+        })}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -432,7 +449,7 @@ export function AnnouncementsManagementView() {
                         <div className="flex flex-wrap gap-1">
                           {row.channels.map((ch) => (
                             <Badge key={ch} variant="outline" className="text-xs">
-                              {ch}
+                              {CHANNEL_LABELS[ch] ?? ch}
                             </Badge>
                           ))}
                         </div>

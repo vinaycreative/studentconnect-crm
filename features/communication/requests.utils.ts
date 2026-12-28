@@ -11,6 +11,7 @@ import {
 import type {
   CommunicationPreviewPayload,
   CommunicationRequestType,
+  CommunicationSourceReference,
   CompositionFormState,
 } from "./requests.types"
 import type { SafeSenderIdentity, SenderDefault } from "./senders.types"
@@ -167,8 +168,9 @@ export function buildCommunicationPreviewPayload(input: {
   category: CommunicationCategory
   audience: AudienceSelectionValue
   composition: CompositionFormState
+  sourceReference?: CommunicationSourceReference | null
 }): CommunicationPreviewPayload | null {
-  const { requestType, category, audience, composition } = input
+  const { requestType, category, audience, composition, sourceReference } = input
   if (
     audience.targets.length === 0 ||
     audience.recipient_categories.length === 0 ||
@@ -183,6 +185,7 @@ export function buildCommunicationPreviewPayload(input: {
     channels: audience.channels,
     recipient_categories: audience.recipient_categories,
     targets: audience.targets.map((item) => item.target),
+    ...(sourceReference ? { source_reference: sourceReference } : {}),
     composition:
       composition.mode === "custom"
         ? {
@@ -205,7 +208,13 @@ export function buildCommunicationPreviewPayload(input: {
                 composition.variables
               ),
             }
-          : null,
+          : sourceReference
+            ? {
+                mode: "template" as const,
+                language: "en",
+                variables: {},
+              }
+            : null,
     attachments: [],
   }
 

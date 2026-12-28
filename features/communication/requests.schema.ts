@@ -13,6 +13,31 @@ export const COMMUNICATION_REQUEST_TYPES = ["individual", "bulk"] as const
 export const COMMUNICATION_COMPOSITION_MODES = ["custom", "template"] as const
 
 /**
+ * Contextual source resource types documented in
+ * `docs/api/communication-refinement-handoff.md` (COM-BE-35).
+ * Prepared here for COM-FE-27 business-module integration.
+ */
+export const CONTEXTUAL_RESOURCE_TYPES = [
+  "enquiry",
+  "student",
+  "fee_installment",
+  "batch",
+  "attendance_absence",
+  "lecture",
+  "holiday",
+  "assignment",
+  "examination",
+  "published_result",
+] as const
+
+export const sourceReferenceSchema = z
+  .object({
+    resource_type: z.enum(CONTEXTUAL_RESOURCE_TYPES),
+    resource_id: communicationUuidSchema,
+  })
+  .strict()
+
+/**
  * Backend-authoritative variables resolved from database records.
  * Client-supplied overrides for these keys are stripped server-side.
  */
@@ -65,7 +90,7 @@ export const customCompositionSchema = z
   })
   .strict()
 
-export const templateCompositionSchema = z
+export const templateCompositionBaseSchema = z
   .object({
     mode: z.literal("template"),
     template_id: communicationUuidSchema.optional(),
@@ -76,13 +101,17 @@ export const templateCompositionSchema = z
       .default({}),
   })
   .strict()
-  .refine((v) => Boolean(v.template_id || v.template_key), {
+
+export const templateCompositionSchema = templateCompositionBaseSchema.refine(
+  (v) => Boolean(v.template_id || v.template_key),
+  {
     message: "Select a compatible message template.",
-  })
+  }
+)
 
 export const messageCompositionSchema = z.discriminatedUnion("mode", [
   customCompositionSchema,
-  templateCompositionSchema,
+  templateCompositionBaseSchema,
 ])
 
 export const communicationPreviewPayloadSchema = z
@@ -104,11 +133,24 @@ export const communicationPreviewPayloadSchema = z
         message: "Duplicate recipient categories are not allowed.",
       }),
     targets: z.array(audienceTargetSchema).min(1).max(MAX_AUDIENCE_TARGETS),
+    source_reference: sourceReferenceSchema.optional(),
     composition: messageCompositionSchema,
     attachments: z.array(z.object({ file_id: communicationUuidSchema }).strict()).max(10).default([]),
   })
   .strict()
   .superRefine((payload, ctx) => {
+    if (
+      payload.composition.mode === "template" &&
+      !payload.source_reference &&
+      !payload.composition.template_id &&
+      !payload.composition.template_key
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["composition", "template_id"],
+        message: "Select a compatible message template.",
+      })
+    }
     if (
       payload.composition.mode === "custom" &&
       (payload.channels.includes("sms") ||
@@ -278,6 +320,7 @@ export const communicationRequestRecordSchema = z.object({
   provider_summary: z.record(z.string(), z.unknown()).nullable().optional(),
   external_simulation_only: z.boolean().default(false),
   created_by_member_id: communicationUuidSchema.nullable().optional(),
+  source_reference: sourceReferenceSchema.nullable().optional(),
   submitted_at: z.string().nullable().optional(),
   published_at: z.string().nullable().optional(),
   cancelled_at: z.string().nullable().optional(),

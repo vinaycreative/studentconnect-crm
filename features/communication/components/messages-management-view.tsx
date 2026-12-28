@@ -10,6 +10,7 @@ import {
   InfoIcon,
   PlusIcon,
   RefreshCwIcon,
+  SearchIcon,
   ShieldAlertIcon,
 } from "lucide-react"
 
@@ -28,6 +29,7 @@ import {
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useInstitute } from "@/features/institutes"
+import { cn } from "@/lib/utils"
 
 import type {
   CommunicationCategory,
@@ -36,6 +38,7 @@ import type {
 } from "../communication.types"
 import {
   COMMUNICATION_CATEGORIES,
+  COMMUNICATION_CATEGORY_META,
   COMMUNICATION_CHANNELS,
   COMMUNICATION_PERMISSIONS,
   COMMUNICATION_ROUTES,
@@ -56,11 +59,18 @@ import { MessagesComposerWorkspace } from "./messages-composer-workspace"
 
 const PAGE_LIMIT = 20
 
+const CHANNEL_LABELS: Record<CommunicationChannel, string> = {
+  in_app: "In-app",
+  email: "Email",
+  sms: "SMS",
+  whatsapp: "WhatsApp",
+}
+
 const STATUS_TABS: Array<{
   id: "all" | CommunicationRequestStatus
   label: string
 }> = [
-  { id: "all", label: "All" },
+  { id: "all", label: "All messages" },
   { id: "scheduled", label: "Scheduled" },
   { id: "processing", label: "Processing" },
   { id: "completed", label: "Completed" },
@@ -107,6 +117,7 @@ export function MessagesManagementView() {
       : "all"
 
   const [mode, setMode] = useState<"list" | "compose">("list")
+  const [searchQuery, setSearchQuery] = useState("")
   const [statusTab, setStatusTab] = useState<"all" | CommunicationRequestStatus>(
     initialStatusTab
   )
@@ -222,18 +233,28 @@ export function MessagesManagementView() {
 
   const requests = listQuery.data?.requests ?? []
   const total = listQuery.data?.total ?? 0
+  const needle = searchQuery.trim().toLowerCase()
+  const visibleRequests = needle
+    ? requests.filter((row) =>
+        `${row.title} ${row.subject ?? ""} ${row.category} ${row.channels.join(" ")}`
+          .toLowerCase()
+          .includes(needle)
+      )
+    : requests
   const hasFilters =
     requestType !== "all" ||
     channel !== "all" ||
     category !== "all" ||
     Boolean(fromDate) ||
-    Boolean(toDate)
+    Boolean(toDate) ||
+    needle.length > 0
 
   const clearFilters = () => {
     setStatusTab("all")
     setRequestType("all")
     setChannel("all")
     setCategory("all")
+    setSearchQuery("")
     setFromDate("")
     setToDate("")
     setOffset(0)
@@ -243,7 +264,7 @@ export function MessagesManagementView() {
     <div className="space-y-6">
       <PageHeader
         title="Messages"
-        description="Browse submitted and scheduled individual or bulk communication requests."
+        description="Send, schedule, and review individual and bulk communication requests."
         actions={
           <div className="flex flex-wrap gap-2">
             {canRead ? (
@@ -264,7 +285,7 @@ export function MessagesManagementView() {
                 onClick={() => setMode("compose")}
               >
                 <PlusIcon />
-                New message
+                Send message
               </Button>
             ) : null}
           </div>
@@ -291,24 +312,47 @@ export function MessagesManagementView() {
         </Alert>
       ) : null}
 
-      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Message status views">
-        {STATUS_TABS.map((tab) => (
-          <Button
-            key={tab.id}
-            type="button"
-            size="sm"
-            variant={statusTab === tab.id ? "default" : "outline"}
-            onClick={() => {
-              setStatusTab(tab.id)
-              setOffset(0)
-            }}
-          >
-            {tab.label}
-          </Button>
-        ))}
+      <div
+        className="flex items-center gap-5 overflow-x-auto border-b"
+        role="tablist"
+        aria-label="Message status views"
+      >
+        {STATUS_TABS.map((tab) => {
+          const active = statusTab === tab.id
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                setStatusTab(tab.id)
+                setOffset(0)
+              }}
+              className={cn(
+                "-mb-px shrink-0 whitespace-nowrap border-b-2 pb-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                active
+                  ? "border-foreground text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {tab.label}
+            </button>
+          )
+        })}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-52 flex-1">
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            className="pl-9"
+            placeholder="Search messages on this page…"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+          />
+        </div>
+
         <Select
           value={requestType}
           onValueChange={(value) => {
@@ -316,14 +360,14 @@ export function MessagesManagementView() {
             setOffset(0)
           }}
         >
-          <SelectTrigger className="w-36">
-            <SelectValue placeholder="Type" />
+          <SelectTrigger className="w-36" aria-label="Filter by type">
+            <SelectValue placeholder="All types" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All types</SelectItem>
             {ALL_REQUEST_TYPES.map((item) => (
               <SelectItem key={item} value={item}>
-                {item}
+                {item.charAt(0).toUpperCase() + item.slice(1)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -336,14 +380,14 @@ export function MessagesManagementView() {
             setOffset(0)
           }}
         >
-          <SelectTrigger className="w-36">
-            <SelectValue placeholder="Channel" />
+          <SelectTrigger className="w-36" aria-label="Filter by channel">
+            <SelectValue placeholder="All channels" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All channels</SelectItem>
             {COMMUNICATION_CHANNELS.map((item) => (
               <SelectItem key={item} value={item}>
-                {item}
+                {CHANNEL_LABELS[item]}
               </SelectItem>
             ))}
           </SelectContent>
@@ -356,14 +400,14 @@ export function MessagesManagementView() {
             setOffset(0)
           }}
         >
-          <SelectTrigger className="w-40">
-            <SelectValue placeholder="Category" />
+          <SelectTrigger className="w-40" aria-label="Filter by category">
+            <SelectValue placeholder="All categories" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All categories</SelectItem>
             {COMMUNICATION_CATEGORIES.map((item) => (
               <SelectItem key={item} value={item}>
-                {item}
+                {COMMUNICATION_CATEGORY_META[item].label}
               </SelectItem>
             ))}
           </SelectContent>
@@ -427,7 +471,7 @@ export function MessagesManagementView() {
             </Button>
           </AlertDescription>
         </Alert>
-      ) : requests.length === 0 ? (
+      ) : visibleRequests.length === 0 ? (
         <div className="rounded-lg border border-dashed p-10 text-center">
           <p className="font-medium">
             {statusTab === "scheduled"
@@ -437,7 +481,7 @@ export function MessagesManagementView() {
           <p className="mt-1 text-sm text-muted-foreground">
             {hasFilters || statusTab !== "all"
               ? "Try adjusting your filters."
-              : "Create a new individual or bulk message to get started."}
+              : "Send an individual or bulk message to get started."}
           </p>
         </div>
       ) : (
@@ -447,23 +491,26 @@ export function MessagesManagementView() {
               <thead className="bg-muted/50 text-xs text-muted-foreground">
                 <tr>
                   <th className="p-3 text-left font-medium">Message</th>
-                  <th className="p-3 text-left font-medium">Channels</th>
-                  <th className="p-3 text-left font-medium">Type</th>
-                  <th className="p-3 text-left font-medium">Recipients</th>
+                  <th className="p-3 text-left font-medium">Audience</th>
+                  <th className="p-3 text-left font-medium">Channel</th>
                   <th className="p-3 text-left font-medium">Status</th>
                   <th className="p-3 text-left font-medium">
-                    Scheduled / Submitted ({instituteTimezone})
+                    When ({instituteTimezone})
                   </th>
                   <th className="p-3 text-right font-medium">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
-                {requests.map((row) => {
+                {visibleRequests.map((row) => {
                   const badge = getRequestStatusBadge(row.status)
                   const whenIso =
                     row.status === "scheduled" && row.scheduled_at
                       ? row.scheduled_at
                       : (row.submitted_at ?? row.created_at)
+                  const audienceLabel =
+                    row.status === "scheduled"
+                      ? `Scheduled · ${row.request_type}`
+                      : `${row.recipient_count} ${row.recipient_count === 1 ? "recipient" : "recipients"} · ${row.request_type}`
                   return (
                     <tr
                       key={row.id}
@@ -473,23 +520,20 @@ export function MessagesManagementView() {
                       <td className="p-3">
                         <div className="font-medium">{row.title}</div>
                         <div className="text-xs text-muted-foreground">
-                          {row.subject ?? row.category}
+                          {row.subject ?? COMMUNICATION_CATEGORY_META[row.category].label}
                         </div>
+                      </td>
+                      <td className="p-3 text-xs capitalize text-muted-foreground tabular-nums">
+                        {audienceLabel}
                       </td>
                       <td className="p-3">
                         <div className="flex flex-wrap gap-1">
                           {row.channels.map((ch) => (
                             <Badge key={ch} variant="outline" className="text-xs">
-                              {ch}
+                              {CHANNEL_LABELS[ch]}
                             </Badge>
                           ))}
                         </div>
-                      </td>
-                      <td className="p-3 text-xs capitalize">
-                        {row.request_type}
-                      </td>
-                      <td className="p-3 tabular-nums">
-                        {row.status === "scheduled" ? "At run" : row.recipient_count}
                       </td>
                       <td className="p-3">
                         <Badge variant={badge.variant}>{badge.label}</Badge>
@@ -520,6 +564,9 @@ export function MessagesManagementView() {
             <span>
               Showing {offset + 1}–{Math.min(offset + requests.length, total)} of{" "}
               {total}
+              {visibleRequests.length !== requests.length
+                ? ` (${visibleRequests.length} matching on this page)`
+                : ""}
             </span>
             <div className="flex gap-1.5">
               <Button

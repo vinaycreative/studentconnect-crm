@@ -310,10 +310,14 @@ export function MessageReviewStep({
           <h2 className="text-xl font-semibold tracking-tight">
             {submitResult.already_exists
               ? "Request already accepted"
-              : "Message submitted successfully"}
+              : submitResult.status === "scheduled"
+                ? "Message scheduled"
+                : "Request accepted for processing"}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Your communication request has been accepted for processing.
+            {submitResult.status === "scheduled"
+              ? "Your message is scheduled and will be revalidated at execution time."
+              : "Your communication request has been accepted and queued for processing."}
           </p>
 
           <div className="mt-6 grid w-full grid-cols-3 divide-x rounded-lg border py-4">
