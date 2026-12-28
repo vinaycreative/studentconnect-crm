@@ -904,11 +904,18 @@ export {
   type OverviewAttentionItem,
   type OverviewReportingPeriod,
 } from "./overview.utils"
+export { ContextualCommunicationSheet } from "./components/contextual-communication-sheet"
 export {
+  CONTEXTUAL_RESOURCE_METADATA,
   MAX_CONTEXTUAL_TARGETS,
   buildContextualComposerHref,
+  formatContextualVariableLabel,
+  formatContextualVariableValue,
   parseContextualComposerParams,
   sanitizeReturnToPath,
+  type ContextualBusinessDetail,
+  type ContextualComposerContext,
   type ContextualComposerInit,
   type ContextualComposerTargetSpec,
+  type ContextualResourceMetadata,
 } from "./contextual.utils"

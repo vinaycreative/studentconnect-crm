@@ -14,7 +14,9 @@ import {
 
 import { PageHeader } from "@/components/shared/page-header"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Card,
   CardContent,
@@ -28,8 +30,19 @@ import { useInstitute } from "@/features/institutes"
 
 import type { AudienceSelectionValue } from "../audience.types"
 import { isAudiencePreviewCompatible } from "../audience.utils"
-import type { CommunicationCategory } from "../communication.types"
-import { COMMUNICATION_PERMISSIONS, COMMUNICATION_ROUTES } from "../constants"
+import type {
+  CommunicationCategory,
+  CommunicationChannel,
+} from "../communication.types"
+import {
+  COMMUNICATION_CHANNELS,
+  COMMUNICATION_PERMISSIONS,
+  COMMUNICATION_ROUTES,
+} from "../constants"
+import {
+  CONTEXTUAL_RESOURCE_METADATA,
+  type ContextualComposerContext,
+} from "../contextual.utils"
 import { useAudiencePreview } from "../hooks/use-audience-preview"
 import { useCommunicationSettings } from "../hooks/use-channel-settings"
 import { useCommunicationAccess } from "../hooks/use-communication-access"
@@ -82,10 +95,18 @@ export type MessagesComposerWorkspaceProps = {
   initialCategory?: CommunicationCategory
   initialRequestType?: CommunicationRequestType
   initialSourceReference?: CommunicationSourceReference | null
+  /** Full contextual business summary when launched from a CRM record. */
+  contextual?: ContextualComposerContext | null
+  /** Omits the full-page header when rendered inside a sheet or dialog. */
+  embedded?: boolean
   /** Optional consumer hook for review/submission observers. */
   onDraftReady?: (draft: CommunicationComposerDraft) => void
   /** Optional callback to return to the Messages list view. */
   onReturnToMessages?: () => void
+  /** Optional callback invoked after backend accepts the request. */
+  onSubmitted?: (result: SubmitCommunicationRequestResult) => void
+  /** Optional callback to close the embedded contextual sheet/dialog. */
+  onClose?: () => void
   /** Optional contextual back navigation when launched from another CRM module. */
   returnTo?: string | null
   sourceLabel?: string | null
@@ -128,6 +149,33 @@ function buildCompositionSignature(
   })
 }
 
+const COMPOSER_CHANNEL_LABELS: Record<CommunicationChannel, string> = {
+  in_app: "In-app",
+  email: "Email",
+  sms: "SMS",
+  whatsapp: "WhatsApp",
+}
+
+function buildInitialContextualAudience(
+  contextual: ContextualComposerContext
+): AudienceSelectionValue {
+  const meta = CONTEXTUAL_RESOURCE_METADATA[contextual.sourceReference.resource_type]
+  const recipients = contextual.initialRecipientCategories?.length
+    ? [...contextual.initialRecipientCategories]
+    : [...meta.defaultRecipientCategories]
+  const onlyExternalRecipients =
+    recipients.includes("enquiry") ||
+    (recipients.includes("guardian") && !recipients.includes("student"))
+  const channels: CommunicationChannel[] = onlyExternalRecipients
+    ? ["email"]
+    : [...meta.defaultChannels]
+  return {
+    targets: [],
+    recipient_categories: recipients,
+    channels,
+  }
+}
+
 function MessagesComposerInner({
   instituteId,
   isSubscriptionRestricted,
@@ -140,7 +188,11 @@ function MessagesComposerInner({
   initialCategory,
   initialRequestType,
   initialSourceReference,
+  contextual,
+  embedded = false,
   onReturnToMessages,
+  onSubmitted,
+  onClose,
   returnTo,
   sourceLabel,
 }: {
@@ -155,21 +207,36 @@ function MessagesComposerInner({
   initialCategory?: CommunicationCategory
   initialRequestType?: CommunicationRequestType
   initialSourceReference?: CommunicationSourceReference | null
+  contextual?: ContextualComposerContext | null
+  embedded?: boolean
   onReturnToMessages?: () => void
+  onSubmitted?: (result: SubmitCommunicationRequestResult) => void
+  onClose?: () => void
   returnTo?: string | null
   sourceLabel?: string | null
 }) {
+  const sourceReference =
+    contextual?.sourceReference ?? initialSourceReference ?? null
+  const contextMeta = sourceReference
+    ? CONTEXTUAL_RESOURCE_METADATA[sourceReference.resource_type]
+    : null
+  const startAudience = contextual
+    ? buildInitialContextualAudience(contextual)
+    : (initialAudience ?? DEFAULT_AUDIENCE)
+
   const [view, setView] = useState<ComposerView>("compose")
-  const [audience, setAudience] = useState<AudienceSelectionValue>(
-    initialAudience ?? DEFAULT_AUDIENCE
-  )
+  const [audience, setAudience] = useState<AudienceSelectionValue>(startAudience)
   const [category, setCategory] = useState<CommunicationCategory>(
-    initialCategory ?? "communication"
+    contextMeta?.category ?? initialCategory ?? "communication"
   )
   const [requestTypeOverride, setRequestTypeOverride] =
-    useState<CommunicationRequestType | null>(initialRequestType ?? null)
+    useState<CommunicationRequestType | null>(
+      contextMeta?.defaultRequestType ?? initialRequestType ?? null
+    )
   const [composition, setComposition] = useState<CompositionFormState>(() => {
-    const startAudience = initialAudience ?? DEFAULT_AUDIENCE
+    if (contextMeta?.defaultTemplateKey) {
+      return { ...DEFAULT_COMPOSITION, mode: "template" }
+    }
     if (!canUseCustomComposition(startAudience.channels)) {
       return { ...DEFAULT_COMPOSITION, mode: "template" }
     }
@@ -189,7 +256,6 @@ function MessagesComposerInner({
     null
   )
 
-  const sourceReference = initialSourceReference ?? null
   const idempotencyRef = useRef<{ signature: string; key: string } | null>(null)
 
   const audiencePreview = useAudiencePreview()
@@ -297,8 +363,9 @@ function MessagesComposerInner({
         category,
         audience,
         composition,
+        sourceReference,
       }),
-    [audience, category, composition, requestType]
+    [audience, category, composition, requestType, sourceReference]
   )
   const preparedPayload = useMemo(
     () =>
@@ -416,16 +483,27 @@ function MessagesComposerInner({
       {
         onSuccess: (result) => {
           setSubmitResult(result)
+          onSubmitted?.(result)
         },
       }
     )
   }
 
   const handleComposeAnother = () => {
-    setAudience(DEFAULT_AUDIENCE)
-    setCategory("communication")
-    setRequestTypeOverride(null)
-    setComposition(DEFAULT_COMPOSITION)
+    if (contextual) {
+      setAudience(buildInitialContextualAudience(contextual))
+      setCategory(contextMeta?.category ?? "communication")
+      setRequestTypeOverride(contextMeta?.defaultRequestType ?? null)
+      setComposition({
+        ...DEFAULT_COMPOSITION,
+        mode: contextMeta?.defaultTemplateKey ? "template" : "custom",
+      })
+    } else {
+      setAudience(DEFAULT_AUDIENCE)
+      setCategory("communication")
+      setRequestTypeOverride(null)
+      setComposition(DEFAULT_COMPOSITION)
+    }
     setSimulateExternal(false)
     setAllowPartialChannels(false)
     setDeliveryTiming("now")
@@ -444,58 +522,109 @@ function MessagesComposerInner({
 
   const canGoToReview = validation.isValid && !isSubscriptionRestricted
 
+  const toggleContextualChannel = (ch: CommunicationChannel) => {
+    if (contextMeta && !contextMeta.allowsInApp && ch === "in_app") {
+      return
+    }
+    const exists = audience.channels.includes(ch)
+    const nextChannels = exists
+      ? audience.channels.filter((item) => item !== ch)
+      : [...audience.channels, ch]
+    handleAudienceChange({ ...audience, channels: nextChannels })
+  }
+
+  const toggleIncludeGuardians = (checked: boolean) => {
+    const base = audience.recipient_categories.filter((c) => c !== "guardian")
+    const nextCategories: AudienceSelectionValue["recipient_categories"] = checked
+      ? [...base, "guardian"]
+      : base
+    if (nextCategories.length === 0) return
+    const nextChannels: AudienceSelectionValue["channels"] =
+      checked && !audience.channels.some((ch) => ch !== "in_app")
+        ? [...audience.channels, "email"]
+        : audience.channels
+    handleAudienceChange({
+      ...audience,
+      recipient_categories: nextCategories,
+      channels: nextChannels,
+    })
+  }
+
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title={view === "review" ? "Review message" : "Send message"}
-        description={
-          view === "review"
-            ? "Verify eligible recipients, rendered preview, and estimated cost before submitting."
-            : "Send an individual, bulk, or scheduled message using one unified composer."
-        }
-        actions={
-          view === "compose" ? (
-            <div className="flex flex-wrap gap-2">
-              {returnTo ? (
+    <div className="space-y-5">
+      {!embedded ? (
+        <PageHeader
+          title={
+            view === "review"
+              ? "Review message"
+              : (contextMeta?.title ?? "Send message")
+          }
+          description={
+            view === "review"
+              ? "Verify eligible recipients, rendered preview, and estimated cost before submitting."
+              : (contextMeta?.description ??
+                "Send an individual, bulk, or scheduled message using one unified composer.")
+          }
+          actions={
+            view === "compose" ? (
+              <div className="flex flex-wrap gap-2">
+                {returnTo ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    render={<Link href={returnTo} />}
+                  >
+                    <ArrowLeftIcon />
+                    {sourceLabel ? `Back to ${sourceLabel}` : "Back"}
+                  </Button>
+                ) : onReturnToMessages ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={onReturnToMessages}
+                  >
+                    <ArrowLeftIcon />
+                    Messages
+                  </Button>
+                ) : null}
                 <Button
-                  variant="ghost"
                   size="sm"
-                  render={<Link href={returnTo} />}
+                  disabled={!canGoToReview}
+                  onClick={handleReviewMessage}
                 >
-                  <ArrowLeftIcon />
-                  {sourceLabel ? `Back to ${sourceLabel}` : "Back"}
+                  Review message
+                  <ArrowRightIcon />
                 </Button>
-              ) : onReturnToMessages ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={onReturnToMessages}
-                >
-                  <ArrowLeftIcon />
-                  Messages
-                </Button>
-              ) : null}
+              </div>
+            ) : (
               <Button
+                variant="outline"
                 size="sm"
-                disabled={!canGoToReview}
-                onClick={handleReviewMessage}
+                onClick={() => setView("compose")}
               >
-                Review message
-                <ArrowRightIcon />
+                <ArrowLeftIcon />
+                Edit message
               </Button>
-            </div>
-          ) : (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setView("compose")}
-            >
-              <ArrowLeftIcon />
-              Edit message
+            )
+          }
+        />
+      ) : view === "review" ? (
+        <div className="flex items-center justify-between gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setView("compose")}
+          >
+            <ArrowLeftIcon />
+            Edit message
+          </Button>
+          {onClose ? (
+            <Button variant="ghost" size="sm" onClick={onClose}>
+              Close
             </Button>
-          )
-        }
-      />
+          ) : null}
+        </div>
+      ) : null}
 
       {!isLoading && isSubscriptionRestricted ? (
         <Alert>
@@ -519,28 +648,154 @@ function MessagesComposerInner({
 
       {view === "compose" ? (
         <div className="space-y-5">
-          {/* 1. Recipient & channel selection */}
-          <AudienceSelector
-            value={audience}
-            onChange={handleAudienceChange}
-            allowEnquiries
-            disabled={isSubscriptionRestricted}
-          />
+          {/* 1. Contextual business summary OR manual audience selector */}
+          {sourceReference && contextMeta ? (
+            <>
+              <Card>
+                <CardHeader className="pb-3">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="space-y-0.5">
+                      <CardTitle className="text-base">
+                        {contextual?.resourceTitle ?? contextMeta.title}
+                      </CardTitle>
+                      {contextual?.resourceSubtitle ? (
+                        <CardDescription>
+                          {contextual.resourceSubtitle}
+                        </CardDescription>
+                      ) : (
+                        <CardDescription>
+                          {contextMeta.description}
+                        </CardDescription>
+                      )}
+                    </div>
+                    <Badge variant="outline" className="capitalize">
+                      {sourceReference.resource_type.replaceAll("_", " ")}
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-3 pt-0">
+                  {contextual?.details?.length ? (
+                    <dl className="grid gap-3 rounded-lg border bg-muted/20 p-3 text-xs sm:grid-cols-2">
+                      {contextual.details.map((item) => (
+                        <div key={item.label} className="min-w-0">
+                          <dt className="text-muted-foreground">
+                            {item.label}
+                          </dt>
+                          <dd className="mt-0.5 truncate font-medium text-foreground">
+                            {item.value}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  ) : null}
+                  {contextual?.note ? (
+                    <p className="text-xs text-muted-foreground">
+                      {contextual.note}
+                    </p>
+                  ) : null}
+                  <p className="text-xs text-muted-foreground">
+                    Source resource is locked for this request. Final recipients
+                    and record variables are resolved authoritatively by the
+                    backend.
+                  </p>
+                </CardContent>
+              </Card>
 
-          {hasCompleteAudience ? (
-            <AudienceSummary
-              result={isAudiencePreviewCurrent ? audiencePreview.data : null}
-              selectedChannels={audience.channels}
-              isPending={audiencePreview.isPending}
-              isStale={isAudiencePreviewStale}
-              error={isAudiencePreviewCurrent ? audiencePreview.error : null}
-              hasSelection={hasCompleteAudience}
-              unavailableReason={audienceUnavailableReason}
-              onRetry={handleResolveAudience}
-              onResolve={handleResolveAudience}
-              canResolve={canResolveAudience}
-            />
-          ) : null}
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base">
+                    Channels &amp; recipients
+                  </CardTitle>
+                  <CardDescription>
+                    Select eligible channels for this{" "}
+                    {sourceReference.resource_type.replaceAll("_", " ")}.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4 pt-0">
+                  <div className="flex flex-wrap gap-2">
+                    {COMMUNICATION_CHANNELS.map((ch) => {
+                      const active = audience.channels.includes(ch)
+                      const disabledChannel =
+                        isSubscriptionRestricted ||
+                        (ch === "in_app" && !contextMeta.allowsInApp)
+                      return (
+                        <Button
+                          key={ch}
+                          type="button"
+                          size="sm"
+                          variant={active ? "default" : "outline"}
+                          disabled={disabledChannel}
+                          onClick={() => toggleContextualChannel(ch)}
+                        >
+                          {COMPOSER_CHANNEL_LABELS[ch]}
+                        </Button>
+                      )
+                    })}
+                  </div>
+                  {!contextMeta.allowsInApp ? (
+                    <p className="text-xs text-muted-foreground">
+                      In-app notifications are not supported for enquiry
+                      contacts. External delivery requires valid consent and
+                      enabled provider readiness.
+                    </p>
+                  ) : audience.channels.some((ch) => ch !== "in_app") ? (
+                    <p className="text-xs text-muted-foreground">
+                      External channels (Email, SMS, WhatsApp) enforce consent,
+                      provider readiness, and credit checks on preview.
+                    </p>
+                  ) : null}
+                  {contextMeta.allowsGuardian ? (
+                    <label className="flex items-start gap-2.5 text-sm">
+                      <Checkbox
+                        checked={audience.recipient_categories.includes(
+                          "guardian"
+                        )}
+                        disabled={isSubscriptionRestricted}
+                        onCheckedChange={(checked) =>
+                          toggleIncludeGuardians(checked === true)
+                        }
+                      />
+                      <span>
+                        <span className="font-medium">
+                          Include eligible guardians
+                        </span>
+                        <span className="block text-xs text-muted-foreground">
+                          Guardians receive external channels only (never
+                          in-app) and require valid contact details and consent.
+                        </span>
+                      </span>
+                    </label>
+                  ) : null}
+                </CardContent>
+              </Card>
+            </>
+          ) : (
+            <>
+              <AudienceSelector
+                value={audience}
+                onChange={handleAudienceChange}
+                allowEnquiries
+                disabled={isSubscriptionRestricted}
+              />
+
+              {hasCompleteAudience ? (
+                <AudienceSummary
+                  result={isAudiencePreviewCurrent ? audiencePreview.data : null}
+                  selectedChannels={audience.channels}
+                  isPending={audiencePreview.isPending}
+                  isStale={isAudiencePreviewStale}
+                  error={
+                    isAudiencePreviewCurrent ? audiencePreview.error : null
+                  }
+                  hasSelection={hasCompleteAudience}
+                  unavailableReason={audienceUnavailableReason}
+                  onRetry={handleResolveAudience}
+                  onResolve={handleResolveAudience}
+                  canResolve={canResolveAudience}
+                />
+              ) : null}
+            </>
+          )}
 
           {/* 2. Message content & optional template */}
           <MessageCompositionStep
@@ -555,6 +810,8 @@ function MessagesComposerInner({
             previewError={isMessagePreviewCurrent ? messagePreview.error : null}
             canPreview={canRunMessagePreview}
             disabled={isSubscriptionRestricted}
+            contextual={Boolean(sourceReference)}
+            defaultTemplateKey={contextMeta?.defaultTemplateKey ?? null}
             onRequestTypeChange={setRequestTypeOverride}
             onCategoryChange={(next) => {
               setCategory(next)
@@ -683,7 +940,11 @@ function MessagesComposerInner({
 
           {/* Compact bottom primary CTA */}
           <div className="flex flex-wrap items-center justify-end gap-2">
-            {onReturnToMessages ? (
+            {onClose ? (
+              <Button variant="outline" size="sm" onClick={onClose}>
+                Cancel
+              </Button>
+            ) : onReturnToMessages ? (
               <Button
                 variant="outline"
                 size="sm"
@@ -729,6 +990,8 @@ function MessagesComposerInner({
           submitError={submitMutation.error}
           submitResult={submitResult}
           lastIdempotencyKey={lastIdempotencyKey}
+          defaultTemplateKey={contextMeta?.defaultTemplateKey ?? null}
+          returnLabel={onClose ? "Done" : null}
           onSimulateExternalChange={(checked) => {
             setSimulateExternal(checked)
             if (checked) setAllowPartialChannels(false)
@@ -756,7 +1019,7 @@ function MessagesComposerInner({
           onEditCompose={() => setView("compose")}
           onConfirmSubmit={handleConfirmSubmit}
           onComposeAnother={handleComposeAnother}
-          onReturnToMessages={onReturnToMessages}
+          onReturnToMessages={onClose ?? onReturnToMessages}
         />
       )}
     </div>
@@ -867,7 +1130,11 @@ export function MessagesComposerWorkspace(
       initialCategory={props.initialCategory}
       initialRequestType={props.initialRequestType}
       initialSourceReference={props.initialSourceReference}
+      contextual={props.contextual}
+      embedded={props.embedded}
       onReturnToMessages={props.onReturnToMessages}
+      onSubmitted={props.onSubmitted}
+      onClose={props.onClose}
       returnTo={props.returnTo}
       sourceLabel={props.sourceLabel}
     />

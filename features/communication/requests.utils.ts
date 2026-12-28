@@ -4,6 +4,7 @@ import type {
   CommunicationChannel,
   CommunicationRecipientCategory,
 } from "./communication.types"
+import { CONTEXTUAL_RESOURCE_METADATA } from "./contextual.utils"
 import {
   AUTHORITATIVE_TEMPLATE_VARIABLES,
   communicationPreviewPayloadSchema,
@@ -91,18 +92,25 @@ export function validateCompositionState(input: {
   category: CommunicationCategory
   audience: AudienceSelectionValue
   composition: CompositionFormState
+  sourceReference?: CommunicationSourceReference | null
 }): CompositionValidationResult {
   const errors: string[] = []
-  const { audience, composition } = input
+  const { audience, composition, sourceReference } = input
+  const contextMeta = sourceReference
+    ? CONTEXTUAL_RESOURCE_METADATA[sourceReference.resource_type]
+    : null
 
-  if (audience.targets.length === 0) {
+  if (!sourceReference && audience.targets.length === 0) {
     errors.push("Select at least one audience target.")
   }
-  if (audience.recipient_categories.length === 0) {
+  if (!sourceReference && audience.recipient_categories.length === 0) {
     errors.push("Select at least one recipient category.")
   }
   if (audience.channels.length === 0) {
     errors.push("Select at least one communication channel.")
+  }
+  if (contextMeta && !contextMeta.allowsInApp && audience.channels.includes("in_app")) {
+    errors.push("In-app notifications are not supported for this recipient type.")
   }
 
   if (composition.mode === "custom") {
@@ -126,9 +134,10 @@ export function validateCompositionState(input: {
     }
   } else {
     const tpl = composition.selectedTemplate
-    if (!tpl) {
+    const canUseMappedDefault = Boolean(contextMeta?.defaultTemplateKey)
+    if (!tpl && !canUseMappedDefault) {
       errors.push("Select a compatible active template.")
-    } else {
+    } else if (tpl) {
       if (tpl.status !== "active") {
         errors.push("Selected template must be active.")
       }
@@ -171,10 +180,12 @@ export function buildCommunicationPreviewPayload(input: {
   sourceReference?: CommunicationSourceReference | null
 }): CommunicationPreviewPayload | null {
   const { requestType, category, audience, composition, sourceReference } = input
+  if (audience.channels.length === 0) {
+    return null
+  }
   if (
-    audience.targets.length === 0 ||
-    audience.recipient_categories.length === 0 ||
-    audience.channels.length === 0
+    !sourceReference &&
+    (audience.targets.length === 0 || audience.recipient_categories.length === 0)
   ) {
     return null
   }
@@ -184,7 +195,7 @@ export function buildCommunicationPreviewPayload(input: {
     category,
     channels: audience.channels,
     recipient_categories: audience.recipient_categories,
-    targets: audience.targets.map((item) => item.target),
+    targets: sourceReference ? [] : audience.targets.map((item) => item.target),
     ...(sourceReference ? { source_reference: sourceReference } : {}),
     composition:
       composition.mode === "custom"

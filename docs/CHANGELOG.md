@@ -1,3 +1,13 @@
+## COM-FE-27 Contextual Communication Across CRM Modules — 2026-12-28
+
+**Built**
+
+- Extended `features/communication/requests.schema.ts`, `requests.utils.ts`, `errors.ts`, and `contextual.utils.ts` to match backend COM-BE-35 (`contextual-context.service.ts` & `contracts.ts`): added `CONTEXTUAL_RESOURCE_METADATA` for all 10 resource types (including exact `batch.category === "student"`, fixing the previous `"academic"` mismatch), optional `context` response envelopes on preview/cost-estimate, empty `targets`/`recipient_categories` and omitted mapped system template IDs when `source_reference` is supplied, deep-link `context_type`/`context_id` support, and COM-BE-35 error classification/messages (`CONTEXT_*`, `FEE_INSTALLMENT_SETTLED`, etc.).
+- Added reusable `ContextualCommunicationSheet` wrapping the single unified `MessagesComposerWorkspace` (with `contextual` summary card, locked `source_reference`/`category`/`request_type`, hidden manual audience selector, inline channel & guardian controls, `enquiry` in-app blocking, mapped system default template banner, authoritative backend-resolved preview context variables, and acceptance toast that keeps employees on the originating business screen).
+- Integrated permission-gated contextual communication actions across all 10 supported business modules: Enquiries (`enquiry-details-sheet.tsx`, `enquiry-management-view.tsx`), Students (`student-profile-page.tsx`), Fees (`student-finance-account-page.tsx` per outstanding installment; settled rows excluded), Batches (`batch-details-sheet.tsx` with `category: "student"`), Attendance (`attendance-workspace.tsx`, `lecture-attendance-detail.tsx` for finalized `absent` rows only), Lectures (`lecture-details-sheet.tsx` excluding `cancelled`), Holidays (`holiday-details-dialog.tsx`, `holiday-management-view.tsx` preserving exact scope), Assignments (`assignment-management-view.tsx` for `published`/`closed`), Examinations (`examination-detail-page.tsx` for `scheduled`), and Published Results (`examination-results-view.tsx` strictly when `is_published === true`).
+- Added focused COM-FE-27 regression tests in `features/communication/contextual.test.ts` (all 89/89 communication tests pass).
+- Noted backend limitation: COM-BE-35 accepts one `source_reference` per request, so distinct per-installment bulk fee reminders across multiple installments remain unsupported until backend adds multi-reference resolution.
+
 ## COM-FE-22 Final Branch Approval & Phase 02 Closure — 2026-12-27
 
 **Closed**

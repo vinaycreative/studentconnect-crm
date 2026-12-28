@@ -47,6 +47,10 @@ import {
   COMMUNICATION_CATEGORIES,
   COMMUNICATION_PERMISSIONS,
 } from "../constants"
+import {
+  formatContextualVariableLabel,
+  formatContextualVariableValue,
+} from "../contextual.utils"
 import { getCommunicationErrorMessage } from "../errors"
 import {
   useCommunicationEntitlements,
@@ -122,6 +126,8 @@ type MessageCompositionStepProps = {
   previewError: unknown
   canPreview: boolean
   disabled?: boolean
+  contextual?: boolean
+  defaultTemplateKey?: string | null
   onRequestTypeChange: (next: CommunicationRequestType) => void
   onCategoryChange: (next: CommunicationCategory) => void
   onCompositionChange: (next: CompositionFormState) => void
@@ -141,6 +147,8 @@ export function MessageCompositionStep({
   previewError,
   canPreview,
   disabled = false,
+  contextual = false,
+  defaultTemplateKey = null,
   onRequestTypeChange,
   onCategoryChange,
   onCompositionChange,
@@ -273,6 +281,7 @@ export function MessageCompositionStep({
 
   return (
     <div className="space-y-4">
+      {!contextual ? (
       <Card>
         <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
           <div className="space-y-1">
@@ -301,6 +310,7 @@ export function MessageCompositionStep({
           </Button>
         </CardContent>
       </Card>
+      ) : null}
 
       <Card>
         <CardHeader>
@@ -465,7 +475,7 @@ export function MessageCompositionStep({
             <FieldLabel>Category</FieldLabel>
             <Select
               value={category}
-              disabled={disabled}
+              disabled={disabled || contextual}
               onValueChange={(value) => {
                 if (value) {
                   onCategoryChange(value as CommunicationCategory)
@@ -486,8 +496,9 @@ export function MessageCompositionStep({
               </SelectContent>
             </Select>
             <FieldDescription>
-              Consent and policy rules are enforced server-side for this
-              category.
+              {contextual
+                ? "Locked to match the linked business record."
+                : "Consent and policy rules are enforced server-side for this category."}
             </FieldDescription>
           </Field>
 
@@ -495,7 +506,7 @@ export function MessageCompositionStep({
             <FieldLabel>Request type</FieldLabel>
             <Select
               value={requestType}
-              disabled={disabled}
+              disabled={disabled || contextual}
               onValueChange={(value) => {
                 if (value === "individual" || value === "bulk") {
                   onRequestTypeChange(value)
@@ -511,8 +522,9 @@ export function MessageCompositionStep({
               </SelectContent>
             </Select>
             <FieldDescription>
-              Uses one shared composer; bulk requests are capped at 500 base
-              recipients on the backend.
+              {contextual
+                ? "Derived from the linked business record."
+                : "Uses one shared composer; bulk requests are capped at 500 base recipients on the backend."}
             </FieldDescription>
           </Field>
         </CardContent>
@@ -638,6 +650,20 @@ export function MessageCompositionStep({
             </Alert>
           ) : (
             <div className="space-y-4">
+              {defaultTemplateKey && !selectedTemplate ? (
+                <Alert>
+                  <CheckCircle2Icon />
+                  <AlertTitle>System default template selected</AlertTitle>
+                  <AlertDescription className="text-xs">
+                    The backend automatically resolves{" "}
+                    <code className="font-mono">{defaultTemplateKey}</code> with
+                    authoritative record values on preview and submission.
+                    Select another active template below only if you want to
+                    override it.
+                  </AlertDescription>
+                </Alert>
+              ) : null}
+
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="relative min-w-56 flex-1">
                   <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -936,6 +962,34 @@ export function MessageCompositionStep({
                   </p>
                 </div>
               </div>
+
+              {previewResult.context &&
+              Object.keys(previewResult.context.variables).length > 0 ? (
+                <div className="space-y-2 rounded-lg border bg-muted/20 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold">
+                      Authoritative backend context values
+                    </p>
+                    <Badge variant="outline" className="text-[11px]">
+                      Resolved by backend
+                    </Badge>
+                  </div>
+                  <dl className="grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-3">
+                    {Object.entries(previewResult.context.variables).map(
+                      ([key, value]) => (
+                        <div key={key} className="min-w-0">
+                          <dt className="text-muted-foreground">
+                            {formatContextualVariableLabel(key)}
+                          </dt>
+                          <dd className="truncate font-medium">
+                            {formatContextualVariableValue(key, value)}
+                          </dd>
+                        </div>
+                      )
+                    )}
+                  </dl>
+                </div>
+              ) : null}
 
               <div className="space-y-3">
                 {previewResult.channels.map((ch) => {

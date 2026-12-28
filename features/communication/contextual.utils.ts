@@ -13,10 +13,228 @@ import {
 } from "./communication.schema"
 import type {
   CommunicationCategory,
+  CommunicationChannel,
   CommunicationRecipientCategory,
 } from "./communication.types"
+import type {
+  CommunicationRequestType,
+  CommunicationSourceReference,
+  ContextualResourceType,
+} from "./requests.types"
+import { sourceReferenceSchema } from "./requests.schema"
 
 export const MAX_CONTEXTUAL_TARGETS = 50
+
+export type ContextualResourceMetadata = {
+  /** Authoritative category enforced by `contextual-context.service.ts`. */
+  category: CommunicationCategory
+  /** Mapped backend system template key, or `null` when custom/explicit template is required. */
+  defaultTemplateKey: string | null
+  defaultRequestType: CommunicationRequestType
+  defaultRecipientCategories: readonly CommunicationRecipientCategory[]
+  defaultChannels: readonly CommunicationChannel[]
+  allowsInApp: boolean
+  allowsGuardian: boolean
+  domainPermissions: readonly string[]
+  title: string
+  description: string
+}
+
+/**
+ * Exact 1:1 mirror of `studentconnect-backend/src/modules/communication/requests/contextual-context.service.ts`.
+ * NOTE: `batch` enforces category `"student"` (not `"academic"`).
+ */
+export const CONTEXTUAL_RESOURCE_METADATA: Readonly<
+  Record<ContextualResourceType, ContextualResourceMetadata>
+> = {
+  enquiry: {
+    category: "enquiry",
+    defaultTemplateKey: "enquiry.follow_up_due",
+    defaultRequestType: "individual",
+    defaultRecipientCategories: ["enquiry"],
+    defaultChannels: ["email"],
+    allowsInApp: false,
+    allowsGuardian: false,
+    domainPermissions: ["student.enquiries.read", "student.enquiries.manage"],
+    title: "Send enquiry follow-up",
+    description:
+      "Enquiry contacts require valid external consent. In-app notifications are not supported for enquiries.",
+  },
+  student: {
+    category: "student",
+    defaultTemplateKey: null,
+    defaultRequestType: "individual",
+    defaultRecipientCategories: ["student"],
+    defaultChannels: ["in_app"],
+    allowsInApp: true,
+    allowsGuardian: true,
+    domainPermissions: ["student.profiles.read", "student.profiles.manage"],
+    title: "Send message",
+    description:
+      "Send a message to this active student and optionally eligible guardians on external channels.",
+  },
+  fee_installment: {
+    category: "fees",
+    defaultTemplateKey: "fees.installment_reminder_due",
+    defaultRequestType: "individual",
+    defaultRecipientCategories: ["student"],
+    defaultChannels: ["in_app"],
+    allowsInApp: true,
+    allowsGuardian: true,
+    domainPermissions: ["student.fees.read", "student.fees.manage"],
+    title: "Send fee reminder",
+    description:
+      "Remind the student about this outstanding installment. Amounts and due dates are resolved by the backend.",
+  },
+  batch: {
+    category: "student",
+    defaultTemplateKey: null,
+    defaultRequestType: "bulk",
+    defaultRecipientCategories: ["student"],
+    defaultChannels: ["in_app"],
+    allowsInApp: true,
+    allowsGuardian: true,
+    domainPermissions: ["academic.batches.read", "academic.batches.manage"],
+    title: "Message students",
+    description:
+      "Reach eligible students currently enrolled in this batch. The backend enforces branch and batch membership.",
+  },
+  attendance_absence: {
+    category: "attendance",
+    defaultTemplateKey: "attendance.absence_finalized",
+    defaultRequestType: "individual",
+    defaultRecipientCategories: ["student"],
+    defaultChannels: ["in_app"],
+    allowsInApp: true,
+    allowsGuardian: true,
+    domainPermissions: ["academic.attendance.read", "academic.attendance.manage"],
+    title: "Send absence notice",
+    description:
+      "Send a manual notice for this finalized absence record. Existing automatic attendance notices remain independent.",
+  },
+  lecture: {
+    category: "academic",
+    defaultTemplateKey: "academic.lecture_rescheduled",
+    defaultRequestType: "bulk",
+    defaultRecipientCategories: ["student"],
+    defaultChannels: ["in_app"],
+    allowsInApp: true,
+    allowsGuardian: false,
+    domainPermissions: ["academic.lectures.read", "academic.lectures.manage"],
+    title: "Send schedule update",
+    description:
+      "Notify eligible batch students about this lecture. Existing automatic reschedule/cancellation notices remain independent.",
+  },
+  holiday: {
+    category: "academic",
+    defaultTemplateKey: "academic.holiday_changed",
+    defaultRequestType: "bulk",
+    defaultRecipientCategories: ["student"],
+    defaultChannels: ["in_app"],
+    allowsInApp: true,
+    allowsGuardian: false,
+    domainPermissions: ["academic.timetables.read", "academic.timetables.manage"],
+    title: "Notify recipients",
+    description:
+      "Notify affected students for this holiday's exact scope (institute-wide or branch-specific).",
+  },
+  assignment: {
+    category: "academic",
+    defaultTemplateKey: "academic.assignment_deadline_changed",
+    defaultRequestType: "bulk",
+    defaultRecipientCategories: ["student"],
+    defaultChannels: ["in_app"],
+    allowsInApp: true,
+    allowsGuardian: false,
+    domainPermissions: ["academic.assignments.read", "academic.assignments.manage"],
+    title: "Send assignment reminder",
+    description:
+      "Send a manual reminder to the assignment's eligible audience resolved by the backend.",
+  },
+  examination: {
+    category: "exam",
+    defaultTemplateKey: "exam.approaching",
+    defaultRequestType: "bulk",
+    defaultRecipientCategories: ["student"],
+    defaultChannels: ["in_app"],
+    allowsInApp: true,
+    allowsGuardian: true,
+    domainPermissions: ["academic.exams.read", "academic.exams.manage"],
+    title: "Send exam reminder",
+    description:
+      "Notify eligible participants in this scheduled examination. Existing automatic exam reminders remain independent.",
+  },
+  published_result: {
+    category: "exam",
+    defaultTemplateKey: "exam.results_published",
+    defaultRequestType: "individual",
+    defaultRecipientCategories: ["student"],
+    defaultChannels: ["in_app"],
+    allowsInApp: true,
+    allowsGuardian: true,
+    domainPermissions: ["academic.exams.read", "academic.exams.manage"],
+    title: "Notify student",
+    description:
+      "Send a notification for this published result. Marks and publication status are enforced by the backend.",
+  },
+}
+
+export type ContextualBusinessDetail = {
+  label: string
+  value: string
+}
+
+export type ContextualComposerContext = {
+  sourceReference: CommunicationSourceReference
+  resourceTitle: string
+  resourceSubtitle?: string | null
+  details?: readonly ContextualBusinessDetail[]
+  /** Optional initial recipient categories (e.g. `["guardian"]` when launched from Contact guardian). */
+  initialRecipientCategories?: readonly CommunicationRecipientCategory[]
+  /** Optional warning note shown directly in the contextual summary card. */
+  note?: string | null
+}
+
+const CONTEXT_VARIABLE_LABELS: Readonly<Record<string, string>> = {
+  enquiry_name: "Enquiry name",
+  enquiry_source: "Source",
+  followup_at: "Next follow-up",
+  student_name: "Student",
+  outstanding_amount: "Outstanding amount",
+  due_date: "Due date",
+  installment_name: "Installment",
+  batch_name: "Batch",
+  lecture_date: "Date",
+  lecture_time: "Time",
+  holiday_name: "Holiday",
+  holiday_start_date: "Start date",
+  holiday_end_date: "End date",
+  assignment_title: "Assignment",
+  due_at: "Deadline",
+  exam_name: "Examination",
+  exam_date: "Exam date",
+}
+
+export function formatContextualVariableLabel(key: string): string {
+  return (
+    CONTEXT_VARIABLE_LABELS[key] ??
+    key.replaceAll("_", " ").replace(/\b\w/g, (c) => c.toUpperCase())
+  )
+}
+
+export function formatContextualVariableValue(
+  key: string,
+  value: string | number
+): string {
+  if (key === "outstanding_amount" && typeof value === "number") {
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      minimumFractionDigits: 2,
+    }).format(value)
+  }
+  return String(value)
+}
 
 const REF_FIELD_BY_AUDIENCE: Record<
   ManualAudienceType,
@@ -44,6 +262,7 @@ export type ContextualComposerTargetSpec = {
 export type ContextualComposerInit = {
   initialAudience: AudienceSelectionValue
   initialCategory?: CommunicationCategory
+  initialSourceReference?: CommunicationSourceReference | null
   returnTo: string | null
   sourceLabel: string | null
 }
@@ -71,6 +290,7 @@ export function buildContextualComposerHref(input: {
   targets: readonly ContextualComposerTargetSpec[]
   recipientCategories: readonly CommunicationRecipientCategory[]
   category?: CommunicationCategory
+  sourceReference?: CommunicationSourceReference | null
   returnTo?: string | null
   sourceLabel?: string | null
 }): string {
@@ -90,6 +310,10 @@ export function buildContextualComposerHref(input: {
   }
   if (input.category) {
     params.set("category", input.category)
+  }
+  if (input.sourceReference) {
+    params.set("context_type", input.sourceReference.resource_type)
+    params.set("context_id", input.sourceReference.resource_id)
   }
 
   const safeReturn = sanitizeReturnToPath(input.returnTo)
@@ -192,6 +416,22 @@ export function parseContextualComposerParams(
     ? communicationCategorySchema.safeParse(rawCategory.trim())
     : null
 
+  const rawContextType = searchParams.get("context_type")?.trim()
+  const rawContextId = searchParams.get("context_id")?.trim()
+  const parsedSourceReference =
+    rawContextType && rawContextId
+      ? sourceReferenceSchema.safeParse({
+          resource_type: rawContextType,
+          resource_id: rawContextId,
+        })
+      : null
+  const initialSourceReference = parsedSourceReference?.success
+    ? parsedSourceReference.data
+    : null
+  const contextMeta = initialSourceReference
+    ? CONTEXTUAL_RESOURCE_METADATA[initialSourceReference.resource_type]
+    : null
+
   const returnTo = sanitizeReturnToPath(searchParams.get("returnTo"))
   const rawSource = searchParams.get("source")?.trim() ?? ""
   const sourceLabel = rawSource.length > 0 ? rawSource.slice(0, 60) : null
@@ -199,10 +439,20 @@ export function parseContextualComposerParams(
   return {
     initialAudience: {
       targets: Array.from(targetMap.values()),
-      recipient_categories: recipients.length > 0 ? recipients : ["student"],
-      channels: ["in_app"],
+      recipient_categories:
+        recipients.length > 0
+          ? recipients
+          : contextMeta
+            ? [...contextMeta.defaultRecipientCategories]
+            : ["student"],
+      channels: contextMeta ? [...contextMeta.defaultChannels] : ["in_app"],
     },
-    initialCategory: parsedCategory?.success ? parsedCategory.data : undefined,
+    initialCategory: contextMeta
+      ? contextMeta.category
+      : parsedCategory?.success
+        ? parsedCategory.data
+        : undefined,
+    initialSourceReference,
     returnTo,
     sourceLabel,
   }

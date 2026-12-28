@@ -3,7 +3,10 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { ArrowLeftIcon, CalendarDaysIcon, CircleAlertIcon, FileTextIcon, UsersIcon } from "lucide-react"
+import { ArrowLeftIcon, CalendarDaysIcon, CircleAlertIcon, FileTextIcon, MessageSquareTextIcon, UsersIcon } from "lucide-react"
+import { ContextualCommunicationSheet } from "@/features/communication/components/contextual-communication-sheet"
+import { COMMUNICATION_PERMISSIONS } from "@/features/communication/constants"
+import type { ContextualComposerContext } from "@/features/communication/contextual.utils"
 import { PageHeader } from "@/components/shared/page-header"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -12,7 +15,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { Skeleton } from "@/components/ui/skeleton"
-import { useAuthorization, useInstitute } from "@/features/institutes"
+import { useAuthorization, useInstitute, useInstituteEntitlements } from "@/features/institutes"
 import { useBatchesList } from "@/features/batches/hooks/use-batches"
 import { useSubjectsList } from "@/features/subjects/hooks/use-subjects"
 import { instituteDateTimeToIso, localDateTime } from "@/features/lectures/date-utils"
@@ -31,7 +34,10 @@ function statusBadge(status: string) { return <Badge variant="outline">{readable
 export function ExaminationDetailPage({ examId }: { examId: string }) {
   const { instituteId, isReady, activeInstitute } = useInstitute()
   const { hasPermission } = useAuthorization()
+  const { businessOperationsEnabled } = useInstituteEntitlements()
   const canManage = hasPermission("academic.exams.manage")
+  const canSendExamReminder = isReady && businessOperationsEnabled && hasPermission(COMMUNICATION_PERMISSIONS.requestsSend) && (hasPermission("academic.exams.read") || canManage)
+  const [commContext, setCommContext] = useState<ContextualComposerContext | null>(null)
   const router = useRouter()
   const client = useQueryClient()
   const query = useQuery({ queryKey: examinationKeys.detail(instituteId, examId), queryFn: ({ signal }) => getExam(instituteId!, examId, signal), enabled: Boolean(instituteId && isReady && examId) })
@@ -65,7 +71,7 @@ export function ExaminationDetailPage({ examId }: { examId: string }) {
   const mutationError = saveMutation.error ?? actionMutation.error
   return <div className="space-y-5">
     <Button variant="ghost" size="sm" onClick={() => router.push("/examinations")}><ArrowLeftIcon/>All examinations</Button>
-    <PageHeader title={exam.name} description={`${readable(exam.exam_type)} · ${online ? purposeLabel(exam.configuration!.purpose) : "Offline examination"}`} actions={<div className="flex flex-wrap gap-2">{editable && !editing ? <Button variant="outline" onClick={beginEdit}>Edit draft</Button> : null}{exam.status === "draft" && !online && canManage ? <Button disabled={actionMutation.isPending || exam.batches.length === 0 || exam.papers.length === 0 || exam.papers.some((paper) => !paper.starts_at || !paper.ends_at)} title="Scheduling requires batches and timed subject papers" onClick={() => actionMutation.mutate("schedule")}>{actionMutation.isPending ? "Scheduling…" : "Publish & schedule"}</Button> : null}{exam.status === "scheduled" && canManage ? <Button disabled={actionMutation.isPending} onClick={() => actionMutation.mutate("start")}>Start examination</Button> : null}{exam.status === "in_progress" && canManage ? <Button disabled={actionMutation.isPending} onClick={() => actionMutation.mutate("complete")}>Complete examination</Button> : null}{["draft", "scheduled", "in_progress"].includes(exam.status) && canManage ? <Button variant="destructive" disabled={actionMutation.isPending} onClick={() => { if (window.confirm("Cancel this examination? This action cannot be undone.")) actionMutation.mutate("cancel") }}>Cancel examination</Button> : null}</div>} />
+    <PageHeader title={exam.name} description={`${readable(exam.exam_type)} · ${online ? purposeLabel(exam.configuration!.purpose) : "Offline examination"}`} actions={<div className="flex flex-wrap gap-2">{exam.status === "scheduled" && canSendExamReminder ? <Button variant="outline" onClick={() => setCommContext({ sourceReference: { resource_type: "examination", resource_id: exam.id }, resourceTitle: exam.name, resourceSubtitle: `${readable(exam.exam_type)} · Scheduled`, details: [{ label: "Date", value: `${exam.start_date} – ${exam.end_date}` }, { label: "Batches", value: exam.batches.map((b) => b.name).filter(Boolean).join(", ") || `${exam.batches.length} batch(es)` }] })}><MessageSquareTextIcon/>Send exam reminder</Button> : null}{editable && !editing ? <Button variant="outline" onClick={beginEdit}>Edit draft</Button> : null}{exam.status === "draft" && !online && canManage ? <Button disabled={actionMutation.isPending || exam.batches.length === 0 || exam.papers.length === 0 || exam.papers.some((paper) => !paper.starts_at || !paper.ends_at)} title="Scheduling requires batches and timed subject papers" onClick={() => actionMutation.mutate("schedule")}>{actionMutation.isPending ? "Scheduling…" : "Publish & schedule"}</Button> : null}{exam.status === "scheduled" && canManage ? <Button disabled={actionMutation.isPending} onClick={() => actionMutation.mutate("start")}>Start examination</Button> : null}{exam.status === "in_progress" && canManage ? <Button disabled={actionMutation.isPending} onClick={() => actionMutation.mutate("complete")}>Complete examination</Button> : null}{["draft", "scheduled", "in_progress"].includes(exam.status) && canManage ? <Button variant="destructive" disabled={actionMutation.isPending} onClick={() => { if (window.confirm("Cancel this examination? This action cannot be undone.")) actionMutation.mutate("cancel") }}>Cancel examination</Button> : null}</div>} />
     {mutationError ? <Alert variant="destructive"><CircleAlertIcon/><AlertDescription>{mutationError instanceof Error ? mutationError.message : "The action failed."}</AlertDescription></Alert> : null}
     {online && exam.status === "draft" ? <Alert><FileTextIcon/><AlertTitle>Question selection is part of examination creation</AlertTitle><AlertDescription>The backend does not return question links for saved drafts. Questions added during creation are preserved for publication, but cannot be viewed or edited after leaving that flow.</AlertDescription></Alert> : null}
     <nav aria-label="Examination details" className="flex gap-1 overflow-x-auto border-b"><button type="button" aria-current={selectedView === "overview" ? "page" : undefined} className={`border-b-2 px-3 py-2 text-sm font-medium ${selectedView === "overview" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`} onClick={() => setSelectedView("overview")}>Overview</button>{online && exam.status !== "draft" ? <button type="button" aria-current={selectedView === "analytics" ? "page" : undefined} className={`border-b-2 px-3 py-2 text-sm font-medium ${selectedView === "analytics" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`} onClick={() => setSelectedView("analytics")}>{exam.configuration?.purpose === "practice" ? "Performance & Question Analytics" : "Question Analytics"}</button> : null}{exam.configuration?.purpose !== "practice" ? <>{(!online || exam.status !== "draft") ? <button type="button" aria-current={selectedView === "results" ? "page" : undefined} className={`border-b-2 px-3 py-2 text-sm font-medium ${selectedView === "results" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`} onClick={() => setSelectedView("results")}>{online ? "Results" : exam.status === "completed" ? "Analytics & Results" : "Results"}</button> : null}<button type="button" aria-current={selectedView === "rankings" ? "page" : undefined} className={`border-b-2 px-3 py-2 text-sm font-medium ${selectedView === "rankings" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`} onClick={() => setSelectedView("rankings")}>Rankings & rewards</button></> : null}</nav>
@@ -85,5 +91,6 @@ export function ExaminationDetailPage({ examId }: { examId: string }) {
     </section>
     {exam.status === "draft" && !online ? <p className="text-xs text-muted-foreground">Drafts can be edited. Scheduling freezes the eligible roster. Scheduled, in-progress, completed, and cancelled examinations cannot be edited. Duplicate, reschedule, archive, and delete are not available in the current API.</p> : null}
     </>}
+    <ContextualCommunicationSheet open={Boolean(commContext)} onOpenChange={(next) => { if (!next) setCommContext(null) }} context={commContext} />
   </div>
 }
