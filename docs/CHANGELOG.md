@@ -1,3 +1,12 @@
+## COM-QA-02 CRM Communication Integration Verification — 2026-12-28
+
+**Partial — Live CRM Integration Verified; Additional Auth Coverage Pending**
+
+- Verified authenticated local CRM communication screens against the running backend with live institute data. Notification read state updated through the API and all-staff audience preview resolved 2 eligible recipients without creating a send request.
+- Fixed 51 link-rendering Base UI buttons across 21 communication components by setting `nativeButton={false}`. Rechecked the overview: CTA elements are links and browser console errors are gone.
+- Communication tests `89/89`, focused ESLint, typecheck and production build pass. Full CRM suite `278/280`; two existing website contract tests fail. Full lint retains an unrelated fees dialog error/warning. Restricted-role and remaining responsive verification require a fresh authenticated session. No provider configuration, external send, purchase, or backend change.
+- See `features/com-qa-02-crm-communication-integration-verification.md`.
+
 ## COM-FE-29 Final Verification Rerun After COM-BE-39 — 2026-12-28
 
 **Verified (Zero Frontend Defects; Backend Regression Resolved)**

@@ -216,7 +216,7 @@ export function NotificationCenterView() {
         description="Browse your notification history, manage read states, and open related CRM records."
         actions={
           <>
-            <Button
+            <Button nativeButton={false}
               variant="outline"
               size="sm"
               render={<Link href="/communication/settings/notifications" />}

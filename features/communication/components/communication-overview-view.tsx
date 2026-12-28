@@ -424,14 +424,14 @@ export function CommunicationOverviewView() {
           </Button>
 
           {canSendRequests ? (
-            <Button render={<Link href={COMMUNICATION_ROUTES.messages.href} />}>
+            <Button nativeButton={false} render={<Link href={COMMUNICATION_ROUTES.messages.href} />}>
               <PlusIcon data-icon="inline-start" />
               Send message
             </Button>
           ) : null}
 
           {canManageAnnouncements ? (
-            <Button
+            <Button nativeButton={false}
               variant="outline"
               render={<Link href={COMMUNICATION_ROUTES.announcements.href} />}
             >
@@ -701,7 +701,7 @@ export function CommunicationOverviewView() {
                 )}
               </div>
             </div>
-            <Button
+            <Button nativeButton={false}
               variant="outline"
               size="sm"
               render={<Link href={COMMUNICATION_SETTINGS_ROUTES.automation.href} />}
@@ -716,7 +716,7 @@ export function CommunicationOverviewView() {
       {canReadDeliveries || canAccessSettingsSection ? (
         <div className="flex flex-wrap items-center gap-2">
           {canReadDeliveries ? (
-            <Button
+            <Button nativeButton={false}
               variant="outline"
               size="sm"
               render={<Link href={COMMUNICATION_ROUTES.history.href} />}
@@ -726,7 +726,7 @@ export function CommunicationOverviewView() {
             </Button>
           ) : null}
           {canAccessSettingsSection ? (
-            <Button
+            <Button nativeButton={false}
               variant="outline"
               size="sm"
               render={<Link href={COMMUNICATION_ROUTES.settings.href} />}

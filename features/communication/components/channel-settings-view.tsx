@@ -244,7 +244,7 @@ export function ChannelSettingsView() {
               {activeInstitute?.name ?? "this institute"}.
             </p>
           </div>
-          <Button
+          <Button nativeButton={false}
             variant="outline"
             size="sm"
             render={<Link href="/settings" />}
@@ -355,7 +355,7 @@ export function ChannelSettingsView() {
               channel settings and enable external communication channels. Your
               role permissions remain unaffected.
             </span>
-            <Button
+            <Button nativeButton={false}
               variant="outline"
               size="sm"
               render={<Link href="/settings/subscription" />}
@@ -651,7 +651,7 @@ export function ChannelSettingsView() {
                     <div className="mt-auto flex flex-wrap items-center gap-2 border-t pt-3">
                       {isExternal && canViewProviders ? (
                         <>
-                          <Button
+                          <Button nativeButton={false}
                             variant="outline"
                             size="sm"
                             render={
@@ -664,7 +664,7 @@ export function ChannelSettingsView() {
                           >
                             Configure provider
                           </Button>
-                          <Button
+                          <Button nativeButton={false}
                             variant="ghost"
                             size="sm"
                             render={
@@ -680,7 +680,7 @@ export function ChannelSettingsView() {
                         </>
                       ) : null}
                       {isExternal && entitlement?.unavailable_reason ? (
-                        <Button
+                        <Button nativeButton={false}
                           variant="outline"
                           size="sm"
                           render={<Link href="/settings/subscription" />}
@@ -689,7 +689,7 @@ export function ChannelSettingsView() {
                         </Button>
                       ) : null}
                       {!isExternal ? (
-                        <Button
+                        <Button nativeButton={false}
                           variant="ghost"
                           size="sm"
                           render={

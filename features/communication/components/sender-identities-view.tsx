@@ -187,7 +187,7 @@ export function SenderIdentitiesView() {
               {activeInstitute?.name ?? "this institute"}.
             </p>
           </div>
-          <Button
+          <Button nativeButton={false}
             variant="outline"
             size="sm"
             render={<Link href="/settings" />}
@@ -377,7 +377,7 @@ export function SenderIdentitiesView() {
               An active subscription or trial is required to create or modify
               sender identities.
             </span>
-            <Button
+            <Button nativeButton={false}
               variant="outline"
               size="sm"
               render={<Link href="/settings/subscription" />}
@@ -409,7 +409,7 @@ export function SenderIdentitiesView() {
               Configure or select a non-disabled email, SMS, or WhatsApp
               provider before adding sender identities.
             </span>
-            <Button
+            <Button nativeButton={false}
               variant="outline"
               size="sm"
               render={

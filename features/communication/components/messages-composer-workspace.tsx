@@ -569,7 +569,7 @@ function MessagesComposerInner({
             view === "compose" ? (
               <div className="flex flex-wrap gap-2">
                 {returnTo ? (
-                  <Button
+                  <Button nativeButton={false}
                     variant="ghost"
                     size="sm"
                     render={<Link href={returnTo} />}
@@ -635,7 +635,7 @@ function MessagesComposerInner({
               An active subscription or trial is required to send or schedule
               messages. Your role permissions remain unaffected.
             </span>
-            <Button
+            <Button nativeButton={false}
               variant="outline"
               size="sm"
               render={<Link href="/settings/subscription" />}
@@ -1098,7 +1098,7 @@ export function MessagesComposerWorkspace(
               {activeInstitute?.name ?? "this institute"}.
             </p>
           </div>
-          <Button
+          <Button nativeButton={false}
             variant="outline"
             size="sm"
             render={<Link href="/dashboard" />}

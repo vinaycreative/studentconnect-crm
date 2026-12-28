@@ -209,7 +209,7 @@ export function TemplatesView() {
               {activeInstitute?.name ?? "this institute"}.
             </p>
           </div>
-          <Button
+          <Button nativeButton={false}
             variant="outline"
             size="sm"
             render={<Link href="/dashboard" />}
@@ -308,7 +308,7 @@ export function TemplatesView() {
               An active subscription or trial is required to modify templates or
               approval records.
             </span>
-            <Button
+            <Button nativeButton={false}
               variant="outline"
               size="sm"
               render={<Link href="/settings/subscription" />}

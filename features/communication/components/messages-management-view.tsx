@@ -201,7 +201,7 @@ export function MessagesManagementView() {
               {activeInstitute?.name ?? "this institute"}.
             </p>
           </div>
-          <Button
+          <Button nativeButton={false}
             variant="outline"
             size="sm"
             render={<Link href="/dashboard" />}
@@ -302,7 +302,7 @@ export function MessagesManagementView() {
               An active subscription or trial is required to send or schedule
               messages. Your role permissions remain unaffected.
             </span>
-            <Button
+            <Button nativeButton={false}
               variant="outline"
               size="sm"
               render={<Link href="/settings/subscription" />}

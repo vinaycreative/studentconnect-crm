@@ -111,7 +111,7 @@ export function CommunicationRouteFoundation({
               {activeInstitute?.name ?? "this institute"}.
             </p>
           </div>
-          <Button
+          <Button nativeButton={false}
             variant="outline"
             size="sm"
             render={<Link href={backLink?.href ?? "/dashboard"} />}
@@ -139,7 +139,7 @@ export function CommunicationRouteFoundation({
   return (
     <div className="space-y-6">
       {backLink ? (
-        <Button
+        <Button nativeButton={false}
           variant="ghost"
           size="sm"
           className="-ml-2 text-muted-foreground"
@@ -161,7 +161,7 @@ export function CommunicationRouteFoundation({
               An active subscription or trial is required to use {route.title}.
               Your role permissions remain unaffected.
             </span>
-            <Button
+            <Button nativeButton={false}
               variant="outline"
               size="sm"
               render={<Link href="/settings/subscription" />}

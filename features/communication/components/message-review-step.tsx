@@ -372,7 +372,7 @@ export function MessageReviewStep({
               Compose another message
             </Button>
             {returnLabel ? (
-              <Button variant="outline" render={<Link href="/communication/history" />}>
+              <Button nativeButton={false} variant="outline" render={<Link href="/communication/history" />}>
                 View history
               </Button>
             ) : null}
@@ -381,7 +381,7 @@ export function MessageReviewStep({
                 {returnLabel ?? "Return to messages"}
               </Button>
             ) : (
-              <Button render={<Link href="/communication/messages" />}>
+              <Button nativeButton={false} render={<Link href="/communication/messages" />}>
                 Return to messages
               </Button>
             )}

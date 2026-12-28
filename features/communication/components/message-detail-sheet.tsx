@@ -232,7 +232,7 @@ export function MessageDetailSheet({
                     <RefreshCwIcon />
                     Refresh
                   </Button>
-                  <Button
+                  <Button nativeButton={false}
                     size="sm"
                     variant="outline"
                     render={

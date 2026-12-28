@@ -650,7 +650,7 @@ export function InstitutePoliciesView() {
               policies in {activeInstitute?.name ?? "this institute"}.
             </p>
           </div>
-          <Button
+          <Button nativeButton={false}
             variant="outline"
             size="sm"
             render={<Link href="/settings" />}
@@ -700,7 +700,7 @@ export function InstitutePoliciesView() {
               An active subscription or trial is required to update institute
               communication policies.
             </span>
-            <Button
+            <Button nativeButton={false}
               variant="outline"
               size="sm"
               render={<Link href="/settings/subscription" />}

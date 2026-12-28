@@ -166,7 +166,7 @@ export function MessagesAudienceWorkspace() {
               {activeInstitute?.name ?? "this institute"}.
             </p>
           </div>
-          <Button
+          <Button nativeButton={false}
             variant="outline"
             size="sm"
             render={<Link href="/dashboard" />}
@@ -204,7 +204,7 @@ export function MessagesAudienceWorkspace() {
               An active subscription or trial is required to use Messages. Your
               role permissions remain unaffected.
             </span>
-            <Button
+            <Button nativeButton={false}
               variant="outline"
               size="sm"
               render={<Link href="/settings/subscription" />}

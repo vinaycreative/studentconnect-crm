@@ -178,7 +178,7 @@ export function AnnouncementsManagementView() {
               {activeInstitute?.name ?? "this institute"}.
             </p>
           </div>
-          <Button
+          <Button nativeButton={false}
             variant="outline"
             size="sm"
             render={<Link href="/dashboard" />}
@@ -266,7 +266,7 @@ export function AnnouncementsManagementView() {
               An active subscription or trial is required to manage or publish
               announcements. Your role permissions remain unaffected.
             </span>
-            <Button
+            <Button nativeButton={false}
               variant="outline"
               size="sm"
               render={<Link href="/settings/subscription" />}

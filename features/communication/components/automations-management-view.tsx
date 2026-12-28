@@ -356,7 +356,7 @@ export function AutomationsManagementView() {
               {activeInstitute?.name ?? "this institute"}.
             </p>
           </div>
-          <Button variant="outline" size="sm" render={<Link href="/dashboard" />}>
+          <Button nativeButton={false} variant="outline" size="sm" render={<Link href="/dashboard" />}>
             Return to Dashboard
           </Button>
         </CardContent>
@@ -899,7 +899,7 @@ export function AutomationsManagementView() {
               An active subscription or trial is required to customize
               automatic communication rules.
             </span>
-            <Button
+            <Button nativeButton={false}
               variant="outline"
               size="sm"
               render={<Link href="/settings/subscription" />}

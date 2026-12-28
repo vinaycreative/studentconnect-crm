@@ -324,7 +324,7 @@ export function MessageCompositionStep({
                 sender identity configured in Communication Settings.
               </CardDescription>
             </div>
-            <Button
+            <Button nativeButton={false}
               variant="outline"
               size="xs"
               render={<Link href="/communication/settings/channels" />}
@@ -675,7 +675,7 @@ export function MessageCompositionStep({
                     onChange={(event) => setTemplateSearch(event.target.value)}
                   />
                 </div>
-                <Button
+                <Button nativeButton={false}
                   variant="outline"
                   size="sm"
                   render={<Link href="/communication/settings/templates" />}

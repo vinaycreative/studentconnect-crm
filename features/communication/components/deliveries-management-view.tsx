@@ -250,7 +250,7 @@ export function DeliveriesManagementView() {
               {activeInstitute?.name ?? "this institute"}.
             </p>
           </div>
-          <Button
+          <Button nativeButton={false}
             variant="outline"
             size="sm"
             render={<Link href="/dashboard" />}
@@ -652,7 +652,7 @@ export function DeliveriesManagementView() {
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
                   <div className="flex flex-wrap gap-2">
                     {record.request_id ? (
-                      <Button
+                      <Button nativeButton={false}
                         variant="outline"
                         size="sm"
                         render={<Link href="/communication/messages" />}
@@ -661,7 +661,7 @@ export function DeliveriesManagementView() {
                       </Button>
                     ) : null}
                     {record.announcement_id ? (
-                      <Button
+                      <Button nativeButton={false}
                         variant="outline"
                         size="sm"
                         render={<Link href="/communication/announcements" />}
@@ -911,7 +911,7 @@ export function DeliveriesManagementView() {
             <span>
               An active subscription or trial is required to manage deliveries.
             </span>
-            <Button
+            <Button nativeButton={false}
               variant="outline"
               size="sm"
               render={<Link href="/settings/subscription" />}

@@ -291,7 +291,7 @@ export function NotificationPreferencesView() {
 
   return (
     <div className="space-y-6">
-      <Button
+      <Button nativeButton={false}
         variant="ghost"
         size="sm"
         className="-ml-2 text-muted-foreground"

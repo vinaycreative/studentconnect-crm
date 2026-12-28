@@ -501,7 +501,7 @@ export function UsageAllowancesView() {
                 credits.
               </p>
             </div>
-            <Button
+            <Button nativeButton={false}
               variant="outline"
               size="sm"
               render={
@@ -863,7 +863,7 @@ export function UsageAllowancesView() {
                 </span>
               </p>
               {canManageSettings ? (
-                <Button
+                <Button nativeButton={false}
                   variant="link"
                   size="sm"
                   className="h-auto p-0"

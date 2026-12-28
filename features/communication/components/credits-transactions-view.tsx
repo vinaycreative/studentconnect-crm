@@ -770,7 +770,7 @@ export function CreditsTransactionsView() {
                     funding completes. To add credits or reconcile a pending
                     purchase, open the Credits workspace.
                   </span>
-                  <Button
+                  <Button nativeButton={false}
                     variant="outline"
                     size="sm"
                     render={
@@ -1050,7 +1050,7 @@ export function CreditsTransactionsView() {
                               {selectedEntry.request_id}
                             </p>
                           </div>
-                          <Button
+                          <Button nativeButton={false}
                             variant="outline"
                             size="sm"
                             render={

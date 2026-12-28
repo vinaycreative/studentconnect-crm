@@ -516,7 +516,7 @@ export function AddCreditsDialog({
               <Button onClick={() => onOpenChange(false)} className="w-full">
                 Back to communication credits
               </Button>
-              <Button
+              <Button nativeButton={false}
                 variant="outline"
                 className="w-full"
                 render={

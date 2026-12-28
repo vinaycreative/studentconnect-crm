@@ -235,7 +235,7 @@ export function ProvidersSettingsView() {
               {activeInstitute?.name ?? "this institute"}.
             </p>
           </div>
-          <Button
+          <Button nativeButton={false}
             variant="outline"
             size="sm"
             render={<Link href="/settings" />}
@@ -406,7 +406,7 @@ export function ProvidersSettingsView() {
               An active subscription or trial is required to configure or select
               external communication providers.
             </span>
-            <Button
+            <Button nativeButton={false}
               variant="outline"
               size="sm"
               render={<Link href="/settings/subscription" />}
@@ -487,7 +487,7 @@ export function ProvidersSettingsView() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <Button
+                      <Button nativeButton={false}
                         variant="outline"
                         size="sm"
                         render={
