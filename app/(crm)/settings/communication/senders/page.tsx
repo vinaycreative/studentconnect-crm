@@ -1,8 +1,21 @@
-import { SenderIdentitiesView } from "@/features/communication"
+import { redirect } from "next/navigation"
 
-export const metadata = { title: "Sender identities" }
+import {
+  buildLegacyRedirectUrl,
+  type LegacySearchParams,
+} from "@/features/communication/redirect"
+
 export const instant = false
 
-export default function CommunicationSendersSettingsPage() {
-  return <SenderIdentitiesView />
+export default async function LegacySettingsCommunicationSendersPage({
+  searchParams,
+}: {
+  searchParams: Promise<LegacySearchParams>
+}) {
+  redirect(
+    buildLegacyRedirectUrl(
+      "/communication/settings/channels/senders",
+      await searchParams
+    )
+  )
 }

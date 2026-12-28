@@ -62,7 +62,7 @@ export function resolveNotificationDestination(
     case "institute_website":
       return "/website"
     case "communication_credit_purchase":
-      return "/settings/communication/credits"
+      return "/communication/settings/usage/credits"
     case "announcement":
       return "/communication/announcements"
     case "communication_request":

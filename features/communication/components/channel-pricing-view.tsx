@@ -2,7 +2,6 @@
 
 import Link from "next/link"
 import {
-  ArrowLeftIcon,
   ArrowRightIcon,
   Building2Icon,
   CircleAlertIcon,
@@ -147,34 +146,25 @@ export function ChannelPricingView() {
 
   const headerNode = (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
-        <Button
-          variant="ghost"
-          size="sm"
-          render={<Link href={COMMUNICATION_USAGE_ROUTES.usage.href} />}
-          className="-ml-2 text-muted-foreground"
-        >
-          <ArrowLeftIcon data-icon="inline-start" />
-          Usage &amp; allowances
-        </Button>
-        {access.hasPermissionAccess ? (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={refetchAll}
-            disabled={isFetchingAny}
-          >
-            <RefreshCwIcon
-              data-icon="inline-start"
-              className={cn(isFetchingAny && "animate-spin")}
-            />
-            Refresh
-          </Button>
-        ) : null}
-      </div>
       <PageHeader
-        title="Communication pricing"
+        title="Channel pricing"
         description="Applicable pricing for your current subscription and provider configuration."
+        actions={
+          access.hasPermissionAccess ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={refetchAll}
+              disabled={isFetchingAny}
+            >
+              <RefreshCwIcon
+                data-icon="inline-start"
+                className={cn(isFetchingAny && "animate-spin")}
+              />
+              Refresh
+            </Button>
+          ) : null
+        }
       />
       <CommunicationUsageSubNav
         active="pricing"

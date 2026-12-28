@@ -3,7 +3,6 @@
 import { useState } from "react"
 import Link from "next/link"
 import {
-  ArrowLeftIcon,
   CheckCircle2Icon,
   CircleAlertIcon,
   InfoIcon,
@@ -333,16 +332,6 @@ export function SenderIdentitiesView() {
 
   return (
     <div className="space-y-6">
-      <Button
-        variant="ghost"
-        size="sm"
-        className="-ml-2 text-muted-foreground"
-        render={<Link href="/settings/communication" />}
-      >
-        <ArrowLeftIcon />
-        Communication settings
-      </Button>
-
       <PageHeader
         title="Sender identities"
         description="Manage email, SMS, and WhatsApp sender identities, simulated verification state, and per-provider defaults."

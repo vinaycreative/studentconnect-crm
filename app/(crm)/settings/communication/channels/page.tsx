@@ -1,8 +1,18 @@
-import { ChannelSettingsView } from "@/features/communication"
+import { redirect } from "next/navigation"
 
-export const metadata = { title: "Communication channels" }
+import {
+  buildLegacyRedirectUrl,
+  type LegacySearchParams,
+} from "@/features/communication/redirect"
+
 export const instant = false
 
-export default function CommunicationChannelsSettingsPage() {
-  return <ChannelSettingsView />
+export default async function LegacySettingsCommunicationChannelsPage({
+  searchParams,
+}: {
+  searchParams: Promise<LegacySearchParams>
+}) {
+  redirect(
+    buildLegacyRedirectUrl("/communication/settings/channels", await searchParams)
+  )
 }

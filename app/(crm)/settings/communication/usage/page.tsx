@@ -1,8 +1,18 @@
-import { UsageAllowancesView } from "@/features/communication"
+import { redirect } from "next/navigation"
 
-export const metadata = { title: "Communication usage & allowances" }
+import {
+  buildLegacyRedirectUrl,
+  type LegacySearchParams,
+} from "@/features/communication/redirect"
+
 export const instant = false
 
-export default function CommunicationUsageSettingsPage() {
-  return <UsageAllowancesView />
+export default async function LegacySettingsCommunicationUsagePage({
+  searchParams,
+}: {
+  searchParams: Promise<LegacySearchParams>
+}) {
+  redirect(
+    buildLegacyRedirectUrl("/communication/settings/usage", await searchParams)
+  )
 }

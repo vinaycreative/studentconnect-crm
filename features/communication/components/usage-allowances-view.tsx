@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react"
 import Link from "next/link"
 import {
-  ArrowLeftIcon,
   ArrowRightIcon,
   BellIcon,
   CalendarIcon,
@@ -234,19 +233,8 @@ export function UsageAllowancesView() {
 
   const headerNode = (
     <div className="flex flex-col gap-3">
-      <div>
-        <Button
-          variant="ghost"
-          size="sm"
-          render={<Link href="/settings" />}
-          className="-ml-2 text-muted-foreground"
-        >
-          <ArrowLeftIcon data-icon="inline-start" />
-          Back to Settings
-        </Button>
-      </div>
       <PageHeader
-        title="Communication Usage & Credits"
+        title="Usage & Credits"
         description="Manage communication usage, allowances and pricing."
       />
       <CommunicationUsageSubNav
@@ -366,39 +354,30 @@ export function UsageAllowancesView() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-3">
-          <Button
-            variant="ghost"
-            size="sm"
-            render={<Link href="/settings" />}
-            className="-ml-2 text-muted-foreground"
-          >
-            <ArrowLeftIcon data-icon="inline-start" />
-            Back to Settings
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={refreshAll}
-            disabled={
-              currentUsageQuery.isFetching ||
-              communicationEntitlementsQuery.isFetching
-            }
-          >
-            <RefreshCwIcon
-              data-icon="inline-start"
-              className={cn(
-                (currentUsageQuery.isFetching ||
-                  communicationEntitlementsQuery.isFetching) &&
-                  "animate-spin"
-              )}
-            />
-            Refresh
-          </Button>
-        </div>
         <PageHeader
-          title="Communication Usage & Credits"
+          title="Usage & Credits"
           description="Manage communication usage, allowances and pricing."
+          actions={
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={refreshAll}
+              disabled={
+                currentUsageQuery.isFetching ||
+                communicationEntitlementsQuery.isFetching
+              }
+            >
+              <RefreshCwIcon
+                data-icon="inline-start"
+                className={cn(
+                  (currentUsageQuery.isFetching ||
+                    communicationEntitlementsQuery.isFetching) &&
+                    "animate-spin"
+                )}
+              />
+              Refresh
+            </Button>
+          }
         />
         <CommunicationUsageSubNav
         active="usage"

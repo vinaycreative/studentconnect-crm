@@ -4,7 +4,6 @@ import { useState } from "react"
 import Link from "next/link"
 import { format, isValid, parseISO } from "date-fns"
 import {
-  ArrowLeftIcon,
   CheckCircle2Icon,
   CircleAlertIcon,
   InfoIcon,
@@ -370,16 +369,6 @@ export function ProvidersSettingsView() {
 
   return (
     <div className="space-y-6">
-      <Button
-        variant="ghost"
-        size="sm"
-        className="-ml-2 text-muted-foreground"
-        render={<Link href="/settings/communication" />}
-      >
-        <ArrowLeftIcon />
-        Communication settings
-      </Button>
-
       <PageHeader
         title="Providers"
         description="View StudentConnect-managed providers and manage institute-owned email, SMS, and WhatsApp provider configurations."

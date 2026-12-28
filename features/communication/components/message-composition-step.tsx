@@ -316,7 +316,7 @@ export function MessageCompositionStep({
             <Button
               variant="outline"
               size="xs"
-              render={<Link href="/settings/communication/channels" />}
+              render={<Link href="/communication/settings/channels" />}
             >
               <SettingsIcon />
               Settings
@@ -417,7 +417,7 @@ export function MessageCompositionStep({
                         <p className="text-xs text-muted-foreground">
                           No default sender assigned yet.{" "}
                           <Link
-                            href="/settings/communication/senders"
+                            href="/communication/settings/channels/senders"
                             className="underline hover:text-foreground"
                           >
                             Manage senders
@@ -440,7 +440,7 @@ export function MessageCompositionStep({
               The preview and request APIs resolve the active default sender per
               channel. To change which sender is used, update defaults in{" "}
               <Link
-                href="/settings/communication/senders"
+                href="/communication/settings/channels/senders"
                 className="underline hover:text-foreground"
               >
                 Sender identities
@@ -649,7 +649,7 @@ export function MessageCompositionStep({
                 <Button
                   variant="outline"
                   size="sm"
-                  render={<Link href="/communication/templates" />}
+                  render={<Link href="/communication/settings/templates" />}
                 >
                   Manage templates
                 </Button>
@@ -673,7 +673,7 @@ export function MessageCompositionStep({
                   No active templates match the selected channels and search.
                   Create or activate templates in{" "}
                   <Link
-                    href="/communication/templates"
+                    href="/communication/settings/templates"
                     className="underline hover:text-foreground"
                   >
                     Templates

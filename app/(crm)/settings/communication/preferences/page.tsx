@@ -1,8 +1,21 @@
-import { NotificationPreferencesView } from "@/features/communication"
+import { redirect } from "next/navigation"
 
-export const metadata = { title: "Notification preferences" }
+import {
+  buildLegacyRedirectUrl,
+  type LegacySearchParams,
+} from "@/features/communication/redirect"
+
 export const instant = false
 
-export default function CommunicationPreferencesSettingsPage() {
-  return <NotificationPreferencesView />
+export default async function LegacySettingsCommunicationPreferencesPage({
+  searchParams,
+}: {
+  searchParams: Promise<LegacySearchParams>
+}) {
+  redirect(
+    buildLegacyRedirectUrl(
+      "/communication/settings/notifications",
+      await searchParams
+    )
+  )
 }

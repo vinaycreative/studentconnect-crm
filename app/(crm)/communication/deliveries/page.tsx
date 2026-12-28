@@ -1,22 +1,16 @@
-import { Suspense } from "react"
+import { redirect } from "next/navigation"
 
-import { Skeleton } from "@/components/ui/skeleton"
-import { DeliveriesManagementView } from "@/features/communication"
+import {
+  buildLegacyRedirectUrl,
+  type LegacySearchParams,
+} from "@/features/communication/redirect"
 
-export const metadata = { title: "Delivery History" }
 export const instant = false
 
-export default function CommunicationDeliveriesPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="space-y-4">
-          <Skeleton className="h-7 w-48" />
-          <Skeleton className="h-64 w-full rounded-xl" />
-        </div>
-      }
-    >
-      <DeliveriesManagementView />
-    </Suspense>
-  )
+export default async function LegacyCommunicationDeliveriesPage({
+  searchParams,
+}: {
+  searchParams: Promise<LegacySearchParams>
+}) {
+  redirect(buildLegacyRedirectUrl("/communication/history", await searchParams))
 }

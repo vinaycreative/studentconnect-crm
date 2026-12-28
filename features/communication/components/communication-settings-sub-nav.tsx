@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 
-import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 
 import { COMMUNICATION_SETTINGS_ROUTES } from "../constants"
 
@@ -40,30 +40,31 @@ export function CommunicationSettingsSubNav({
       href: COMMUNICATION_SETTINGS_ROUTES.senders.href,
       visible: canViewProviders,
     },
-    {
-      key: "preferences" as const,
-      label: COMMUNICATION_SETTINGS_ROUTES.preferences.title,
-      href: COMMUNICATION_SETTINGS_ROUTES.preferences.href,
-      visible: true,
-    },
   ].filter((item) => item.visible)
 
   return (
     <nav
-      aria-label="Communication settings sections"
-      className="flex flex-wrap items-center gap-1 border-b pb-3"
+      aria-label="Communication channel sections"
+      className="flex items-center gap-5 overflow-x-auto border-b"
     >
-      {items.map((item) => (
-        <Button
-          key={item.href}
-          variant={active === item.key ? "secondary" : "ghost"}
-          size="sm"
-          render={<Link href={item.href} />}
-          aria-current={active === item.key ? "page" : undefined}
-        >
-          {item.label}
-        </Button>
-      ))}
+      {items.map((item) => {
+        const isActive = active === item.key
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={isActive ? "page" : undefined}
+            className={cn(
+              "-mb-px shrink-0 whitespace-nowrap border-b-2 pb-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+              isActive
+                ? "border-foreground text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            )}
+          >
+            {item.label}
+          </Link>
+        )
+      })}
     </nav>
   )
 }

@@ -112,5 +112,14 @@ describe("communication overview utils (COM-FE-20)", () => {
         "failed-deliveries",
       ]
     )
+    assert.deepEqual(
+      items.map((item) => item.href),
+      [
+        "/communication/settings/channels",
+        "/communication/settings/usage",
+        "/communication/history",
+        "/communication/history",
+      ]
+    )
   })
 })

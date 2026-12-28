@@ -4,7 +4,6 @@ import { useState } from "react"
 import Link from "next/link"
 import { format, isValid, parseISO } from "date-fns"
 import {
-  ArrowLeftIcon,
   BellIcon,
   CircleAlertIcon,
   InfoIcon,
@@ -311,16 +310,6 @@ export function ChannelSettingsView() {
 
   return (
     <div className="space-y-6">
-      <Button
-        variant="ghost"
-        size="sm"
-        className="-ml-2 text-muted-foreground"
-        render={<Link href="/settings/communication" />}
-      >
-        <ArrowLeftIcon />
-        Communication settings
-      </Button>
-
       <PageHeader
         title="Channels"
         description="Manage institute communication channel settings and inspect effective availability, subscription access, and provider readiness."

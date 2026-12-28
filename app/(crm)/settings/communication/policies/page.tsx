@@ -1,8 +1,21 @@
-import { InstitutePoliciesView } from "@/features/communication"
+import { redirect } from "next/navigation"
 
-export const metadata = { title: "Institute communication policies" }
+import {
+  buildLegacyRedirectUrl,
+  type LegacySearchParams,
+} from "@/features/communication/redirect"
+
 export const instant = false
 
-export default function CommunicationPoliciesSettingsPage() {
-  return <InstitutePoliciesView />
+export default async function LegacySettingsCommunicationPoliciesPage({
+  searchParams,
+}: {
+  searchParams: Promise<LegacySearchParams>
+}) {
+  redirect(
+    buildLegacyRedirectUrl(
+      "/communication/settings/channels/policies",
+      await searchParams
+    )
+  )
 }

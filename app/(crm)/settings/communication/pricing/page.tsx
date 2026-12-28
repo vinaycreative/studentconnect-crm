@@ -1,8 +1,21 @@
-import { ChannelPricingView } from "@/features/communication"
+import { redirect } from "next/navigation"
 
-export const metadata = { title: "Channel pricing" }
+import {
+  buildLegacyRedirectUrl,
+  type LegacySearchParams,
+} from "@/features/communication/redirect"
+
 export const instant = false
 
-export default function CommunicationPricingSettingsPage() {
-  return <ChannelPricingView />
+export default async function LegacySettingsCommunicationPricingPage({
+  searchParams,
+}: {
+  searchParams: Promise<LegacySearchParams>
+}) {
+  redirect(
+    buildLegacyRedirectUrl(
+      "/communication/settings/usage/pricing",
+      await searchParams
+    )
+  )
 }

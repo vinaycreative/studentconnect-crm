@@ -5,6 +5,7 @@ import {
   AUTH_ROUTES,
   PROTECTED_CRM_PREFIXES,
 } from "@/features/auth/constants"
+import { resolveLegacyCommunicationRedirect } from "@/features/communication/redirect"
 
 const AUTH_ENTRY_PATHS = new Set<string>([
   AUTH_ROUTES.login,
@@ -40,6 +41,14 @@ export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
   const hasSessionHint =
     request.cookies.get(AUTH_HINT_COOKIE_NAME)?.value === "1"
+
+  const legacyRedirectTarget = resolveLegacyCommunicationRedirect(
+    pathname,
+    search
+  )
+  if (legacyRedirectTarget) {
+    return redirectNoStore(new URL(legacyRedirectTarget, request.url))
+  }
 
   if (AUTH_ENTRY_PATHS.has(pathname) && hasSessionHint) {
     const target = getSafeRedirectTarget(request.nextUrl.searchParams.get("next"))

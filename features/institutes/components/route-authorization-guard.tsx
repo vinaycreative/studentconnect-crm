@@ -69,6 +69,8 @@ function getAuthorizationErrorMessage(error: unknown): string {
 
 const SELF_SCOPED_CRM_ROUTES = new Set<string>([
   "/communication/notifications",
+  "/communication/settings",
+  "/communication/settings/notifications",
   "/settings/communication/preferences",
 ])
 

@@ -6,6 +6,18 @@ import { findNavItem } from "@/config/navigation"
 
 const SELF_SCOPED_PAGE_TITLES: Readonly<Record<string, string>> = {
   "/communication/notifications": "Notifications",
+  "/communication/settings": "Communication settings",
+  "/communication/settings/automation": "Automation",
+  "/communication/settings/notifications": "Notifications",
+  "/communication/settings/channels": "Channels",
+  "/communication/settings/channels/policies": "Institute policies",
+  "/communication/settings/channels/providers": "Providers",
+  "/communication/settings/channels/senders": "Sender identities",
+  "/communication/settings/templates": "Templates",
+  "/communication/settings/usage": "Usage & Credits",
+  "/communication/settings/usage/pricing": "Channel pricing",
+  "/communication/settings/usage/credits": "Credits",
+  "/communication/settings/usage/transactions": "Transactions",
   "/settings/communication/preferences": "Notification preferences",
 }
 

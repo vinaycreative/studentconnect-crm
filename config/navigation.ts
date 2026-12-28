@@ -10,7 +10,6 @@ import {
   CreditCardIcon,
   ClipboardPenLineIcon,
   DoorOpenIcon,
-  FileTextIcon,
   GraduationCapIcon,
   GlobeIcon,
   HistoryIcon,
@@ -31,15 +30,10 @@ import {
   UserCheckIcon,
   UsersIcon,
   WalletIcon,
-  WorkflowIcon,
   type LucideIcon,
 } from "lucide-react"
 
-import {
-  COMMUNICATION_ROUTES,
-  COMMUNICATION_SETTINGS_ACCESS_PERMISSIONS,
-  COMMUNICATION_USAGE_ACCESS_PERMISSIONS,
-} from "@/features/communication/constants"
+import { COMMUNICATION_ROUTES } from "@/features/communication/constants"
 import type { AccessRequirement } from "@/features/institutes/authorization"
 
 export type NavItem = {
@@ -320,27 +314,19 @@ export const navGroups: NavGroup[] = [
         },
       },
       {
-        title: COMMUNICATION_ROUTES.automations.title,
-        href: COMMUNICATION_ROUTES.automations.href,
-        icon: WorkflowIcon,
-        access: {
-          anyPermissions: COMMUNICATION_ROUTES.automations.anyPermissions,
-        },
-      },
-      {
-        title: COMMUNICATION_ROUTES.templates.title,
-        href: COMMUNICATION_ROUTES.templates.href,
-        icon: FileTextIcon,
-        access: {
-          anyPermissions: COMMUNICATION_ROUTES.templates.anyPermissions,
-        },
-      },
-      {
-        title: COMMUNICATION_ROUTES.deliveries.title,
-        href: COMMUNICATION_ROUTES.deliveries.href,
+        title: COMMUNICATION_ROUTES.history.title,
+        href: COMMUNICATION_ROUTES.history.href,
         icon: HistoryIcon,
         access: {
-          anyPermissions: COMMUNICATION_ROUTES.deliveries.anyPermissions,
+          anyPermissions: COMMUNICATION_ROUTES.history.anyPermissions,
+        },
+      },
+      {
+        title: COMMUNICATION_ROUTES.settings.title,
+        href: COMMUNICATION_ROUTES.settings.href,
+        icon: SettingsIcon,
+        access: {
+          anyPermissions: COMMUNICATION_ROUTES.settings.anyPermissions,
         },
       },
     ],
@@ -451,8 +437,6 @@ export const settingsNavItem: NavItem = {
       "academic.sessions.manage",
       "academic.courses.read",
       "academic.courses.manage",
-      ...COMMUNICATION_SETTINGS_ACCESS_PERMISSIONS,
-      ...COMMUNICATION_USAGE_ACCESS_PERMISSIONS,
     ],
   },
 }

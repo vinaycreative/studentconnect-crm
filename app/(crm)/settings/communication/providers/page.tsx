@@ -1,8 +1,21 @@
-import { ProvidersSettingsView } from "@/features/communication"
+import { redirect } from "next/navigation"
 
-export const metadata = { title: "Communication providers" }
+import {
+  buildLegacyRedirectUrl,
+  type LegacySearchParams,
+} from "@/features/communication/redirect"
+
 export const instant = false
 
-export default function CommunicationProvidersSettingsPage() {
-  return <ProvidersSettingsView />
+export default async function LegacySettingsCommunicationProvidersPage({
+  searchParams,
+}: {
+  searchParams: Promise<LegacySearchParams>
+}) {
+  redirect(
+    buildLegacyRedirectUrl(
+      "/communication/settings/channels/providers",
+      await searchParams
+    )
+  )
 }
