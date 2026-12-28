@@ -68,25 +68,25 @@ const CHANNEL_INFO: Record<
   in_app: {
     label: "In-app notifications",
     description:
-      "Built-in notifications delivered inside StudentConnect CRM and the Student Portal.",
+      "Built-in notifications inside StudentConnect CRM and the Student Portal. Requires no provider or communication credits.",
     icon: BellIcon,
   },
   email: {
     label: "Email",
     description:
-      "External email delivery through a configured StudentConnect-managed or institute-owned provider.",
+      "Send external email via platform-managed Resend or institute-owned SMTP.",
     icon: MailIcon,
   },
   sms: {
     label: "SMS",
     description:
-      "Transactional SMS delivery through a configured provider and verified sender ID.",
+      "Transactional SMS delivery via MSG91 with verified sender identity.",
     icon: MessageSquareTextIcon,
   },
   whatsapp: {
     label: "WhatsApp",
     description:
-      "Template-based WhatsApp messaging through Meta Cloud API or MSG91.",
+      "Template-based WhatsApp messaging via Meta Cloud API or MSG91.",
     icon: MessageCircleIcon,
   },
 }

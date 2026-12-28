@@ -84,7 +84,37 @@ describe("communication channel settings & availability (COM-FE-05)", () => {
     )
     assert.equal(
       describeExternalChannelAvailability(true, makeEntitlement()).label,
-      "Setup required"
+      "Not configured"
+    )
+    assert.equal(
+      describeExternalChannelAvailability(
+        true,
+        makeEntitlement({
+          provider_account: {
+            available: false,
+            simulated_available: false,
+            provider: "resend",
+            ownership_model: "managed",
+            reason: "PROVIDER_UNAVAILABLE",
+          },
+        })
+      ).label,
+      "Configured but unavailable"
+    )
+    assert.equal(
+      describeExternalChannelAvailability(
+        true,
+        makeEntitlement({
+          provider_account: {
+            available: true,
+            simulated_available: false,
+            provider: "resend",
+            ownership_model: "managed",
+            reason: "READY",
+          },
+        })
+      ).label,
+      "Available for delivery"
     )
     assert.equal(
       describeExternalChannelAvailability(
@@ -114,7 +144,7 @@ describe("communication channel settings & availability (COM-FE-05)", () => {
           },
         })
       ).label,
-      "Available"
+      "Available for delivery"
     )
 
     assert.equal(describeSubscriptionEntitlement(null, false).label, "Permission required")

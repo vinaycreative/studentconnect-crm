@@ -29,12 +29,10 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useInstitute } from "@/features/institutes"
 
-import type {
-  CommunicationCategory,
-  CommunicationChannel,
-} from "../communication.types"
+import type { CommunicationChannel } from "../communication.types"
 import {
   COMMUNICATION_CATEGORIES,
+  COMMUNICATION_CATEGORY_META,
   COMMUNICATION_CHANNELS,
 } from "../constants"
 import { getCommunicationErrorMessage } from "../errors"
@@ -69,48 +67,6 @@ const CHANNEL_META: Record<
     label: "WhatsApp",
     description:
       "WhatsApp notifications when enabled by your institute and approved for delivery.",
-  },
-}
-
-const CATEGORY_META: Record<
-  CommunicationCategory,
-  { label: string; description: string }
-> = {
-  announcement: {
-    label: "Announcements",
-    description: "Institute-wide and targeted announcements.",
-  },
-  enquiry: {
-    label: "Enquiries",
-    description: "New enquiries and follow-up activity.",
-  },
-  student: {
-    label: "Students",
-    description: "Admissions, enrollments, and batch updates.",
-  },
-  fees: {
-    label: "Fees & finance",
-    description: "Payments, receipts, adjustments, and fee reminders.",
-  },
-  attendance: {
-    label: "Attendance",
-    description: "Attendance alerts and updates.",
-  },
-  academic: {
-    label: "Academics",
-    description: "Materials, assignments, lectures, and holidays.",
-  },
-  exam: {
-    label: "Examinations",
-    description: "Exam schedules, results, and related updates.",
-  },
-  website: {
-    label: "Website",
-    description: "Institute website publication notices.",
-  },
-  communication: {
-    label: "Communication",
-    description: "Operational communication and credit purchase notices.",
   },
 }
 
@@ -255,12 +211,13 @@ function PreferencesEditor({
         <CardHeader>
           <CardTitle className="text-base">Notification categories</CardTitle>
           <CardDescription>
-            Choose which notification categories you want to receive.
+            Choose which notification categories you want to receive. Unset
+            preferences default to enabled.
           </CardDescription>
         </CardHeader>
         <CardContent className="divide-y pt-0">
           {COMMUNICATION_CATEGORIES.map((category) => {
-            const meta = CATEGORY_META[category]
+            const meta = COMMUNICATION_CATEGORY_META[category]
             const id = `pref-category-${category}`
             return (
               <label

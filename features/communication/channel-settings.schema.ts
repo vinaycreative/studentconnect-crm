@@ -36,10 +36,14 @@ export const communicationSettingsSchema = z.object({
   updated_by_member_id: z.string().nullable(),
   channels: communicationChannelFlagsSchema,
   categories: z.record(z.string(), z.boolean()).default({}),
+  category_channels: z
+    .record(z.string(), z.record(z.string(), z.boolean().optional()))
+    .default({}),
   events: z.record(z.string(), z.unknown()).default({}),
   reminders: z.record(z.string(), z.unknown()).default({}),
   guardians: z.record(z.string(), z.unknown()).default({}),
   quiet_hours: z.record(z.string(), z.unknown()).default({}),
+  low_credit_threshold_micro_paise: z.number().int().positive().nullable().optional(),
 })
 
 export const updateCommunicationChannelsPayloadSchema = z

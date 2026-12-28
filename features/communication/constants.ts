@@ -46,16 +46,71 @@ export const COMMUNICATION_RECIPIENT_CATEGORIES: readonly CommunicationRecipient
   ["student", "member", "guardian", "enquiry"] as const
 
 export const COMMUNICATION_CATEGORIES: readonly CommunicationCategory[] = [
-  "announcement",
   "enquiry",
   "student",
   "fees",
   "attendance",
   "academic",
   "exam",
+  "announcement",
   "website",
+  "subscription",
   "communication",
 ] as const
+
+export const COMMUNICATION_CATEGORY_META: Record<
+  CommunicationCategory,
+  {
+    label: string
+    description: string
+    memberOnly?: boolean
+  }
+> = {
+  enquiry: {
+    label: "Enquiries",
+    description: "New enquiries, assignments, and follow-up reminders.",
+    memberOnly: true,
+  },
+  student: {
+    label: "Students",
+    description: "Admissions, enrollment, and batch changes.",
+  },
+  fees: {
+    label: "Fees & Payments",
+    description: "Payment confirmations, receipts, adjustments, and fee reminders.",
+  },
+  attendance: {
+    label: "Attendance",
+    description: "Finalized absences and attendance corrections.",
+  },
+  academic: {
+    label: "Academics",
+    description: "Lectures, holidays, study materials, and assignments.",
+  },
+  exam: {
+    label: "Examinations",
+    description: "Exam schedules, reminders, results, and rankings.",
+  },
+  announcement: {
+    label: "Announcements",
+    description: "Institute-wide and targeted announcements.",
+  },
+  website: {
+    label: "Website",
+    description: "Institute website publication notices.",
+    memberOnly: true,
+  },
+  subscription: {
+    label: "Subscription",
+    description: "Trial, renewal, and expiry updates (staff & owner only).",
+    memberOnly: true,
+  },
+  communication: {
+    label: "Communication",
+    description: "Credit, provider, and delivery failure alerts.",
+    memberOnly: true,
+  },
+}
 
 export const ANNOUNCEMENT_STATUSES: readonly AnnouncementStatus[] = [
   "draft",

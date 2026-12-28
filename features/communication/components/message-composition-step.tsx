@@ -81,6 +81,7 @@ const CATEGORY_LABELS: Record<CommunicationCategory, string> = {
   academic: "Academic",
   exam: "Exam",
   website: "Website",
+  subscription: "Subscription",
   communication: "Communication",
 }
 

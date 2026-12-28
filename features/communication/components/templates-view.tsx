@@ -17,6 +17,7 @@ import {
   PencilIcon,
   RefreshCwIcon,
   RotateCcwIcon,
+  SearchIcon,
   ShieldAlertIcon,
   ShieldCheckIcon,
 } from "lucide-react"
@@ -40,6 +41,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
 import {
   Select,
   SelectContent,
@@ -49,6 +51,7 @@ import {
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useInstitute } from "@/features/institutes"
+import { cn } from "@/lib/utils"
 
 import type { CommunicationChannel } from "../communication.types"
 import {
@@ -122,6 +125,8 @@ export function TemplatesView() {
       COMMUNICATION_PERMISSIONS.providersManage,
     ])
 
+  const [ownershipTab, setOwnershipTab] = useState<"all" | "system" | "institute">("all")
+  const [searchQuery, setSearchQuery] = useState("")
   const [channel, setChannel] = useState<CommunicationChannel | "all">("all")
   const [category, setCategory] = useState<TemplateCategory | "all">("all")
   const [status, setStatus] = useState<TemplateStatus | "all">("all")
@@ -220,6 +225,19 @@ export function TemplatesView() {
   const pagination = templatesQuery.data?.pagination
   const variables = variablesQuery.data ?? []
 
+  const needle = searchQuery.trim().toLowerCase()
+  const filteredTemplates = templates.filter((tpl) => {
+    if (ownershipTab !== "all" && tpl.ownership_model !== ownershipTab) {
+      return false
+    }
+    if (needle.length > 0) {
+      return `${tpl.name} ${tpl.template_key} ${tpl.category} ${tpl.channel}`
+        .toLowerCase()
+        .includes(needle)
+    }
+    return true
+  })
+
   const isConfirmPending =
     activateMutation.isPending ||
     archiveMutation.isPending ||
@@ -313,72 +331,117 @@ export function TemplatesView() {
         </AlertDescription>
       </Alert>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Select
-          value={channel}
-          onValueChange={(value) => {
-            if (value) {
-              setChannel(value as CommunicationChannel | "all")
-              setOffset(0)
-            }
-          }}
+      <div className="space-y-4">
+        <div
+          role="tablist"
+          aria-label="Template ownership"
+          className="flex items-center gap-5 overflow-x-auto border-b"
         >
-          <SelectTrigger className="w-40" aria-label="Filter by channel">
-            <SelectValue placeholder="All channels" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All channels</SelectItem>
-            {COMMUNICATION_CHANNELS.map((item) => (
-              <SelectItem key={item} value={item}>
-                {item.toUpperCase().replace("_", " ")}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          {(
+            [
+              { id: "all", label: "All templates" },
+              { id: "system", label: "System templates" },
+              { id: "institute", label: "My templates" },
+            ] as const
+          ).map((tab) => {
+            const active = ownershipTab === tab.id
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setOwnershipTab(tab.id)}
+                className={cn(
+                  "-mb-px shrink-0 whitespace-nowrap border-b-2 pb-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                  active
+                    ? "border-foreground text-foreground"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {tab.label}
+              </button>
+            )
+          })}
+        </div>
 
-        <Select
-          value={category}
-          onValueChange={(value) => {
-            if (value) {
-              setCategory(value as TemplateCategory | "all")
-              setOffset(0)
-            }
-          }}
-        >
-          <SelectTrigger className="w-44" aria-label="Filter by category">
-            <SelectValue placeholder="All categories" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All categories</SelectItem>
-            {TEMPLATE_CATEGORIES.map((item) => (
-              <SelectItem key={item} value={item}>
-                {item.charAt(0).toUpperCase() + item.slice(1)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-52 flex-1">
+            <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              className="pl-9"
+              placeholder="Search templates…"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+            />
+          </div>
 
-        <Select
-          value={status}
-          onValueChange={(value) => {
-            if (value) {
-              setStatus(value as TemplateStatus | "all")
-              setOffset(0)
-            }
-          }}
-        >
-          <SelectTrigger className="w-36" aria-label="Filter by status">
-            <SelectValue placeholder="All statuses" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All statuses</SelectItem>
-            {TEMPLATE_STATUSES.map((item) => (
-              <SelectItem key={item} value={item}>
-                {item.charAt(0).toUpperCase() + item.slice(1)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          <Select
+            value={channel}
+            onValueChange={(value) => {
+              if (value) {
+                setChannel(value as CommunicationChannel | "all")
+                setOffset(0)
+              }
+            }}
+          >
+            <SelectTrigger className="w-40" aria-label="Filter by channel">
+              <SelectValue placeholder="All channels" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All channels</SelectItem>
+              {COMMUNICATION_CHANNELS.map((item) => (
+                <SelectItem key={item} value={item}>
+                  {item.toUpperCase().replace("_", " ")}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={category}
+            onValueChange={(value) => {
+              if (value) {
+                setCategory(value as TemplateCategory | "all")
+                setOffset(0)
+              }
+            }}
+          >
+            <SelectTrigger className="w-44" aria-label="Filter by category">
+              <SelectValue placeholder="All categories" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All categories</SelectItem>
+              {TEMPLATE_CATEGORIES.map((item) => (
+                <SelectItem key={item} value={item}>
+                  {item.charAt(0).toUpperCase() + item.slice(1)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={status}
+            onValueChange={(value) => {
+              if (value) {
+                setStatus(value as TemplateStatus | "all")
+                setOffset(0)
+              }
+            }}
+          >
+            <SelectTrigger className="w-36" aria-label="Filter by status">
+              <SelectValue placeholder="All statuses" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All statuses</SelectItem>
+              {TEMPLATE_STATUSES.map((item) => (
+                <SelectItem key={item} value={item}>
+                  {item.charAt(0).toUpperCase() + item.slice(1)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       {templatesQuery.isPending ? (
@@ -406,19 +469,21 @@ export function TemplatesView() {
             </Button>
           </AlertDescription>
         </Alert>
-      ) : templates.length === 0 ? (
+      ) : filteredTemplates.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center gap-2 py-12 text-center">
             <CardTitle className="text-base">No templates found</CardTitle>
             <CardDescription>
-              No communication templates match your current filters.
+              {ownershipTab === "institute"
+                ? "No customized institute templates yet. Customize any system template to create an override."
+                : "No communication templates match your current filters."}
             </CardDescription>
           </CardContent>
         </Card>
       ) : (
         <Card className="overflow-hidden py-0">
           <div className="divide-y">
-            {templates.map((tpl) => {
+            {filteredTemplates.map((tpl) => {
               const badge = getTemplateStatusBadge(tpl.status)
               const isSystem = tpl.ownership_model === "system"
               const isExternal = tpl.channel !== "in_app"
@@ -439,7 +504,7 @@ export function TemplatesView() {
                         {badge.label}
                       </Badge>
                       <Badge variant="outline" className="text-[11px]">
-                        {isSystem ? "System" : "Institute"}
+                        {isSystem ? "System default" : "Institute customization"}
                       </Badge>
                       <span className="text-xs text-muted-foreground tabular-nums">
                         v{tpl.version_number}
@@ -577,6 +642,9 @@ export function TemplatesView() {
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
           <p className="tabular-nums">
             Showing {rangeStart}–{rangeEnd} of {pagination.total}
+            {filteredTemplates.length !== templates.length
+              ? ` (${filteredTemplates.length} matching on this page)`
+              : ""}
           </p>
           <div className="flex items-center gap-2">
             <Button

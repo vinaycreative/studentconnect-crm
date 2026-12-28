@@ -497,6 +497,8 @@ export function UsageAllowancesView() {
               )}
               <p className="text-xs text-muted-foreground">
                 Monthly allowances are consumed first before prepaid credits.
+                In-app notifications do not consume allowances or communication
+                credits.
               </p>
             </div>
             <Button

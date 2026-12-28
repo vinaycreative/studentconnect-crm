@@ -6,27 +6,35 @@ import {
   ArrowLeftIcon,
   BellIcon,
   BookOpenIcon,
+  CalendarClockIcon,
   CheckCircle2Icon,
   ChevronDownIcon,
   ChevronRightIcon,
   ChevronUpIcon,
   CircleAlertIcon,
+  ClipboardCheckIcon,
+  ClipboardListIcon,
+  CreditCardIcon,
+  GlobeIcon,
   GraduationCapIcon,
   InfoIcon,
   Loader2Icon,
   MailIcon,
+  MegaphoneIcon,
   MessageSquareIcon,
+  MessageSquareTextIcon,
   RefreshCwIcon,
-  SearchIcon,
+  RotateCcwIcon,
   ShieldAlertIcon,
   SmartphoneIcon,
   WalletIcon,
-  ZapIcon,
+  type LucideIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 
 import { PageHeader } from "@/components/shared/page-header"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -37,34 +45,38 @@ import {
 } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useInstitute } from "@/features/institutes"
+import { cn } from "@/lib/utils"
 
 import type {
   AutomationRecipientType,
   AutomationTargetPolicy,
-  ConfigurableEventType,
+  ReminderPolicyKey,
   RemindersPolicyMap,
 } from "../automations.types"
 import {
   CONFIGURABLE_EVENTS_CATALOG,
+  DEFAULT_REMINDER_POLICIES,
+  REMINDER_DEFINITIONS,
+  formatOffsetSummary,
   getAllowedRecipientsForCategory,
+  parseIntegerOffsetList,
   validateAutomationTargetPolicy,
   type EventDefinition,
+  type ReminderDefinition,
 } from "../automations.utils"
 import type {
   CommunicationCategory,
   CommunicationChannel,
 } from "../communication.types"
-import { COMMUNICATION_CHANNELS, COMMUNICATION_ROUTES } from "../constants"
-import { getCommunicationErrorMessage } from "../errors"
+import {
+  COMMUNICATION_CATEGORIES,
+  COMMUNICATION_CATEGORY_META,
+  COMMUNICATION_CHANNELS,
+  COMMUNICATION_ROUTES,
+} from "../constants"
+import { getCommunicationErrorCode, getCommunicationErrorMessage } from "../errors"
 import {
   useCommunicationEvents,
   useCommunicationReminders,
@@ -76,182 +88,54 @@ import {
   useCommunicationSettings,
 } from "../hooks/use-channel-settings"
 import { useCommunicationAccess } from "../hooks/use-communication-access"
+import { useUpdateInstitutePolicies } from "../hooks/use-policies-consent"
 
-type SectionId = "fees" | "student_lifecycle" | "academic" | "more"
-
-type SimpleAutomationItem =
-  | {
-      id: "fee_reminders"
-      kind: "fee_bundle"
-      section: "fees"
-      title: string
-      subtitle: string
-      category: "fees"
-    }
-  | {
-      id: "reminder_enquiry_follow_up"
-      kind: "single_reminder"
-      reminderKey: "enquiry_follow_up"
-      section: "student_lifecycle"
-      title: string
-      subtitle: string
-      category: "enquiry"
-    }
-  | {
-      id: "reminder_exam_schedule"
-      kind: "single_reminder"
-      reminderKey: "exam_schedule"
-      section: "academic"
-      title: string
-      subtitle: string
-      category: "exam"
-    }
-  | {
-      id: "reminder_assignment_deadline"
-      kind: "single_reminder"
-      reminderKey: "assignment_deadline"
-      section: "more"
-      title: string
-      subtitle: string
-      category: "academic"
-    }
-  | {
-      id: string
-      kind: "event"
-      section: SectionId
-      title: string
-      subtitle: string
-      category: CommunicationCategory
-      def: EventDefinition
-    }
-
-const SECTION_META: Record<
-  Exclude<SectionId, "more">,
-  { label: string; icon: typeof WalletIcon }
-> = {
-  fees: { label: "Fees & payments", icon: WalletIcon },
-  student_lifecycle: { label: "Student lifecycle", icon: GraduationCapIcon },
-  academic: { label: "Academic operations", icon: BookOpenIcon },
+const CATEGORY_ICONS: Record<CommunicationCategory, LucideIcon> = {
+  enquiry: MessageSquareTextIcon,
+  student: GraduationCapIcon,
+  fees: WalletIcon,
+  attendance: ClipboardCheckIcon,
+  academic: BookOpenIcon,
+  exam: ClipboardListIcon,
+  announcement: MegaphoneIcon,
+  website: GlobeIcon,
+  subscription: CreditCardIcon,
+  communication: BellIcon,
 }
 
 const CHANNEL_META: Record<
   CommunicationChannel,
-  { label: string; icon: typeof MailIcon }
+  { label: string; icon: LucideIcon }
 > = {
-  whatsapp: { label: "WhatsApp", icon: MessageSquareIcon },
+  in_app: { label: "In-app", icon: BellIcon },
   email: { label: "Email", icon: MailIcon },
   sms: { label: "SMS", icon: SmartphoneIcon },
-  in_app: { label: "In-app", icon: BellIcon },
+  whatsapp: { label: "WhatsApp", icon: MessageSquareIcon },
 }
 
 const RECIPIENT_LABELS: Record<AutomationRecipientType, string> = {
-  student: "Student",
-  guardian: "Guardian",
-  member: "Staff",
+  student: "Students",
+  guardian: "Guardians",
+  member: "Staff & owners",
 }
 
-// Primary everyday events shown by default (keeps the screen calm & simple!)
-const PRIMARY_EVENT_CONFIG: Partial<
-  Record<
-    ConfigurableEventType,
-    { section: Exclude<SectionId, "more">; title: string; subtitle: string }
-  >
-> = {
-  "fees.payment_confirmed": {
-    section: "fees",
-    title: "Payment confirmation",
-    subtitle: "When payment is recorded",
-  },
-  "fees.receipt_available": {
-    section: "fees",
-    title: "Receipt ready",
-    subtitle: "When a fee receipt is created",
-  },
-  "student.admission_confirmed": {
-    section: "student_lifecycle",
-    title: "Admission confirmation",
-    subtitle: "When admission is completed",
-  },
-  "enquiry.created": {
-    section: "student_lifecycle",
-    title: "New enquiry alert",
-    subtitle: "When a new enquiry comes in",
-  },
-  "attendance.absence_finalized": {
-    section: "academic",
-    title: "Student absence notification",
-    subtitle: "When student is marked absent",
-  },
-  "exam.results_published": {
-    section: "academic",
-    title: "Result publication",
-    subtitle: "When results are published",
-  },
-}
+// Excludes manual request submission event so manual communication is never labeled automatic.
+const AUTOMATIC_EVENTS_BY_CATEGORY: Partial<
+  Record<CommunicationCategory, EventDefinition[]>
+> = {}
 
-function buildItems(): SimpleAutomationItem[] {
-  const core: SimpleAutomationItem[] = [
-    {
-      id: "fee_reminders",
-      kind: "fee_bundle",
-      section: "fees",
-      title: "Fee payment reminders",
-      subtitle: "Before, on, or after installment due date",
-      category: "fees",
-    },
-    {
-      id: "reminder_enquiry_follow_up",
-      kind: "single_reminder",
-      reminderKey: "enquiry_follow_up",
-      section: "student_lifecycle",
-      title: "Enquiry follow-up",
-      subtitle: "When a follow-up is due",
-      category: "enquiry",
-    },
-    {
-      id: "reminder_exam_schedule",
-      kind: "single_reminder",
-      reminderKey: "exam_schedule",
-      section: "academic",
-      title: "Exam reminder",
-      subtitle: "Before examination date",
-      category: "exam",
-    },
-    {
-      id: "reminder_assignment_deadline",
-      kind: "single_reminder",
-      reminderKey: "assignment_deadline",
-      section: "more",
-      title: "Assignment deadline reminder",
-      subtitle: "Before an assignment is due",
-      category: "academic",
-    },
-  ]
-
-  for (const def of CONFIGURABLE_EVENTS_CATALOG) {
-    // Internal trigger paired with fee reminders bundle
-    if (
-      def.key === "fees.installment_reminder_due" ||
-      def.key === "enquiry.follow_up_due" ||
-      def.key === "exam.approaching"
-    ) {
-      continue
-    }
-    const primary = PRIMARY_EVENT_CONFIG[def.key]
-    core.push({
-      id: `event:${def.key}`,
-      kind: "event",
-      section: primary ? primary.section : "more",
-      title: primary ? primary.title : def.label,
-      subtitle: primary ? primary.subtitle : def.description,
-      category: def.category,
-      def,
-    })
+for (const def of CONFIGURABLE_EVENTS_CATALOG) {
+  if (def.key === "communication.request_submitted") {
+    continue
   }
-  return core
+  const list = AUTOMATIC_EVENTS_BY_CATEGORY[def.category] ?? []
+  list.push(def)
+  AUTOMATIC_EVENTS_BY_CATEGORY[def.category] = list
 }
 
-const ALL_ITEMS = buildItems()
+type EditorTarget =
+  | { kind: "event"; def: EventDefinition }
+  | { kind: "reminder"; def: ReminderDefinition }
 
 function ToggleSwitch({
   checked,
@@ -275,14 +159,16 @@ function ToggleSwitch({
         event.stopPropagation()
         onToggle()
       }}
-      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 ${
-        checked ? "bg-emerald-500" : "bg-muted-foreground/30"
-      }`}
+      className={cn(
+        "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
+        checked ? "bg-brand" : "bg-muted-foreground/30"
+      )}
     >
       <span
-        className={`inline-block size-4 transform rounded-full bg-background shadow-sm transition-transform ${
+        className={cn(
+          "inline-block size-4 rounded-full bg-background shadow-sm transition-transform",
           checked ? "translate-x-4.5" : "translate-x-0.5"
-        }`}
+        )}
       />
     </button>
   )
@@ -298,6 +184,68 @@ function toggleInList<T extends string>(
     : list.filter((item) => item !== value)
 }
 
+function getEffectiveReminderScheduleLabel(
+  def: ReminderDefinition,
+  remindersMap: RemindersPolicyMap
+): { text: string; isCustomized: boolean; enabled: boolean } {
+  const override = remindersMap[def.key]
+  const isCustomized = Boolean(override)
+
+  if (def.key === "enquiry_follow_up") {
+    const enabled = override?.enabled ?? DEFAULT_REMINDER_POLICIES.enquiry_follow_up.enabled
+    return {
+      text: "At scheduled follow-up time",
+      isCustomized,
+      enabled,
+    }
+  }
+  if (def.key === "fee_upcoming") {
+    const entry = remindersMap.fee_upcoming
+    const days = entry?.days_before ?? DEFAULT_REMINDER_POLICIES.fee_upcoming.days_before
+    return {
+      text: formatOffsetSummary(days, "day", "before"),
+      isCustomized,
+      enabled: entry?.enabled ?? true,
+    }
+  }
+  if (def.key === "fee_overdue") {
+    const entry = remindersMap.fee_overdue
+    const days = entry?.days_after ?? DEFAULT_REMINDER_POLICIES.fee_overdue.days_after
+    return {
+      text: formatOffsetSummary(days, "day", "after"),
+      isCustomized,
+      enabled: entry?.enabled ?? true,
+    }
+  }
+  if (def.key === "assignment_deadline") {
+    const entry = remindersMap.assignment_deadline
+    const hours =
+      entry?.hours_before ?? DEFAULT_REMINDER_POLICIES.assignment_deadline.hours_before
+    return {
+      text: formatOffsetSummary(hours, "hour", "before"),
+      isCustomized,
+      enabled: entry?.enabled ?? true,
+    }
+  }
+  if (def.key === "subscription_expiry") {
+    const entry = remindersMap.subscription_expiry
+    const days =
+      entry?.days_before ?? DEFAULT_REMINDER_POLICIES.subscription_expiry.days_before
+    return {
+      text: formatOffsetSummary(days, "day", "before"),
+      isCustomized,
+      enabled: entry?.enabled ?? true,
+    }
+  }
+  const entry = remindersMap.exam_schedule
+  const hours = entry?.hours_before ?? DEFAULT_REMINDER_POLICIES.exam_schedule.hours_before
+  return {
+    text: `${hours} ${hours === 1 ? "hour" : "hours"} before`,
+    isCustomized,
+    enabled: entry?.enabled ?? true,
+  }
+}
+
 export function AutomationsManagementView() {
   const { activeInstitute } = useInstitute()
   const {
@@ -311,23 +259,25 @@ export function AutomationsManagementView() {
   } = useCommunicationAccess(COMMUNICATION_ROUTES.automations)
 
   const enabledQueries = hasPermissionAccess && !isSubscriptionRestricted
+  const settingsQuery = useCommunicationSettings({ enabled: enabledQueries })
   const eventsQuery = useCommunicationEvents({ enabled: enabledQueries })
   const remindersQuery = useCommunicationReminders({ enabled: enabledQueries })
-  const settingsQuery = useCommunicationSettings({ enabled: enabledQueries })
   const entitlementsQuery = useCommunicationEntitlements({
     enabled: enabledQueries,
   })
+
+  const updatePoliciesMutation = useUpdateInstitutePolicies()
   const patchEventsMutation = usePatchCommunicationEvents()
   const putRemindersMutation = usePutCommunicationReminders()
 
-  const [search, setSearch] = useState("")
-  const [statusFilter, setStatusFilter] = useState<
-    "all" | "on" | "off" | "unset"
-  >("all")
-  const [showMore, setShowMore] = useState(false)
-  const [selected, setSelected] = useState<SimpleAutomationItem | null>(null)
+  const [expandedCategories, setExpandedCategories] = useState<
+    Partial<Record<CommunicationCategory, boolean>>
+  >({})
+  const [pendingCategory, setPendingCategory] =
+    useState<CommunicationCategory | null>(null)
+  const [editorTarget, setEditorTarget] = useState<EditorTarget | null>(null)
 
-  // Shared friendly editor state
+  // Editor form state
   const [cfgEnabled, setCfgEnabled] = useState(true)
   const [cfgChannels, setCfgChannels] = useState<CommunicationChannel[]>([
     "in_app",
@@ -335,67 +285,35 @@ export function AutomationsManagementView() {
   const [cfgRecipients, setCfgRecipients] = useState<AutomationRecipientType[]>(
     ["student"]
   )
-  // Fee reminder simple checkboxes + single numbers (matches reference!)
-  const [feeBeforeOn, setFeeBeforeOn] = useState(true)
-  const [feeBeforeDays, setFeeBeforeDays] = useState("3")
-  const [feeOnDueOn, setFeeOnDueOn] = useState(true)
-  const [feeAfterOn, setFeeAfterOn] = useState(true)
-  const [feeAfterDays, setFeeAfterDays] = useState("2")
-  // Single offset for exam/assignment reminders
-  const [singleHours, setSingleHours] = useState("24")
+  const [offsetsInput, setOffsetsInput] = useState("")
+  const [singleHoursInput, setSingleHoursInput] = useState("24")
   const [cfgError, setCfgError] = useState<string | null>(null)
 
+  const settings = settingsQuery.data
   const eventsData = eventsQuery.data
   const remindersData = remindersQuery.data
+
   const eventsMap = useMemo(() => eventsData?.events ?? {}, [eventsData?.events])
   const remindersMap = useMemo(
     () => (remindersData?.reminders ?? {}) as RemindersPolicyMap,
     [remindersData?.reminders]
   )
 
-  const getItemSummary = (item: SimpleAutomationItem) => {
-    if (item.kind === "fee_bundle") {
-      const up = remindersMap.fee_upcoming
-      const over = remindersMap.fee_overdue
-      const any = up ?? over
-      if (!any) {
-        return { state: "unset" as const, enabled: false, channelText: "Not set up" }
-      }
-      const enabled = Boolean(up?.enabled || over?.enabled)
-      const chs = Array.from(
-        new Set([...(up?.channels ?? []), ...(over?.channels ?? [])])
-      )
-      return {
-        state: enabled ? ("on" as const) : ("off" as const),
-        enabled,
-        channelText: chs.map((c) => CHANNEL_META[c].label).join(" · "),
-      }
-    }
-    if (item.kind === "single_reminder") {
-      const entry = remindersMap[item.reminderKey]
-      if (!entry) {
-        return { state: "unset" as const, enabled: false, channelText: "Not set up" }
-      }
-      return {
-        state: entry.enabled ? ("on" as const) : ("off" as const),
-        enabled: entry.enabled,
-        channelText: entry.channels.map((c) => CHANNEL_META[c].label).join(" · "),
-      }
-    }
-    const entry = eventsMap[item.def.key]
-    if (!entry) {
-      return { state: "unset" as const, enabled: false, channelText: "Not set up" }
-    }
-    return {
-      state: entry.enabled ? ("on" as const) : ("off" as const),
-      enabled: entry.enabled,
-      channelText: entry.channels.map((c) => CHANNEL_META[c].label).join(" · "),
-    }
+  const isSaving =
+    updatePoliciesMutation.isPending ||
+    patchEventsMutation.isPending ||
+    putRemindersMutation.isPending
+
+  const refetchAll = () => {
+    void settingsQuery.refetch()
+    void eventsQuery.refetch()
+    void remindersQuery.refetch()
+    void entitlementsQuery.refetch()
   }
 
   if (authorization.isLoading || (!authorization.isReady && !isError)) {
     return (
-      <div className="space-y-6" aria-busy="true" aria-label="Loading Automations">
+      <div className="space-y-6" aria-busy="true" aria-label="Loading Automation">
         <Skeleton className="h-7 w-48" />
         <Skeleton className="h-64 w-full rounded-xl" />
       </div>
@@ -406,7 +324,7 @@ export function AutomationsManagementView() {
     return (
       <Alert variant="destructive">
         <CircleAlertIcon />
-        <AlertTitle>Couldn&apos;t load page</AlertTitle>
+        <AlertTitle>Couldn&apos;t verify permissions</AlertTitle>
         <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
           <span>
             {error instanceof Error ? error.message : "Please try again."}
@@ -434,7 +352,7 @@ export function AutomationsManagementView() {
           <div className="max-w-md space-y-1">
             <h2 className="text-base font-semibold">Access restricted</h2>
             <p className="text-sm text-muted-foreground">
-              You don&apos;t have permission to manage Automations in{" "}
+              You don&apos;t have permission to manage Automation in{" "}
               {activeInstitute?.name ?? "this institute"}.
             </p>
           </div>
@@ -446,397 +364,372 @@ export function AutomationsManagementView() {
     )
   }
 
-  const openEditor = (item: SimpleAutomationItem) => {
-    setSelected(item)
-    setCfgError(null)
-    const allowed = getAllowedRecipientsForCategory(item.category)
-
-    if (item.kind === "fee_bundle") {
-      const up = remindersMap.fee_upcoming
-      const over = remindersMap.fee_overdue
-      const base = up ?? over
-      setCfgEnabled(Boolean(up?.enabled || over?.enabled || !base))
-      setCfgChannels(base?.channels ?? ["in_app"])
-      setCfgRecipients(base?.recipients ?? ["student", "guardian"])
-      const beforeNums = (up?.days_before ?? []).filter((d) => d > 0)
-      setFeeBeforeOn(up ? beforeNums.length > 0 : true)
-      setFeeBeforeDays(String(beforeNums[0] ?? 3))
-      setFeeOnDueOn(up ? up.days_before.includes(0) : true)
-      setFeeAfterOn(over ? over.days_after.length > 0 : true)
-      setFeeAfterDays(String(over?.days_after[0] ?? 2))
+  const handleToggleCategory = async (category: CommunicationCategory) => {
+    if (!settings || isSaving || pendingCategory !== null) {
       return
     }
-
-    if (item.kind === "single_reminder") {
-      const entry = remindersMap[item.reminderKey]
-      setCfgEnabled(entry?.enabled ?? true)
-      setCfgChannels(entry?.channels ?? ["in_app"])
-      setCfgRecipients(entry?.recipients ?? [allowed[0]!])
-      if (item.reminderKey === "exam_schedule") {
-        setSingleHours(String(remindersMap.exam_schedule?.hours_before ?? 24))
-      } else if (item.reminderKey === "assignment_deadline") {
-        setSingleHours(
-          String(remindersMap.assignment_deadline?.hours_before[0] ?? 24)
-        )
-      }
-      return
-    }
-
-    const entry = eventsMap[item.def.key]
-    setCfgEnabled(entry?.enabled ?? true)
-    setCfgChannels(entry?.channels ?? ["in_app"])
-    setCfgRecipients(entry?.recipients ?? [allowed[0]!])
-  }
-
-  const handleQuickToggle = async (item: SimpleAutomationItem) => {
-    const info = getItemSummary(item)
-    if (info.state === "unset") {
-      openEditor(item)
-      return
-    }
-    const nextEnabled = !info.enabled
+    const currentEnabled = settings.categories[category] !== false
+    const nextEnabled = !currentEnabled
+    setPendingCategory(category)
     try {
-      if (item.kind === "fee_bundle" && remindersData) {
-        const next: RemindersPolicyMap = { ...remindersMap }
-        if (next.fee_upcoming) {
-          next.fee_upcoming = { ...next.fee_upcoming, enabled: nextEnabled }
-        }
-        if (next.fee_overdue) {
-          next.fee_overdue = { ...next.fee_overdue, enabled: nextEnabled }
-        }
-        await putRemindersMutation.mutateAsync({
-          expected_version: remindersData.version,
-          reminders: next,
-        })
-      } else if (item.kind === "single_reminder" && remindersData) {
-        const next: RemindersPolicyMap = { ...remindersMap }
-        const curr = next[item.reminderKey]
-        if (!curr) return
-        ;(next as Record<string, unknown>)[item.reminderKey] = {
-          ...curr,
-          enabled: nextEnabled,
-        }
-        await putRemindersMutation.mutateAsync({
-          expected_version: remindersData.version,
-          reminders: next,
-        })
-      } else if (item.kind === "event" && eventsData) {
-        const curr = eventsMap[item.def.key]
-        if (!curr) return
-        await patchEventsMutation.mutateAsync({
-          expected_version: eventsData.version,
-          events: { [item.def.key]: { ...curr, enabled: nextEnabled } },
-        })
-      }
-      toast.success(`${item.title} turned ${nextEnabled ? "on" : "off"}.`)
+      await updatePoliciesMutation.mutateAsync({
+        expected_version: settings.version,
+        categories: { [category]: nextEnabled },
+      })
+      toast.success(
+        `${COMMUNICATION_CATEGORY_META[category].label} notifications turned ${nextEnabled ? "on" : "off"}.`
+      )
     } catch (err) {
-      toast.error(getCommunicationErrorMessage(err, "Could not update."))
+      toast.error(
+        getCommunicationErrorMessage(
+          err,
+          `Could not update ${COMMUNICATION_CATEGORY_META[category].label}.`
+        )
+      )
+      if (getCommunicationErrorCode(err) === "VERSION_CONFLICT") {
+        refetchAll()
+      }
+    } finally {
+      setPendingCategory(null)
     }
   }
 
-  const handleSave = async () => {
-    if (!selected) return
-    const base: AutomationTargetPolicy = {
-      enabled: cfgEnabled,
-      channels: cfgChannels,
-      recipients: cfgRecipients,
+  const openEventEditor = (def: EventDefinition) => {
+    const existing = eventsMap[def.key]
+    const allowed = getAllowedRecipientsForCategory(def.category)
+    setEditorTarget({ kind: "event", def })
+    setCfgEnabled(existing?.enabled ?? true)
+    setCfgChannels(existing?.channels ?? ["in_app"])
+    setCfgRecipients(existing?.recipients ?? [allowed[0]!])
+    setCfgError(null)
+  }
+
+  const openReminderEditor = (def: ReminderDefinition) => {
+    const existing = remindersMap[def.key]
+    const defaults = DEFAULT_REMINDER_POLICIES[def.key]
+    setEditorTarget({ kind: "reminder", def })
+    setCfgEnabled(existing?.enabled ?? defaults.enabled)
+    setCfgChannels(existing?.channels ?? [...defaults.channels])
+    setCfgRecipients(existing?.recipients ?? [...defaults.recipients])
+    setCfgError(null)
+
+    if (def.key === "fee_upcoming") {
+      const days =
+        remindersMap.fee_upcoming?.days_before ??
+        DEFAULT_REMINDER_POLICIES.fee_upcoming.days_before
+      setOffsetsInput(days.join(", "))
+    } else if (def.key === "fee_overdue") {
+      const days =
+        remindersMap.fee_overdue?.days_after ??
+        DEFAULT_REMINDER_POLICIES.fee_overdue.days_after
+      setOffsetsInput(days.join(", "))
+    } else if (def.key === "assignment_deadline") {
+      const hours =
+        remindersMap.assignment_deadline?.hours_before ??
+        DEFAULT_REMINDER_POLICIES.assignment_deadline.hours_before
+      setOffsetsInput(hours.join(", "))
+    } else if (def.key === "subscription_expiry") {
+      const days =
+        remindersMap.subscription_expiry?.days_before ??
+        DEFAULT_REMINDER_POLICIES.subscription_expiry.days_before
+      setOffsetsInput(days.join(", "))
+    } else if (def.key === "exam_schedule") {
+      const hours =
+        remindersMap.exam_schedule?.hours_before ??
+        DEFAULT_REMINDER_POLICIES.exam_schedule.hours_before
+      setSingleHoursInput(String(hours))
     }
-    const policyErr = validateAutomationTargetPolicy(selected.category, base)
-    if (policyErr) {
-      setCfgError(policyErr)
+  }
+
+  const handleSaveEditor = async () => {
+    if (!editorTarget || isSaving) {
+      return
+    }
+    const category = editorTarget.def.category
+    const basePolicy: AutomationTargetPolicy = {
+      enabled: cfgEnabled,
+      recipients: cfgRecipients,
+      channels: cfgChannels,
+    }
+    const validationError = validateAutomationTargetPolicy(category, basePolicy)
+    if (validationError) {
+      setCfgError(validationError)
       return
     }
 
     setCfgError(null)
     try {
-      if (selected.kind === "fee_bundle") {
-        if (!remindersData) return
-        const daysBefore: number[] = []
-        if (feeBeforeOn) {
-          const n = Number(feeBeforeDays)
-          if (!Number.isInteger(n) || n < 1 || n > 90) {
-            setCfgError("Enter 1 to 90 days before the due date.")
-            return
-          }
-          daysBefore.push(n)
-        }
-        if (feeOnDueOn) {
-          daysBefore.push(0)
-        }
-        let daysAfter: number[] | null = null
-        if (feeAfterOn) {
-          const n = Number(feeAfterDays)
-          if (!Number.isInteger(n) || n < 1 || n > 90) {
-            setCfgError("Enter 1 to 90 days after the due date.")
-            return
-          }
-          daysAfter = [n]
-        }
-        if (daysBefore.length === 0 && !daysAfter) {
-          setCfgError("Choose at least one reminder timing option.")
-          return
-        }
-        const next: RemindersPolicyMap = { ...remindersMap }
-        if (daysBefore.length > 0) {
-          next.fee_upcoming = { ...base, days_before: daysBefore }
-        } else {
-          delete next.fee_upcoming
-        }
-        if (daysAfter) {
-          next.fee_overdue = { ...base, days_after: daysAfter }
-        } else {
-          delete next.fee_overdue
-        }
-        await putRemindersMutation.mutateAsync({
-          expected_version: remindersData.version,
-          reminders: next,
-        })
-      } else if (selected.kind === "single_reminder") {
-        if (!remindersData) return
-        const next: RemindersPolicyMap = { ...remindersMap }
-        if (selected.reminderKey === "enquiry_follow_up") {
-          next.enquiry_follow_up = { ...base, at_due: true }
-        } else {
-          const hours = Number(singleHours)
-          if (!Number.isInteger(hours) || hours < 1 || hours > 168) {
-            setCfgError("Enter between 1 and 168 hours.")
-            return
-          }
-          if (selected.reminderKey === "exam_schedule") {
-            next.exam_schedule = { ...base, hours_before: hours }
-          } else {
-            next.assignment_deadline = { ...base, hours_before: [hours] }
-          }
-        }
-        await putRemindersMutation.mutateAsync({
-          expected_version: remindersData.version,
-          reminders: next,
-        })
-      } else {
+      if (editorTarget.kind === "event") {
         if (!eventsData) return
         await patchEventsMutation.mutateAsync({
           expected_version: eventsData.version,
-          events: { [selected.def.key]: base },
+          events: { [editorTarget.def.key]: basePolicy },
         })
+        toast.success(`${editorTarget.def.label} updated.`)
+      } else {
+        if (!remindersData) return
+        const nextMap: RemindersPolicyMap = { ...remindersMap }
+        const key: ReminderPolicyKey = editorTarget.def.key
+
+        if (key === "enquiry_follow_up") {
+          nextMap.enquiry_follow_up = { ...basePolicy, at_due: true }
+        } else if (key === "fee_upcoming") {
+          const parsed = parseIntegerOffsetList(offsetsInput, 0, 90)
+          if (parsed.error) {
+            setCfgError(parsed.error)
+            return
+          }
+          nextMap.fee_upcoming = { ...basePolicy, days_before: parsed.values }
+        } else if (key === "fee_overdue") {
+          const parsed = parseIntegerOffsetList(offsetsInput, 1, 90)
+          if (parsed.error) {
+            setCfgError(parsed.error)
+            return
+          }
+          nextMap.fee_overdue = { ...basePolicy, days_after: parsed.values }
+        } else if (key === "assignment_deadline") {
+          const parsed = parseIntegerOffsetList(offsetsInput, 1, 168)
+          if (parsed.error) {
+            setCfgError(parsed.error)
+            return
+          }
+          nextMap.assignment_deadline = {
+            ...basePolicy,
+            hours_before: parsed.values,
+          }
+        } else if (key === "subscription_expiry") {
+          const parsed = parseIntegerOffsetList(offsetsInput, 1, 90)
+          if (parsed.error) {
+            setCfgError(parsed.error)
+            return
+          }
+          nextMap.subscription_expiry = {
+            ...basePolicy,
+            days_before: parsed.values,
+          }
+        } else if (key === "exam_schedule") {
+          if (!/^\d+$/.test(singleHoursInput.trim())) {
+            setCfgError("Enter a whole number between 1 and 168 hours.")
+            return
+          }
+          const hours = Number(singleHoursInput.trim())
+          if (hours < 1 || hours > 168) {
+            setCfgError("Hours before exam must be between 1 and 168.")
+            return
+          }
+          nextMap.exam_schedule = { ...basePolicy, hours_before: hours }
+        }
+
+        await putRemindersMutation.mutateAsync({
+          expected_version: remindersData.version,
+          reminders: nextMap,
+        })
+        toast.success(`${editorTarget.def.label} schedule saved.`)
       }
-      toast.success("Saved.")
-      setSelected(null)
+      setEditorTarget(null)
     } catch (err) {
-      setCfgError(getCommunicationErrorMessage(err, "Could not save."))
+      setCfgError(getCommunicationErrorMessage(err, "Could not save changes."))
+      if (getCommunicationErrorCode(err) === "VERSION_CONFLICT") {
+        refetchAll()
+      }
     }
   }
 
-  const isSaving =
-    patchEventsMutation.isPending || putRemindersMutation.isPending
-
-  // Clean, simple configuration screen (matches reference screenshots 2 & 3!)
-  if (selected) {
-    const allowedRecipients = getAllowedRecipientsForCategory(selected.category)
-    const isFeeBundle = selected.kind === "fee_bundle"
-    const isSingleReminder = selected.kind === "single_reminder"
-    const Icon =
-      selected.section === "more"
-        ? BellIcon
-        : SECTION_META[selected.section].icon
-
-    const summaryLines: string[] = []
-    if (isFeeBundle) {
-      if (feeBeforeOn && feeBeforeDays) {
-        summaryLines.push(`${feeBeforeDays} days before the due date`)
-      }
-      if (feeOnDueOn) summaryLines.push("On the due date")
-      if (feeAfterOn && feeAfterDays) {
-        summaryLines.push(`${feeAfterDays} days after the due date`)
-      }
-    } else if (isSingleReminder) {
-      summaryLines.push(
-        selected.reminderKey === "enquiry_follow_up"
-          ? "At the scheduled follow-up time"
-          : `${singleHours} hours before`
-      )
+  const handleRestoreDefault = async () => {
+    if (!editorTarget || isSaving) {
+      return
     }
+    setCfgError(null)
+    try {
+      if (editorTarget.kind === "event") {
+        if (!eventsData) return
+        await patchEventsMutation.mutateAsync({
+          expected_version: eventsData.version,
+          events: { [editorTarget.def.key]: null },
+        })
+        toast.success(`${editorTarget.def.label} restored to default.`)
+      } else {
+        if (!remindersData) return
+        const nextMap: RemindersPolicyMap = { ...remindersMap }
+        delete nextMap[editorTarget.def.key]
+        await putRemindersMutation.mutateAsync({
+          expected_version: remindersData.version,
+          reminders: nextMap,
+        })
+        toast.success(`${editorTarget.def.label} restored to default schedule.`)
+      }
+      setEditorTarget(null)
+    } catch (err) {
+      setCfgError(
+        getCommunicationErrorMessage(err, "Could not restore default setting.")
+      )
+      if (getCommunicationErrorCode(err) === "VERSION_CONFLICT") {
+        refetchAll()
+      }
+    }
+  }
+
+  // Detail editor for either a single event override or a reminder schedule
+  if (editorTarget) {
+    const allowedRecipients = getAllowedRecipientsForCategory(
+      editorTarget.def.category
+    )
+    const isCustomized =
+      editorTarget.kind === "event"
+        ? Boolean(eventsMap[editorTarget.def.key])
+        : Boolean(remindersMap[editorTarget.def.key])
+    const categoryEnabled =
+      settings?.categories[editorTarget.def.category] !== false
+    const categoryLabel =
+      COMMUNICATION_CATEGORY_META[editorTarget.def.category].label
 
     return (
-      <div className="mx-auto max-w-2xl space-y-5">
+      <div className="max-w-2xl space-y-5">
         <Button
           variant="ghost"
           size="sm"
           className="-ml-2 text-muted-foreground"
-          onClick={() => setSelected(null)}
+          onClick={() => setEditorTarget(null)}
         >
           <ArrowLeftIcon />
-          Back to Automations
+          Back to Automation
         </Button>
 
         <Card>
-          <CardHeader className="flex-row items-center justify-between gap-4 space-y-0">
-            <div className="flex items-center gap-3">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border bg-muted/40">
-                <Icon className="size-5" />
+          <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <CardTitle className="text-lg">
+                  {editorTarget.def.label}
+                </CardTitle>
+                <Badge variant={isCustomized ? "secondary" : "outline"}>
+                  {isCustomized ? "Customized" : "Default"}
+                </Badge>
               </div>
-              <div>
-                <CardTitle className="text-lg">{selected.title}</CardTitle>
-                <CardDescription>{selected.subtitle}</CardDescription>
-              </div>
+              <CardDescription>{editorTarget.def.description}</CardDescription>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2 pt-0.5">
               <ToggleSwitch
                 checked={cfgEnabled}
-                label={`Turn ${selected.title} on or off`}
+                disabled={isSaving}
+                label={`Enable ${editorTarget.def.label}`}
                 onToggle={() => setCfgEnabled((prev) => !prev)}
               />
               <span className="text-xs font-medium">
-                {cfgEnabled ? "Enabled" : "Off"}
+                {cfgEnabled ? "On" : "Off"}
               </span>
             </div>
           </CardHeader>
 
           <CardContent className="space-y-6">
-            {/* Step 1: When should it send? */}
-            {isFeeBundle ? (
-              <div className="space-y-3">
-                <div>
-                  <h3 className="text-sm font-semibold">Reminder timing</h3>
-                  <p className="text-xs text-muted-foreground">
-                    Choose when to remind about unpaid installments.
-                  </p>
-                </div>
-                <div className="divide-y rounded-xl border">
-                  <div className="space-y-2.5 p-4">
-                    <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium">
-                      <Checkbox
-                        checked={feeBeforeOn}
-                        onCheckedChange={(v) => setFeeBeforeOn(v === true)}
-                      />
-                      <span>Before due date</span>
-                    </label>
-                    {feeBeforeOn ? (
-                      <div className="flex items-center gap-2 pl-6 text-sm text-muted-foreground">
-                        <Input
-                          type="number"
-                          min={1}
-                          max={90}
-                          className="w-20"
-                          value={feeBeforeDays}
-                          onChange={(e) => setFeeBeforeDays(e.target.value)}
-                        />
-                        <span>days before the installment due date</span>
-                      </div>
-                    ) : null}
-                  </div>
+            {!categoryEnabled ? (
+              <Alert>
+                <InfoIcon />
+                <AlertTitle>{categoryLabel} category is turned off</AlertTitle>
+                <AlertDescription className="text-xs">
+                  This preference is saved, but notifications remain paused
+                  until {categoryLabel} is enabled on the Automation screen.
+                </AlertDescription>
+              </Alert>
+            ) : null}
 
-                  <div className="p-4">
-                    <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium">
-                      <Checkbox
-                        checked={feeOnDueOn}
-                        onCheckedChange={(v) => setFeeOnDueOn(v === true)}
-                      />
-                      <span>On due date</span>
-                    </label>
-                  </div>
-
-                  <div className="space-y-2.5 p-4">
-                    <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium">
-                      <Checkbox
-                        checked={feeAfterOn}
-                        onCheckedChange={(v) => setFeeAfterOn(v === true)}
-                      />
-                      <span>After due date</span>
-                    </label>
-                    {feeAfterOn ? (
-                      <div className="flex items-center gap-2 pl-6 text-sm text-muted-foreground">
-                        <Input
-                          type="number"
-                          min={1}
-                          max={90}
-                          className="w-20"
-                          value={feeAfterDays}
-                          onChange={(e) => setFeeAfterDays(e.target.value)}
-                        />
-                        <span>days after the installment due date</span>
-                      </div>
-                    ) : null}
-                  </div>
-                </div>
-              </div>
-            ) : isSingleReminder ? (
+            {editorTarget.kind === "reminder" ? (
               <div className="space-y-2">
                 <h3 className="text-sm font-semibold">Reminder timing</h3>
                 <div className="rounded-xl border p-4 text-sm">
-                  {selected.reminderKey === "enquiry_follow_up" ? (
+                  {editorTarget.def.timingKind === "at_due" ? (
                     <p className="text-muted-foreground">
-                      Sends automatically at the scheduled follow-up time.
+                      Triggered automatically at the scheduled follow-up due
+                      time.
                     </p>
-                  ) : (
+                  ) : editorTarget.def.timingKind === "hours_before_single" ? (
                     <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
                       <Input
+                        id="reminder-single-hours"
                         type="number"
                         min={1}
                         max={168}
                         className="w-24"
-                        value={singleHours}
-                        onChange={(e) => setSingleHours(e.target.value)}
+                        value={singleHoursInput}
+                        disabled={isSaving}
+                        onChange={(e) => setSingleHoursInput(e.target.value)}
                       />
-                      <span>
-                        hours before the{" "}
-                        {selected.reminderKey === "exam_schedule"
-                          ? "exam starts"
-                          : "assignment deadline"}
-                      </span>
+                      <label htmlFor="reminder-single-hours">
+                        hours before the examination starts (1–168)
+                      </label>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <label
+                        htmlFor="reminder-offsets"
+                        className="block text-xs font-medium text-muted-foreground"
+                      >
+                        {editorTarget.def.unitLabel} (comma-separated,{" "}
+                        {editorTarget.def.min}–{editorTarget.def.max}, max 10)
+                      </label>
+                      <Input
+                        id="reminder-offsets"
+                        value={offsetsInput}
+                        disabled={isSaving}
+                        placeholder={
+                          editorTarget.def.key === "fee_upcoming"
+                            ? "3, 0"
+                            : editorTarget.def.key === "fee_overdue"
+                              ? "3, 6, 9, 12, 15"
+                              : editorTarget.def.key === "subscription_expiry"
+                                ? "7, 1"
+                                : "24"
+                        }
+                        onChange={(e) => setOffsetsInput(e.target.value)}
+                      />
+                      {editorTarget.def.key === "fee_upcoming" ? (
+                        <p className="text-xs text-muted-foreground">
+                          Use 0 to include a reminder on the due date itself.
+                        </p>
+                      ) : null}
                     </div>
                   )}
                 </div>
               </div>
-            ) : (
-              <div className="space-y-2">
-                <h3 className="text-sm font-semibold">Trigger</h3>
-                <div className="flex items-center gap-3 rounded-xl border bg-muted/20 p-3.5 text-sm">
-                  <ZapIcon className="size-4 shrink-0 text-amber-500" />
-                  <div>
-                    <p className="font-medium">{selected.title}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {selected.subtitle}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
+            ) : null}
 
-            {/* Step 2: Who gets it? */}
             <div className="space-y-2.5">
               <h3 className="text-sm font-semibold">Recipients</h3>
               <div className="flex flex-wrap gap-2.5">
-                {allowedRecipients.map((rec) => {
-                  const checked = cfgRecipients.includes(rec)
-                  return (
-                    <label
-                      key={rec}
-                      className="flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 text-sm hover:bg-muted/40"
-                    >
-                      <Checkbox
-                        checked={checked}
-                        onCheckedChange={(v) =>
-                          setCfgRecipients((curr) =>
-                            toggleInList(curr, rec, v === true)
-                          )
-                        }
-                      />
-                      <span>{RECIPIENT_LABELS[rec]}</span>
-                    </label>
-                  )
-                })}
+                {allowedRecipients.map((rec) => (
+                  <label
+                    key={rec}
+                    className="flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 text-sm hover:bg-muted/40"
+                  >
+                    <Checkbox
+                      checked={cfgRecipients.includes(rec)}
+                      disabled={isSaving}
+                      onCheckedChange={(v) =>
+                        setCfgRecipients((curr) =>
+                          toggleInList(curr, rec, v === true)
+                        )
+                      }
+                    />
+                    <span>{RECIPIENT_LABELS[rec]}</span>
+                  </label>
+                ))}
               </div>
+              {allowedRecipients.includes("guardian") ? (
+                <p className="text-xs text-muted-foreground">
+                  Guardian delivery requires at least one external channel,
+                  guardian targeting enabled, and individual recipient consent.
+                </p>
+              ) : null}
             </div>
 
-            {/* Step 3: How to send it? */}
             <div className="space-y-2.5">
-              <h3 className="text-sm font-semibold">Communication channels</h3>
+              <h3 className="text-sm font-semibold">Channels</h3>
               <div className="divide-y rounded-xl border">
                 {COMMUNICATION_CHANNELS.map((ch) => {
                   const meta = CHANNEL_META[ch]
                   const ChIcon = meta.icon
                   const checked = cfgChannels.includes(ch)
-                  const chOn = settingsQuery.data?.channels[ch] !== false
+                  const chOn = settings?.channels[ch] !== false
                   const ent =
                     ch === "in_app"
                       ? null
@@ -861,6 +754,7 @@ export function AutomationsManagementView() {
                       <span className="flex items-center gap-2.5 text-sm font-medium">
                         <Checkbox
                           checked={checked}
+                          disabled={isSaving}
                           onCheckedChange={(v) =>
                             setCfgChannels((curr) =>
                               toggleInList(curr, ch, v === true)
@@ -870,64 +764,57 @@ export function AutomationsManagementView() {
                         <ChIcon className="size-4 text-muted-foreground" />
                         <span>{meta.label}</span>
                       </span>
-                      {ready ? (
-                        <span className="text-xs font-medium text-emerald-600">
-                          Available
-                        </span>
-                      ) : (
-                        <Link
-                          href="/communication/settings/channels"
-                          onClick={(e) => e.stopPropagation()}
-                          className="text-xs text-amber-600 hover:underline"
-                        >
-                          Needs setup
-                        </Link>
-                      )}
+                      <span
+                        className={cn(
+                          "text-xs font-medium",
+                          ready
+                            ? "text-emerald-600 dark:text-emerald-400"
+                            : "text-muted-foreground"
+                        )}
+                      >
+                        {ch === "in_app"
+                          ? chOn
+                            ? "Built-in"
+                            : "Disabled globally"
+                          : ready
+                            ? ent?.provider_account.available
+                              ? "Available"
+                              : "Simulated only"
+                            : !chOn
+                              ? "Off in Channels"
+                              : "Not configured"}
+                      </span>
                     </label>
                   )
                 })}
               </div>
               <p className="text-xs text-muted-foreground">
-                Uses your default message templates and sender settings from{" "}
+                Turning a channel on here does not activate external providers
+                or bypass consent. Manage readiness in{" "}
                 <Link
-                  href="/communication/settings/templates"
+                  href="/communication/settings/channels"
                   className="underline hover:text-foreground"
                 >
-                  Templates
-                </Link>{" "}
-                and{" "}
-                <Link
-                  href="/communication/settings/channels/senders"
-                  className="underline hover:text-foreground"
-                >
-                  Senders
+                  Channels
                 </Link>
                 .
               </p>
             </div>
 
-            {/* Step 4: Plain-English summary */}
-            <div className="space-y-2 rounded-xl border bg-muted/20 p-4 text-xs">
-              <p className="text-sm font-semibold">Configuration summary</p>
-              <p className="flex items-center gap-1.5 font-medium">
+            <div className="rounded-xl border bg-muted/20 p-4 text-xs text-muted-foreground">
+              <p className="flex items-center gap-1.5 font-medium text-foreground">
                 <CheckCircle2Icon
-                  className={`size-3.5 ${cfgEnabled ? "text-emerald-600" : "text-muted-foreground"}`}
+                  className={cn(
+                    "size-3.5",
+                    cfgEnabled ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"
+                  )}
                 />
-                {cfgEnabled ? "Automation enabled" : "Automation off"}
+                {cfgEnabled ? "Enabled when eligible" : "Disabled"}
               </p>
-              {summaryLines.length > 0 ? (
-                <ul className="list-disc space-y-0.5 pl-5 text-muted-foreground">
-                  {summaryLines.map((line) => (
-                    <li key={line}>{line}</li>
-                  ))}
-                </ul>
-              ) : null}
-              <p className="flex items-start gap-1.5 pt-1 text-muted-foreground">
-                <InfoIcon className="mt-0.5 size-3.5 shrink-0" />
-                <span>
-                  Messages only go out when the student is eligible and hasn&apos;t
-                  opted out.
-                </span>
+              <p className="mt-1">
+                Reminders and notices are suppressed automatically if the record
+                is already settled/completed, schedules change, or the recipient
+                opts out.
               </p>
             </div>
 
@@ -939,18 +826,34 @@ export function AutomationsManagementView() {
               </Alert>
             ) : null}
 
-            <div className="flex justify-end gap-2 border-t pt-4">
-              <Button
-                variant="outline"
-                disabled={isSaving}
-                onClick={() => setSelected(null)}
-              >
-                Cancel
-              </Button>
-              <Button disabled={isSaving} onClick={() => void handleSave()}>
-                {isSaving ? <Loader2Icon className="animate-spin" /> : null}
-                Save configuration
-              </Button>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
+              {isCustomized ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={isSaving}
+                  onClick={() => void handleRestoreDefault()}
+                >
+                  <RotateCcwIcon />
+                  Restore default
+                </Button>
+              ) : (
+                <span />
+              )}
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  disabled={isSaving}
+                  onClick={() => setEditorTarget(null)}
+                >
+                  Cancel
+                </Button>
+                <Button disabled={isSaving} onClick={() => void handleSaveEditor()}>
+                  {isSaving ? <Loader2Icon className="animate-spin" /> : null}
+                  Save changes
+                </Button>
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -958,76 +861,30 @@ export function AutomationsManagementView() {
     )
   }
 
-  // Filter items cleanly
-  const needle = search.trim().toLowerCase()
-  const visibleItems = ALL_ITEMS.filter((item) => {
-    const summary = getItemSummary(item)
-    if (statusFilter !== "all" && summary.state !== statusFilter) return false
-    if (needle.length > 0) {
-      return `${item.title} ${item.subtitle}`.toLowerCase().includes(needle)
-    }
-    return true
-  })
-
-  const moreItems = visibleItems.filter((i) => i.section === "more")
-  const primarySections: Array<Exclude<SectionId, "more">> = [
-    "fees",
-    "student_lifecycle",
-    "academic",
-  ]
-
-  const renderRow = (item: SimpleAutomationItem) => {
-    const summary = getItemSummary(item)
-    return (
-      <div
-        key={item.id}
-        role="button"
-        tabIndex={0}
-        onClick={() => openEditor(item)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault()
-            openEditor(item)
-          }
-        }}
-        className="flex cursor-pointer items-center justify-between gap-4 px-4 py-3.5 transition-colors hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <div className="min-w-0 space-y-0.5">
-          <p className="text-sm font-medium">{item.title}</p>
-          <p className="truncate text-xs text-muted-foreground">
-            {item.subtitle}
-          </p>
-          <p className="text-xs text-muted-foreground">{summary.channelText}</p>
-        </div>
-        <div className="flex shrink-0 items-center gap-3">
-          <ToggleSwitch
-            checked={summary.enabled}
-            disabled={isSaving}
-            label={`Turn ${item.title} on or off`}
-            onToggle={() => void handleQuickToggle(item)}
-          />
-          <ChevronRightIcon className="size-4 text-muted-foreground" />
-        </div>
-      </div>
-    )
-  }
-
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Automations"
-        description="Configure automatic communication for institute activities."
+        title="Automation"
+        description="Choose which business activities automatically notify relevant people."
         actions={
           <Button
             variant="outline"
             size="sm"
-            disabled={eventsQuery.isFetching || remindersQuery.isFetching}
-            onClick={() => {
-              void eventsQuery.refetch()
-              void remindersQuery.refetch()
-            }}
+            disabled={
+              settingsQuery.isFetching ||
+              eventsQuery.isFetching ||
+              remindersQuery.isFetching
+            }
+            onClick={refetchAll}
           >
-            <RefreshCwIcon />
+            <RefreshCwIcon
+              className={cn(
+                (settingsQuery.isFetching ||
+                  eventsQuery.isFetching ||
+                  remindersQuery.isFetching) &&
+                  "animate-spin"
+              )}
+            />
             Refresh
           </Button>
         }
@@ -1039,8 +896,8 @@ export function AutomationsManagementView() {
           <AlertTitle>Subscription required</AlertTitle>
           <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
             <span>
-              An active subscription or trial is required to turn on automatic
-              messages.
+              An active subscription or trial is required to customize
+              automatic communication rules.
             </span>
             <Button
               variant="outline"
@@ -1053,103 +910,216 @@ export function AutomationsManagementView() {
         </Alert>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-56 flex-1">
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            className="pl-9"
-            placeholder="Search automations…"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </div>
-        <Select
-          value={statusFilter}
-          onValueChange={(value) =>
-            setStatusFilter(
-              (value ?? "all") as "all" | "on" | "off" | "unset"
-            )
-          }
-        >
-          <SelectTrigger className="w-36">
-            <SelectValue placeholder="Status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All</SelectItem>
-            <SelectItem value="on">On</SelectItem>
-            <SelectItem value="off">Off</SelectItem>
-            <SelectItem value="unset">Not set up</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      {isSubscriptionRestricted ? null : eventsQuery.isPending ||
+      {isSubscriptionRestricted ? null : settingsQuery.isPending ||
+        eventsQuery.isPending ||
         remindersQuery.isPending ? (
-        <div className="space-y-3">
-          <Skeleton className="h-36 w-full rounded-xl" />
-          <Skeleton className="h-36 w-full rounded-xl" />
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <Skeleton className="h-[460px] w-full rounded-xl" />
+          <Skeleton className="h-[360px] w-full rounded-xl" />
         </div>
-      ) : eventsQuery.isError || remindersQuery.isError ? (
+      ) : settingsQuery.isError ||
+        eventsQuery.isError ||
+        remindersQuery.isError ? (
         <Alert variant="destructive">
           <CircleAlertIcon />
-          <AlertTitle>Couldn&apos;t load automations</AlertTitle>
-          <AlertDescription>
-            {getCommunicationErrorMessage(
-              eventsQuery.error ?? remindersQuery.error
-            )}
+          <AlertTitle>Couldn&apos;t load automation settings</AlertTitle>
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            <span>
+              {getCommunicationErrorMessage(
+                settingsQuery.error ?? eventsQuery.error ?? remindersQuery.error
+              )}
+            </span>
+            <Button variant="outline" size="sm" onClick={refetchAll}>
+              Try again
+            </Button>
           </AlertDescription>
         </Alert>
       ) : (
-        <div className="space-y-6">
-          {primarySections.map((sectionId) => {
-            const rows = visibleItems.filter((i) => i.section === sectionId)
-            if (rows.length === 0) return null
-            const meta = SECTION_META[sectionId]
-            const Icon = meta.icon
-            return (
-              <section key={sectionId} className="space-y-2">
-                <div className="flex items-center gap-2 text-sm font-semibold">
-                  <Icon className="size-4 text-muted-foreground" />
-                  <h2>{meta.label}</h2>
-                </div>
-                <div className="divide-y rounded-xl border bg-card">
-                  {rows.map(renderRow)}
-                </div>
-              </section>
-            )
-          })}
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start">
+          {/* Left: Business Categories with collapsible advanced event overrides */}
+          <Card className="overflow-hidden py-0">
+            <div className="divide-y">
+              {COMMUNICATION_CATEGORIES.map((category) => {
+                const meta = COMMUNICATION_CATEGORY_META[category]
+                const Icon = CATEGORY_ICONS[category]
+                const enabled = settings?.categories[category] !== false
+                const categoryEvents = AUTOMATIC_EVENTS_BY_CATEGORY[category] ?? []
+                const customizedCount = categoryEvents.filter((ev) =>
+                  Boolean(eventsMap[ev.key])
+                ).length
+                const isExpanded = Boolean(expandedCategories[category])
 
-          {moreItems.length > 0 ? (
-            <section className="space-y-2">
-              <button
-                type="button"
-                onClick={() => setShowMore((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
-              >
-                {showMore || needle.length > 0 ? (
-                  <ChevronUpIcon className="size-4" />
-                ) : (
-                  <ChevronDownIcon className="size-4" />
-                )}
-                <span>
-                  {showMore || needle.length > 0
-                    ? "Hide additional alerts"
-                    : `Show more automations (${moreItems.length})`}
-                </span>
-              </button>
-              {showMore || needle.length > 0 ? (
-                <div className="divide-y rounded-xl border bg-card">
-                  {moreItems.map(renderRow)}
-                </div>
-              ) : null}
-            </section>
-          ) : null}
+                return (
+                  <div key={category}>
+                    <div className="flex items-start justify-between gap-4 p-4">
+                      <div className="flex min-w-0 items-start gap-3">
+                        <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                          <Icon className="size-4" />
+                        </span>
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-medium">
+                              {meta.label}
+                            </span>
+                            {customizedCount > 0 ? (
+                              <Badge variant="secondary" className="text-[11px]">
+                                {customizedCount} customized
+                              </Badge>
+                            ) : null}
+                            {!enabled ? (
+                              <Badge variant="outline" className="text-[11px]">
+                                Disabled
+                              </Badge>
+                            ) : null}
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            {meta.description}
+                          </p>
+                          {categoryEvents.length > 0 ? (
+                            <button
+                              type="button"
+                              aria-expanded={isExpanded}
+                              onClick={() =>
+                                setExpandedCategories((prev) => ({
+                                  ...prev,
+                                  [category]: !prev[category],
+                                }))
+                              }
+                              className="inline-flex items-center gap-1 pt-0.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              {isExpanded ? (
+                                <ChevronUpIcon className="size-3.5" />
+                              ) : (
+                                <ChevronDownIcon className="size-3.5" />
+                              )}
+                              <span>
+                                {isExpanded
+                                  ? "Hide events"
+                                  : `Customize events (${categoryEvents.length})`}
+                              </span>
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
 
-          {visibleItems.length === 0 ? (
-            <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">
-              No automations found.
+                      <div className="shrink-0 pt-1">
+                        <ToggleSwitch
+                          checked={enabled}
+                          disabled={isSaving || pendingCategory === category}
+                          label={`${enabled ? "Disable" : "Enable"} ${meta.label} notifications`}
+                          onToggle={() => void handleToggleCategory(category)}
+                        />
+                      </div>
+                    </div>
+
+                    {isExpanded && categoryEvents.length > 0 ? (
+                      <div className="divide-y border-t bg-muted/20 pl-14 pr-4">
+                        {categoryEvents.map((ev) => {
+                          const override = eventsMap[ev.key]
+                          const evEnabled = override?.enabled ?? true
+                          return (
+                            <button
+                              key={ev.key}
+                              type="button"
+                              onClick={() => openEventEditor(ev)}
+                              className="flex w-full items-center justify-between gap-3 py-3 text-left transition-colors hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              <div className="min-w-0 space-y-0.5">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="text-xs font-medium text-foreground">
+                                    {ev.label}
+                                  </span>
+                                  <Badge
+                                    variant={override ? "secondary" : "outline"}
+                                    className="text-[10px]"
+                                  >
+                                    {override ? "Customized" : "Default"}
+                                  </Badge>
+                                  {!enabled ? (
+                                    <span className="text-[10px] text-muted-foreground">
+                                      Paused by category
+                                    </span>
+                                  ) : !evEnabled ? (
+                                    <span className="text-[10px] text-muted-foreground">
+                                      Off
+                                    </span>
+                                  ) : null}
+                                </div>
+                                <p className="truncate text-[11px] text-muted-foreground">
+                                  {ev.description}
+                                </p>
+                              </div>
+                              <ChevronRightIcon className="size-3.5 shrink-0 text-muted-foreground" />
+                            </button>
+                          )
+                        })}
+                      </div>
+                    ) : null}
+                  </div>
+                )
+              })}
             </div>
-          ) : null}
+          </Card>
+
+          {/* Right: Reminder Schedules summary card */}
+          <div className="space-y-4">
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <CalendarClockIcon className="size-4 text-muted-foreground" />
+                  Reminder Schedules
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="divide-y pt-0">
+                {REMINDER_DEFINITIONS.map((def) => {
+                  const summary = getEffectiveReminderScheduleLabel(
+                    def,
+                    remindersMap
+                  )
+                  return (
+                    <button
+                      key={def.key}
+                      type="button"
+                      onClick={() => openReminderEditor(def)}
+                      className="flex w-full items-start justify-between gap-3 py-3 text-left transition-colors first:pt-0 last:pb-0 hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-xs font-medium text-foreground">
+                            {def.label}
+                          </span>
+                          {summary.isCustomized ? (
+                            <Badge variant="secondary" className="text-[10px]">
+                              Customized
+                            </Badge>
+                          ) : null}
+                          {!summary.enabled ? (
+                            <Badge variant="outline" className="text-[10px]">
+                              Off
+                            </Badge>
+                          ) : null}
+                        </div>
+                        <p className="text-[11px] text-muted-foreground">
+                          {summary.text}
+                        </p>
+                      </div>
+                      <ChevronRightIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+                    </button>
+                  )
+                })}
+              </CardContent>
+            </Card>
+
+            <Alert>
+              <InfoIcon />
+              <AlertDescription className="text-xs">
+                These are built-in defaults (in-app notifications need no setup).
+                Reminders are automatically suppressed when installments are
+                paid, follow-ups are completed, or schedules change. External
+                channels still require provider setup and recipient consent.
+              </AlertDescription>
+            </Alert>
+          </div>
         </div>
       )}
     </div>

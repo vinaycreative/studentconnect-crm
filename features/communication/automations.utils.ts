@@ -13,6 +13,7 @@ const RECIPIENT_ALLOWLIST: Record<
   enquiry: ["member"],
   website: ["member"],
   communication: ["member"],
+  subscription: ["member"],
   announcement: ["student", "member"],
   academic: ["student", "member"],
   exam: ["student", "member"],
@@ -323,7 +324,91 @@ export const REMINDER_DEFINITIONS: readonly ReminderDefinition[] = [
     max: 168,
     unitLabel: "Hours before exam",
   },
+  {
+    key: "subscription_expiry",
+    category: "subscription",
+    label: "Subscription expiry reminder",
+    description:
+      "Reminds institute staff before trial or subscription expiry (1 to 90 days before, max 10 offsets).",
+    timingKind: "days_before",
+    min: 1,
+    max: 90,
+    unitLabel: "Days before expiry",
+  },
 ] as const
+
+/**
+ * Approved built-in reminder defaults synchronized from
+ * `docs/api/communication-settings-consent.md`.
+ */
+export const DEFAULT_REMINDER_POLICIES = {
+  enquiry_follow_up: {
+    enabled: true,
+    recipients: ["member"] as AutomationRecipientType[],
+    channels: ["in_app"] as ("in_app" | "email" | "sms" | "whatsapp")[],
+    at_due: true as const,
+  },
+  fee_upcoming: {
+    enabled: true,
+    recipients: ["student"] as AutomationRecipientType[],
+    channels: ["in_app"] as ("in_app" | "email" | "sms" | "whatsapp")[],
+    days_before: [3, 0],
+  },
+  fee_overdue: {
+    enabled: true,
+    recipients: ["student"] as AutomationRecipientType[],
+    channels: ["in_app"] as ("in_app" | "email" | "sms" | "whatsapp")[],
+    days_after: [3, 6, 9, 12, 15],
+  },
+  assignment_deadline: {
+    enabled: true,
+    recipients: ["student"] as AutomationRecipientType[],
+    channels: ["in_app"] as ("in_app" | "email" | "sms" | "whatsapp")[],
+    hours_before: [24],
+  },
+  exam_schedule: {
+    enabled: true,
+    recipients: ["student"] as AutomationRecipientType[],
+    channels: ["in_app"] as ("in_app" | "email" | "sms" | "whatsapp")[],
+    hours_before: 24,
+  },
+  subscription_expiry: {
+    enabled: true,
+    recipients: ["member"] as AutomationRecipientType[],
+    channels: ["in_app"] as ("in_app" | "email" | "sms" | "whatsapp")[],
+    days_before: [7, 1],
+  },
+} as const
+
+export function formatOffsetSummary(
+  values: readonly number[],
+  unit: "day" | "hour",
+  direction: "before" | "after"
+): string {
+  const sorted = [...values].sort((a, b) =>
+    direction === "before" ? b - a : a - b
+  )
+  const parts = sorted.map((val) => {
+    if (val === 0 && unit === "day" && direction === "before") {
+      return "on due date"
+    }
+    const label = val === 1 ? unit : `${unit}s`
+    return `${val} ${label}`
+  })
+  if (parts.length === 1) {
+    if (sorted[0] === 0 && unit === "day") {
+      return "On the due date"
+    }
+    return `${parts[0]} ${direction}`
+  }
+  const hasDueDate = direction === "before" && sorted.includes(0)
+  const nonZero = parts.filter((p) => p !== "on due date")
+  const joined =
+    nonZero.length <= 2
+      ? nonZero.join(" and ")
+      : `${nonZero.slice(0, -1).join(", ")} and ${nonZero[nonZero.length - 1]}`
+  return hasDueDate ? `${joined} ${direction}, and on due date` : `${joined} ${direction}`
+}
 
 export function validateAutomationTargetPolicy(
   category: CommunicationCategory,
