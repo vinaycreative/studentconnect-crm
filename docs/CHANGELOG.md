@@ -1,3 +1,13 @@
+## COM-FE-29 Final Verification Rerun After COM-BE-39 — 2026-12-28
+
+**Verified (Zero Frontend Defects; Backend Regression Resolved)**
+
+- **COM-BE-39 confirmed:** Backend `features/notification-module` at `12e4640` includes COM-BE-39 (`6f6dbd3`); running API (`:4000`) and simulated worker (`onlySimulated: true`) reflect the fix.
+- **21/21 live API endpoints `PASS` (`HTTP 200 ZOD_OK`):** All 5 previously `500` endpoints recovered (`communication/settings`, `communication/events`, `communication/reminders`, `communication/entitlements`, `communication/prices?channel=email&category=service&billable_unit=email_recipient`), alongside all 16 previously passing endpoints. `13/13` cross-tenant checks returned `403 INSTITUTE_ACCESS_DENIED`; unsubscribed returned `403 SUBSCRIPTION_REQUIRED`.
+- **Scheduler & reminder verification:** Worker log showed `SCHEDULER_ERRORS=0`, `SCHEDULER_COMPLETED=11`, zero warnings/errors. Reminder occurrence table verified `1000` rows / `1000` unique / `0` duplicates. Live `subscription_expiry` (`before_7d`) dispatched and `fee_installment_reminder` (`Overdue fee installment`) delivered to Bright Academy.
+- **Workflow verification:** Personal notification preferences round-trip (`GET`→`PATCH`→`GET`→restore) passed (`200`); `POST /communication/preview` (`all_members`) returned `200 eligible: 1`; scheduled request create (`201`) → reschedule (`200 rev: 2`) → cancel (`200 cancelled`) passed; contextual student preview returned `200`; announcements & notifications lists returned `200`; website enquiry E2E (`POST /v1/public/websites/bright/enquiries` → `201` → 2 `enquiry_created` notifications) passed on the COM-BE-39 build.
+- **Quality checks & routes:** All 12 CRM communication routes return `HTTP 307` auth redirect when unauthenticated. `89/89` communication tests pass; `187/190` non-comm tests pass (3 pre-existing `features/websites/` failures); `tsc --noEmit` 0 errors; focused communication ESLint 0 errors/0 warnings; full repo `npm run lint` reports only the pre-existing `features/fees/components/collect-payment-dialog.tsx:40-41` error/warning. Interactive headless Chrome and restricted-role login remain blocked in this environment.
+
 ## COM-FE-29 Final CRM Communication Integration & Verification — 2026-12-28
 
 **Verified (No Frontend Code Changes Required)**
