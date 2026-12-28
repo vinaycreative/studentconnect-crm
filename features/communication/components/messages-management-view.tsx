@@ -99,9 +99,16 @@ export function MessagesManagementView() {
   const settingsQuery = useCommunicationSettings({ enabled: canReadSettings })
   const instituteTimezone = settingsQuery.data?.timezone || "Asia/Kolkata"
 
+  const initialStatusParam = searchParams.get("status")
+  const initialStatusTab: "all" | CommunicationRequestStatus =
+    initialStatusParam &&
+    STATUS_TABS.some((tab) => tab.id === initialStatusParam)
+      ? (initialStatusParam as "all" | CommunicationRequestStatus)
+      : "all"
+
   const [mode, setMode] = useState<"list" | "compose">("list")
   const [statusTab, setStatusTab] = useState<"all" | CommunicationRequestStatus>(
-    "all"
+    initialStatusTab
   )
   const [requestType, setRequestType] = useState<
     "all" | AnyCommunicationRequestType

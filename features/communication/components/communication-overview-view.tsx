@@ -143,6 +143,11 @@ export function CommunicationOverviewView() {
     access.authorization.canAccess({
       anyPermissions: [COMMUNICATION_PERMISSIONS.announcementsRead],
     })
+  const canManageAnnouncements =
+    access.authorization.isReady &&
+    access.authorization.canAccess({
+      anyPermissions: [COMMUNICATION_PERMISSIONS.announcementsManage],
+    })
   const canManageSettings =
     access.authorization.isReady &&
     access.authorization.canAccess({
@@ -163,10 +168,10 @@ export function CommunicationOverviewView() {
     access.authorization.canAccess({
       anyPermissions: [COMMUNICATION_PERMISSIONS.creditsPurchase],
     })
-  const canReadTemplates =
+  const canAccessSettingsSection =
     access.authorization.isReady &&
     access.authorization.canAccess({
-      anyPermissions: [COMMUNICATION_PERMISSIONS.templatesRead],
+      anyPermissions: COMMUNICATION_ROUTES.settings.anyPermissions,
     })
 
   const [period, setPeriod] = useState<OverviewReportingPeriod>("30d")
@@ -329,13 +334,6 @@ export function CommunicationOverviewView() {
       ? EXTERNAL_CHANNELS.reduce((sum, c) => sum + (channelStats[c].failed ?? 0), 0)
       : null
 
-  const maxChannelCount = Math.max(
-    1,
-    ...EXTERNAL_CHANNELS.map((c) =>
-      Math.max(channelStats[c].total ?? 0, channelStats[c].delivered ?? 0)
-    )
-  )
-
   const isAllBranchOrOwner = Boolean(
     membership?.is_owner || membership?.branch_access_type === "all"
   )
@@ -428,7 +426,16 @@ export function CommunicationOverviewView() {
           {canSendRequests ? (
             <Button render={<Link href={COMMUNICATION_ROUTES.messages.href} />}>
               <PlusIcon data-icon="inline-start" />
-              New message
+              Send message
+            </Button>
+          ) : null}
+
+          {canManageAnnouncements ? (
+            <Button
+              variant="outline"
+              render={<Link href={COMMUNICATION_ROUTES.announcements.href} />}
+            >
+              New announcement
             </Button>
           ) : null}
         </div>
@@ -519,7 +526,7 @@ export function CommunicationOverviewView() {
     <div className="flex flex-col gap-6">
       {headerNode}
 
-      {/* KPI cards — 2×2 on tablet, 4×1 on desktop (matches reference screenshots) */}
+      {/* KPI cards — concise summary using live backend values */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardContent className="space-y-2 p-5">
@@ -571,33 +578,46 @@ export function CommunicationOverviewView() {
           </CardContent>
         </Card>
 
-        <Link
-          href={COMMUNICATION_ROUTES.deliveries.href}
-          className="group block focus-visible:outline-none"
-        >
-          <Card className="h-full transition-colors group-hover:border-foreground/30">
-            <CardContent className="space-y-2 p-5">
-              <div className="flex items-center justify-between text-sm text-muted-foreground">
-                <span>Failed</span>
-                <CircleAlertIcon className="size-4" />
-              </div>
-              {!canReadDeliveries ? (
-                <p className="text-sm text-muted-foreground">Restricted</p>
-              ) : deliveriesLoading ? (
-                <Skeleton className="h-9 w-24" />
-              ) : deliveriesError ? (
-                <p className="text-sm text-destructive">Unavailable</p>
-              ) : (
-                <p className="text-3xl font-bold tracking-tight tabular-nums">
-                  {formatUsageNumber(totalFailed ?? 0)}
-                </p>
-              )}
-            </CardContent>
-          </Card>
-        </Link>
+        <Card>
+          <CardContent className="space-y-1.5 p-5">
+            <div className="flex items-center justify-between text-sm text-muted-foreground">
+              <span>Available credits</span>
+              <WalletIcon className="size-4" />
+            </div>
+            {!canReadAccounting ? (
+              <p className="text-sm text-muted-foreground">Restricted</p>
+            ) : creditBalanceQuery.isLoading ? (
+              <Skeleton className="h-9 w-28" />
+            ) : creditBalanceQuery.isError ? (
+              <p className="text-sm text-destructive">Unavailable</p>
+            ) : (
+              <p className="text-3xl font-bold tracking-tight tabular-nums">
+                {formatMicroPaiseInr(
+                  creditBalanceQuery.data?.available_balance_micro_paise
+                ) ?? "Unavailable"}
+              </p>
+            )}
+            {canAddCredits ? (
+              <button
+                type="button"
+                onClick={() => setAddCreditsOpen(true)}
+                className="text-xs font-medium text-brand hover:underline"
+              >
+                Buy credits
+              </button>
+            ) : canReadCredits ? (
+              <Link
+                href={COMMUNICATION_USAGE_ROUTES.credits.href}
+                className="text-xs font-medium text-muted-foreground hover:text-foreground hover:underline"
+              >
+                View credits
+              </Link>
+            ) : null}
+          </CardContent>
+        </Card>
 
         <Link
-          href={COMMUNICATION_ROUTES.messages.href}
+          href={`${COMMUNICATION_ROUTES.messages.href}?status=scheduled`}
           className="group block focus-visible:outline-none"
         >
           <Card className="h-full transition-colors group-hover:border-foreground/30">
@@ -622,200 +642,192 @@ export function CommunicationOverviewView() {
         </Link>
       </div>
 
-      {/* Communication activity (bars) & Channel performance (stacked bars) */}
-      {canReadDeliveries ? (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {/* Reference Screenshot 1 style grouped bars using real backend channel totals */}
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
-              <CardTitle className="text-base">Communication activity</CardTitle>
-              <span className="text-xs text-muted-foreground">
-                {dateRange.label}
-              </span>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="size-2 rounded-full bg-slate-500/80 dark:bg-slate-400/70" />
-                  Processed
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="size-2 rounded-full bg-emerald-500" />
-                  Delivered
-                </span>
+      {/* Effective automatic notification status banner */}
+      {canManageSettings ? (
+        <Card
+          className={cn(
+            automationCounts.totalConfigured > 0 &&
+              automationCounts.enabledCount === 0
+              ? "border-border bg-muted/40"
+              : "border-emerald-200/70 bg-emerald-50/60 dark:border-emerald-900/60 dark:bg-emerald-950/30"
+          )}
+        >
+          <CardContent className="flex flex-wrap items-center justify-between gap-4 p-4">
+            <div className="flex min-w-0 items-start gap-3">
+              <CheckCircle2Icon
+                className={cn(
+                  "mt-0.5 size-5 shrink-0",
+                  automationCounts.totalConfigured > 0 &&
+                    automationCounts.enabledCount === 0
+                    ? "text-muted-foreground"
+                    : "text-emerald-600 dark:text-emerald-400"
+                )}
+              />
+              <div className="min-w-0 space-y-0.5">
+                {eventsQuery.isLoading || remindersQuery.isLoading ? (
+                  <>
+                    <Skeleton className="h-4 w-52" />
+                    <Skeleton className="h-3.5 w-72 max-w-full" />
+                  </>
+                ) : eventsQuery.isError || remindersQuery.isError ? (
+                  <p className="text-sm font-medium text-destructive">
+                    Unable to load automatic notification status.
+                  </p>
+                ) : automationCounts.totalConfigured === 0 ? (
+                  <>
+                    <p className="text-sm font-semibold text-foreground">
+                      Using default automatic notification rules
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {businessOpsEnabled
+                        ? "Built-in in-app notifications remain operational without extra setup."
+                        : "Subscription inactive for outbound communication."}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-sm font-semibold text-foreground">
+                      {automationCounts.enabledCount > 0
+                        ? `${automationCounts.enabledCount} automatic notification ${automationCounts.enabledCount === 1 ? "rule" : "rules"} enabled`
+                        : "Configured automatic notification rules are paused"}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {automationCounts.disabledCount} disabled
+                      {businessOpsEnabled
+                        ? " · Built-in in-app notifications remain operational."
+                        : " · Subscription inactive for outbound communication."}
+                    </p>
+                  </>
+                )}
               </div>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              render={<Link href={COMMUNICATION_SETTINGS_ROUTES.automation.href} />}
+            >
+              View settings
+            </Button>
+          </CardContent>
+        </Card>
+      ) : null}
 
-              {deliveriesLoading ? (
-                <Skeleton className="h-44 w-full" />
-              ) : deliveriesError ? (
-                <p className="py-12 text-center text-sm text-destructive">
-                  Unable to load channel activity totals.
-                </p>
-              ) : (
-                <div className="relative pt-2">
-                  {/* Subtle dashed grid lines matching reference */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 top-2 bottom-8 flex flex-col justify-between"
-                  >
-                    <div className="border-t border-dashed border-border/70" />
-                    <div className="border-t border-dashed border-border/70" />
-                    <div className="border-t border-dashed border-border/70" />
-                    <div className="border-t border-border" />
-                  </div>
-
-                  <div className="relative grid h-44 grid-cols-3 items-end gap-6 px-4 pb-8">
-                    {EXTERNAL_CHANNELS.map((channel) => {
-                      const stats = channelStats[channel]
-                      const processed = stats.total ?? 0
-                      const delivered = stats.delivered ?? 0
-                      const procHeight =
-                        totalProcessed === 0
-                          ? 0
-                          : Math.max(processed > 0 ? 4 : 0, Math.round((processed / maxChannelCount) * 100))
-                      const delivHeight =
-                        totalProcessed === 0
-                          ? 0
-                          : Math.max(delivered > 0 ? 4 : 0, Math.round((delivered / maxChannelCount) * 100))
-
-                      return (
-                        <div
-                          key={channel}
-                          className="flex h-full flex-col items-center justify-end"
-                        >
-                          <div className="flex h-full items-end gap-2">
-                            <div
-                              title={`${CHANNEL_META[channel].label} processed: ${formatUsageNumber(processed)}`}
-                              className="w-6 rounded-t-sm bg-slate-500/80 transition-all dark:bg-slate-400/70 sm:w-8"
-                              style={{ height: `${procHeight}%` }}
-                            />
-                            <div
-                              title={`${CHANNEL_META[channel].label} delivered: ${formatUsageNumber(delivered)}`}
-                              className="w-6 rounded-t-sm bg-emerald-500 transition-all sm:w-8"
-                              style={{ height: `${delivHeight}%` }}
-                            />
-                          </div>
-                          <span className="mt-2.5 text-xs text-muted-foreground">
-                            {CHANNEL_META[channel].shortLabel}
-                          </span>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
-              )}
-
-              <p className="text-[11px] text-muted-foreground">
-                Showing real external delivery totals by channel. Daily time-series data is not exposed by the backend.
-              </p>
-            </CardContent>
-          </Card>
-
-          {/* Reference Screenshot 2 style Channel performance stacked progress bars */}
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-3">
-              <CardTitle className="text-base">Channel performance</CardTitle>
-              <span className="text-xs text-muted-foreground">
-                {dateRange.label}
-              </span>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {EXTERNAL_CHANNELS.map((channel) => {
-                const Icon = CHANNEL_META[channel].icon
-                const stats = channelStats[channel]
-                const total = stats.total ?? 0
-                const delivered = stats.delivered ?? 0
-                const failed = stats.failed ?? 0
-                const deliveredPct = total > 0 ? (delivered / total) * 100 : 0
-                const failedPct = total > 0 ? (failed / total) * 100 : 0
-                const rateLabel =
-                  total > 0 ? `${deliveredPct.toFixed(1)}%` : "—"
-
-                return (
-                  <div key={channel} className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2 text-sm">
-                      <span className="inline-flex items-center gap-2 font-medium">
-                        <Icon className="size-4 text-muted-foreground" />
-                        {CHANNEL_META[channel].shortLabel}
-                      </span>
-                      <span className="tabular-nums text-muted-foreground">
-                        {stats.loading
-                          ? "…"
-                          : stats.error
-                            ? "Unavailable"
-                            : `${formatUsageNumber(total)} processed`}
-                      </span>
-                    </div>
-
-                    <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-500/30 dark:bg-slate-600/40">
-                      {!stats.loading && !stats.error && total > 0 ? (
-                        <>
-                          <div
-                            className="h-full bg-emerald-500"
-                            style={{ width: `${deliveredPct}%` }}
-                          />
-                          <div
-                            className="h-full bg-red-500"
-                            style={{ width: `${failedPct}%` }}
-                          />
-                        </>
-                      ) : null}
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums">
-                      <span>
-                        {stats.loading || stats.error
-                          ? "—"
-                          : `${formatUsageNumber(delivered)} delivered`}
-                      </span>
-                      <span className="space-x-2">
-                        <span>
-                          {stats.loading || stats.error
-                            ? "—"
-                            : `${formatUsageNumber(failed)} failed`}
-                        </span>
-                        <span className="font-medium text-foreground">
-                          {rateLabel}
-                        </span>
-                      </span>
-                    </div>
-                  </div>
-                )
-              })}
-
-              {/* In-app row — honest note since /deliveries tracks external only */}
-              <div className="space-y-1 border-t pt-3">
-                <div className="flex items-center justify-between gap-2 text-sm">
-                  <span className="inline-flex items-center gap-2 font-medium">
-                    <BellIcon className="size-4 text-muted-foreground" />
-                    In-app
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    Built-in notifications
-                  </span>
-                </div>
-                <p className="text-[11px] text-muted-foreground">
-                  Internal delivery counts are not tracked in external delivery history.
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-4 border-t pt-3 text-xs text-muted-foreground">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="size-2 rounded-full bg-emerald-500" />
-                  Delivered
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="size-2 rounded-full bg-red-500" />
-                  Failed
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="size-2 rounded-full bg-slate-500/50" />
-                  Other statuses
-                </span>
-              </div>
-            </CardContent>
-          </Card>
+      {/* Secondary primary actions (non-duplicated) */}
+      {canReadDeliveries || canAccessSettingsSection ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {canReadDeliveries ? (
+            <Button
+              variant="outline"
+              size="sm"
+              render={<Link href={COMMUNICATION_ROUTES.history.href} />}
+            >
+              View history
+              <ArrowRightIcon data-icon="inline-end" />
+            </Button>
+          ) : null}
+          {canAccessSettingsSection ? (
+            <Button
+              variant="outline"
+              size="sm"
+              render={<Link href={COMMUNICATION_ROUTES.settings.href} />}
+            >
+              Communication settings
+              <ArrowRightIcon data-icon="inline-end" />
+            </Button>
+          ) : null}
         </div>
+      ) : null}
+
+      {/* Delivery summary (real backend channel totals; no decorative charts) */}
+      {canReadDeliveries ? (
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-3">
+            <CardTitle className="text-base">Delivery summary</CardTitle>
+            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+              {totalFailed !== null && totalFailed > 0 ? (
+                <Link
+                  href={COMMUNICATION_ROUTES.history.href}
+                  className="font-medium text-destructive hover:underline"
+                >
+                  {formatUsageNumber(totalFailed)} failed
+                </Link>
+              ) : null}
+              <span>{dateRange.label}</span>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {EXTERNAL_CHANNELS.map((channel) => {
+              const Icon = CHANNEL_META[channel].icon
+              const stats = channelStats[channel]
+              const total = stats.total ?? 0
+              const delivered = stats.delivered ?? 0
+              const failed = stats.failed ?? 0
+              const deliveredPct = total > 0 ? (delivered / total) * 100 : 0
+              const failedPct = total > 0 ? (failed / total) * 100 : 0
+
+              return (
+                <div key={channel} className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 text-sm">
+                    <span className="inline-flex items-center gap-2 font-medium">
+                      <Icon className="size-4 text-muted-foreground" />
+                      {CHANNEL_META[channel].shortLabel}
+                    </span>
+                    <span className="tabular-nums text-muted-foreground">
+                      {stats.loading
+                        ? "…"
+                        : stats.error
+                          ? "Unavailable"
+                          : `${formatUsageNumber(total)} processed`}
+                    </span>
+                  </div>
+
+                  <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-500/30 dark:bg-slate-600/40">
+                    {!stats.loading && !stats.error && total > 0 ? (
+                      <>
+                        <div
+                          className="h-full bg-emerald-500"
+                          style={{ width: `${deliveredPct}%` }}
+                        />
+                        <div
+                          className="h-full bg-red-500"
+                          style={{ width: `${failedPct}%` }}
+                        />
+                      </>
+                    ) : null}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums">
+                    <span>
+                      {stats.loading || stats.error
+                        ? "—"
+                        : `${formatUsageNumber(delivered)} delivered`}
+                    </span>
+                    <span>
+                      {stats.loading || stats.error
+                        ? "—"
+                        : `${formatUsageNumber(failed)} failed`}
+                    </span>
+                  </div>
+                </div>
+              )
+            })}
+
+            <div className="space-y-1 border-t pt-3">
+              <div className="flex items-center justify-between gap-2 text-sm">
+                <span className="inline-flex items-center gap-2 font-medium">
+                  <BellIcon className="size-4 text-muted-foreground" />
+                  In-app
+                </span>
+                <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                  {businessOpsEnabled ? "Built-in & operational" : "Restricted"}
+                </span>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Internal in-app delivery counts are not tracked in external delivery history.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
       ) : null}
 
       {/* Recent communication & Upcoming communication (Screenshots 1 & 2) */}
@@ -912,7 +924,7 @@ export function CommunicationOverviewView() {
             <CardTitle className="text-base">Upcoming communication</CardTitle>
             {canReadRequests ? (
               <Link
-                href={COMMUNICATION_ROUTES.messages.href}
+                href={`${COMMUNICATION_ROUTES.messages.href}?status=scheduled`}
                 className="text-xs text-muted-foreground transition-colors hover:text-foreground"
               >
                 View scheduled
@@ -988,91 +1000,7 @@ export function CommunicationOverviewView() {
         </Card>
       </div>
 
-      {/* Quick summary strip: Available credits & Automations (Screenshot 1 bottom) */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardContent className="flex h-full flex-col justify-between gap-4 p-5">
-            <div className="space-y-1">
-              <p className="text-sm font-medium text-muted-foreground">
-                Available credits
-              </p>
-              {!canReadAccounting ? (
-                <p className="text-sm text-muted-foreground">Restricted</p>
-              ) : creditBalanceQuery.isLoading ? (
-                <Skeleton className="h-9 w-36" />
-              ) : creditBalanceQuery.isError ? (
-                <p className="text-sm text-destructive">Unavailable</p>
-              ) : (
-                <p className="text-3xl font-bold tracking-tight tabular-nums">
-                  {formatMicroPaiseInr(
-                    creditBalanceQuery.data?.available_balance_micro_paise
-                  ) ?? "Unavailable"}
-                </p>
-              )}
-              <p className="text-xs text-muted-foreground">
-                Prepaid communication balance
-              </p>
-            </div>
-            <div className="border-t pt-3">
-              {canAddCredits ? (
-                <button
-                  type="button"
-                  onClick={() => setAddCreditsOpen(true)}
-                  className="inline-flex items-center gap-1.5 text-sm font-medium transition-colors hover:text-primary"
-                >
-                  <PlusIcon className="size-4" />
-                  Add credits
-                </button>
-              ) : (
-                <Link
-                  href={COMMUNICATION_USAGE_ROUTES.credits.href}
-                  className="inline-flex items-center gap-1.5 text-sm font-medium transition-colors hover:text-primary"
-                >
-                  View credits
-                  <ArrowRightIcon className="size-4" />
-                </Link>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="flex h-full flex-col justify-between gap-4 p-5">
-            <div className="space-y-1">
-              <p className="text-sm font-medium text-muted-foreground">
-                Automations
-              </p>
-              {!canManageSettings ? (
-                <p className="text-sm text-muted-foreground">Restricted</p>
-              ) : eventsQuery.isLoading || remindersQuery.isLoading ? (
-                <Skeleton className="h-9 w-32" />
-              ) : eventsQuery.isError || remindersQuery.isError ? (
-                <p className="text-sm text-destructive">Unavailable</p>
-              ) : (
-                <p className="text-3xl font-bold tracking-tight tabular-nums">
-                  {automationCounts.enabledCount} enabled
-                </p>
-              )}
-              <p className="text-xs text-muted-foreground">
-                {canManageSettings && !eventsQuery.isError && !remindersQuery.isError
-                  ? `${automationCounts.disabledCount} disabled rules`
-                  : "Event and reminder configuration"}
-              </p>
-            </div>
-            <div className="flex items-center justify-between border-t pt-3">
-              <Link
-                href={COMMUNICATION_ROUTES.automations.href}
-                className="flex w-full items-center justify-between text-sm font-medium transition-colors hover:text-primary"
-              >
-                <span>Manage rules</span>
-                <ArrowRightIcon className="size-4" />
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Communication channels & Usage & credits (2-column layout) */}
+      {/* Communication channels & Usage allowances (compact 2-column layout, no duplicate credit balance card) */}
       <div
         className={cn(
           "grid gap-4",
@@ -1143,7 +1071,7 @@ export function CommunicationOverviewView() {
                       ? "Simulation"
                       : entry.provider_account.reason === "CHANNEL_DISABLED"
                         ? "Disabled"
-                        : "Setup required"
+                        : "Not configured"
                 const isReady = statusLabel === "Ready"
                 return (
                   <div
@@ -1169,14 +1097,14 @@ export function CommunicationOverviewView() {
                         isReady
                           ? "text-emerald-600 dark:text-emerald-400"
                           : statusLabel === "Simulation" ||
-                              statusLabel === "Setup required"
+                              statusLabel === "Not configured"
                             ? "text-amber-600 dark:text-amber-400"
                             : "text-muted-foreground"
                       )}
                     >
                       {isReady ? (
                         <CheckCircle2Icon className="size-3.5" />
-                      ) : statusLabel === "Setup required" ||
+                      ) : statusLabel === "Not configured" ||
                         statusLabel === "Simulation" ? (
                         <CircleAlertIcon className="size-3.5" />
                       ) : null}
@@ -1229,111 +1157,82 @@ export function CommunicationOverviewView() {
         </CardContent>
       </Card>
 
-      {/* Full-width Usage & credits card with Monthly allowances bars (exact Screenshot 3 layout) */}
+      {/* Monthly allowances card (avoids duplicating Available credits KPI) */}
       {canReadAccounting ? (
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-3">
-            <CardTitle className="text-base">Usage &amp; credits</CardTitle>
+            <CardTitle className="text-base">Monthly allowances</CardTitle>
             <Link
               href={COMMUNICATION_USAGE_ROUTES.usage.href}
               className="text-xs text-muted-foreground transition-colors hover:text-foreground"
             >
-              View details
+              View usage &amp; credits
             </Link>
           </CardHeader>
-          <CardContent className="space-y-6 pt-0">
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-muted/20 p-5">
-              <div className="space-y-1">
-                <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                  <WalletIcon className="size-3.5" />
-                  Available prepaid balance
-                </p>
-                {creditBalanceQuery.isLoading ? (
-                  <Skeleton className="h-9 w-36" />
-                ) : creditBalanceQuery.isError ? (
-                  <p className="text-sm text-destructive">Unavailable</p>
-                ) : (
-                  <p className="text-3xl font-bold tracking-tight tabular-nums">
-                    {formatMicroPaiseInr(
-                      creditBalanceQuery.data?.available_balance_micro_paise
-                    ) ?? "Unavailable"}
-                  </p>
-                )}
-                <p className="text-xs text-muted-foreground tabular-nums">
-                  Reserved balance:{" "}
-                  {creditBalanceQuery.isSuccess
-                    ? formatMicroPaiseInr(
-                        creditBalanceQuery.data.reserved_balance_micro_paise
-                      ) ?? "—"
-                    : "—"}
-                </p>
-              </div>
-              {canAddCredits ? (
-                <Button onClick={() => setAddCreditsOpen(true)}>
-                  <PlusIcon data-icon="inline-start" />
-                  Add credits
-                </Button>
-              ) : null}
-            </div>
-
+          <CardContent className="space-y-4 pt-0">
+            <p className="text-xs text-muted-foreground tabular-nums">
+              Reserved balance:{" "}
+              {creditBalanceQuery.isSuccess
+                ? formatMicroPaiseInr(
+                    creditBalanceQuery.data.reserved_balance_micro_paise
+                  ) ?? "—"
+                : "—"}
+            </p>
             <div className="space-y-4">
-              <p className="text-sm font-semibold">Monthly allowances</p>
-              <div className="space-y-4">
-                {EXTERNAL_CHANNELS.map((channel) => {
-                  const entitlement = entitlementsQuery.data?.channels.find(
-                    (c) => c.channel === channel
-                  )
-                  const periodRow = findLatestUsagePeriodForChannel(
-                    usageQuery.data?.periods,
-                    channel
-                  )
-                  const limit =
-                    periodRow?.included_allowance_limit ??
-                    (entitlement?.included_monthly_allowance.configured
-                      ? entitlement.included_monthly_allowance.limit
-                      : null)
-                  const used =
-                    (periodRow?.consumed_units ?? 0) +
-                    (periodRow?.reserved_units ?? 0)
-                  const pct =
-                    limit !== null && limit > 0
-                      ? computeUsagePercent(used, limit) ?? 0
-                      : 0
-                  const remaining = computeRemainingAllowance(used, limit)
+              {EXTERNAL_CHANNELS.map((channel) => {
+                const entitlement = entitlementsQuery.data?.channels.find(
+                  (c) => c.channel === channel
+                )
+                const periodRow = findLatestUsagePeriodForChannel(
+                  usageQuery.data?.periods,
+                  channel
+                )
+                const limit =
+                  periodRow?.included_allowance_limit ??
+                  (entitlement?.included_monthly_allowance.configured
+                    ? entitlement.included_monthly_allowance.limit
+                    : null)
+                const used =
+                  (periodRow?.consumed_units ?? 0) +
+                  (periodRow?.reserved_units ?? 0)
+                const pct =
+                  limit !== null && limit > 0
+                    ? computeUsagePercent(used, limit) ?? 0
+                    : 0
+                const remaining = computeRemainingAllowance(used, limit)
 
-                  return (
-                    <div key={channel} className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2 text-sm">
-                        <span className="font-medium">
-                          {CHANNEL_META[channel].shortLabel}
-                        </span>
-                        <span className="tabular-nums text-muted-foreground">
-                          {usageQuery.isLoading
-                            ? "…"
-                            : usageQuery.isError
-                              ? "Unavailable"
-                              : limit === null
-                                ? "Unlimited"
-                                : `${formatUsageNumber(used)} / ${formatUsageNumber(limit)} units`}
-                        </span>
-                      </div>
-                      {!usageQuery.isError && limit !== null && limit > 0 ? (
-                        <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                          <div
-                            className="h-full rounded-full bg-slate-400 transition-all dark:bg-slate-500"
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                      ) : null}
-                      {remaining !== null && limit !== null && limit > 0 ? (
-                        <p className="text-xs text-muted-foreground">
-                          {formatUsageNumber(remaining)} units remaining
-                        </p>
-                      ) : null}
+                return (
+                  <div key={channel} className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 text-sm">
+                      <span className="font-medium">
+                        {CHANNEL_META[channel].shortLabel}
+                      </span>
+                      <span className="tabular-nums text-muted-foreground">
+                        {usageQuery.isLoading
+                          ? "…"
+                          : usageQuery.isError
+                            ? "Unavailable"
+                            : limit === null
+                              ? "Unlimited"
+                              : `${formatUsageNumber(used)} / ${formatUsageNumber(limit)} units`}
+                      </span>
                     </div>
-                  )
-                })}
-              </div>
+                    {!usageQuery.isError && limit !== null && limit > 0 ? (
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                        <div
+                          className="h-full rounded-full bg-slate-400 transition-all dark:bg-slate-500"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    ) : null}
+                    {remaining !== null && limit !== null && limit > 0 ? (
+                      <p className="text-xs text-muted-foreground">
+                        {formatUsageNumber(remaining)} units remaining
+                      </p>
+                    ) : null}
+                  </div>
+                )
+              })}
             </div>
           </CardContent>
         </Card>
@@ -1386,55 +1285,6 @@ export function CommunicationOverviewView() {
           </CardContent>
         </Card>
       ) : null}
-
-      {/* Compact quick actions */}
-      <div className="flex flex-wrap items-center gap-2">
-        {canSendRequests ? (
-          <Button
-            variant="outline"
-            size="sm"
-            render={<Link href={COMMUNICATION_ROUTES.messages.href} />}
-          >
-            New message
-          </Button>
-        ) : null}
-        {canReadAnnouncements ? (
-          <Button
-            variant="outline"
-            size="sm"
-            render={<Link href={COMMUNICATION_ROUTES.announcements.href} />}
-          >
-            Announcements
-          </Button>
-        ) : null}
-        {canManageSettings ? (
-          <Button
-            variant="outline"
-            size="sm"
-            render={<Link href={COMMUNICATION_ROUTES.automations.href} />}
-          >
-            Manage automations
-          </Button>
-        ) : null}
-        {canReadTemplates ? (
-          <Button
-            variant="outline"
-            size="sm"
-            render={<Link href={COMMUNICATION_ROUTES.templates.href} />}
-          >
-            Templates
-          </Button>
-        ) : null}
-        {canReadDeliveries ? (
-          <Button
-            variant="outline"
-            size="sm"
-            render={<Link href={COMMUNICATION_ROUTES.deliveries.href} />}
-          >
-            Delivery history
-          </Button>
-        ) : null}
-      </div>
 
       {/* Reuse centralized COM-FE-19 AddCreditsDialog */}
       <AddCreditsDialog

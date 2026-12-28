@@ -1,8 +1,21 @@
-import { CreditsTransactionsView } from "@/features/communication"
+import { redirect } from "next/navigation"
 
-export const metadata = { title: "Communication credits & transactions" }
+import {
+  buildLegacyRedirectUrl,
+  type LegacySearchParams,
+} from "@/features/communication/redirect"
+
 export const instant = false
 
-export default function CommunicationTransactionsSettingsPage() {
-  return <CreditsTransactionsView />
+export default async function LegacySettingsCommunicationTransactionsPage({
+  searchParams,
+}: {
+  searchParams: Promise<LegacySearchParams>
+}) {
+  redirect(
+    buildLegacyRedirectUrl(
+      "/communication/settings/usage/transactions",
+      await searchParams
+    )
+  )
 }

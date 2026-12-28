@@ -738,7 +738,7 @@ export function MessageReviewStep({
                         Insufficient prepaid credits
                       </p>
                       <Link
-                        href="/settings/communication/credits"
+                        href="/communication/settings/usage/credits"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-xs font-medium text-primary underline underline-offset-4 hover:opacity-80"

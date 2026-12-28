@@ -176,7 +176,7 @@ export function NotificationCenterView() {
             <Button
               variant="outline"
               size="sm"
-              render={<Link href="/settings/communication/preferences" />}
+              render={<Link href="/communication/settings/notifications" />}
             >
               <Settings2Icon />
               Preferences

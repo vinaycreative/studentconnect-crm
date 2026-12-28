@@ -4,7 +4,6 @@ import { useState } from "react"
 import Link from "next/link"
 import { format, isValid, parseISO } from "date-fns"
 import {
-  ArrowLeftIcon,
   CircleAlertIcon,
   InfoIcon,
   Loader2Icon,
@@ -525,16 +524,6 @@ export function InstitutePoliciesView() {
 
   return (
     <div className="space-y-6">
-      <Button
-        variant="ghost"
-        size="sm"
-        className="-ml-2 text-muted-foreground"
-        render={<Link href="/settings/communication" />}
-      >
-        <ArrowLeftIcon />
-        Communication settings
-      </Button>
-
       <PageHeader
         title="Institute policies"
         description="Manage institute-wide communication categories, guardian targeting, and quiet hours."

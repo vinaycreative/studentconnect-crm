@@ -209,7 +209,7 @@ export function buildOperationalAttentionItems(input: {
         description: entry.provider_account.provider
           ? `${formatProviderName(entry.provider_account.provider)} requires setup or verification before sending.`
           : "Select a provider and sender identity to enable delivery.",
-        href: "/settings/communication/channels",
+        href: "/communication/settings/channels",
         actionLabel: `Manage ${label} settings`,
         severity: "warning",
       })
@@ -242,7 +242,7 @@ export function buildOperationalAttentionItems(input: {
             title: `${label} monthly allowance exhausted`,
             description:
               "Included monthly units for this channel have been used. Additional sends depend on prepaid credits or next month's reset.",
-            href: "/settings/communication/usage",
+            href: "/communication/settings/usage",
             actionLabel: "View usage & allowances",
             severity: "warning",
           })
@@ -261,8 +261,8 @@ export function buildOperationalAttentionItems(input: {
       title: `${input.uncertainDeliveriesCount} ${input.uncertainDeliveriesCount === 1 ? "delivery has" : "deliveries have"} an unknown outcome`,
       description:
         "Review and reconcile these records before retrying to avoid duplicates.",
-      href: "/communication/deliveries",
-      actionLabel: "View delivery history",
+      href: "/communication/history",
+      actionLabel: "View history",
       severity: "warning",
     })
   }
@@ -276,8 +276,8 @@ export function buildOperationalAttentionItems(input: {
       id: "failed-deliveries",
       title: `${input.failedDeliveriesCount} failed ${input.failedDeliveriesCount === 1 ? "delivery" : "deliveries"} in selected period`,
       description: "Inspect failure reasons or retry eligible messages.",
-      href: "/communication/deliveries",
-      actionLabel: "View delivery history",
+      href: "/communication/history",
+      actionLabel: "View history",
       severity: "danger",
     })
   }
@@ -294,7 +294,7 @@ export function buildOperationalAttentionItems(input: {
         title: `${unresolved.length} pending or unresolved credit ${unresolved.length === 1 ? "purchase" : "purchases"}`,
         description:
           "Check status or reconcile existing orders before initiating a new payment.",
-        href: "/settings/communication/credits",
+        href: "/communication/settings/usage/credits",
         actionLabel: "Check credits",
         severity: "warning",
       })
@@ -305,7 +305,7 @@ export function buildOperationalAttentionItems(input: {
   return input.canManageSettings
     ? items
     : items.map((item) =>
-        item.href.startsWith("/settings/communication/channels")
+        item.href.startsWith("/communication/settings/channels")
           ? { ...item, actionLabel: "View settings" }
           : item
       )

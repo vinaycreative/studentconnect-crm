@@ -1,8 +1,18 @@
-import { TemplatesView } from "@/features/communication"
+import { redirect } from "next/navigation"
 
-export const metadata = { title: "Templates" }
+import {
+  buildLegacyRedirectUrl,
+  type LegacySearchParams,
+} from "@/features/communication/redirect"
+
 export const instant = false
 
-export default function CommunicationTemplatesPage() {
-  return <TemplatesView />
+export default async function LegacyCommunicationTemplatesPage({
+  searchParams,
+}: {
+  searchParams: Promise<LegacySearchParams>
+}) {
+  redirect(
+    buildLegacyRedirectUrl("/communication/settings/templates", await searchParams)
+  )
 }

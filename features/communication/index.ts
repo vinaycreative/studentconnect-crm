@@ -268,6 +268,16 @@ export {
 export { AudienceSummary } from "./components/audience-summary"
 export { ChannelSettingsView } from "./components/channel-settings-view"
 export { CommunicationRouteFoundation } from "./components/communication-route-foundation"
+export {
+  CommunicationSettingsLayout,
+  getCommunicationSettingsNavItems,
+  isCommunicationSettingsItemActive,
+  resolveDefaultCommunicationSettingsHref,
+  type CommunicationSettingsNavItem,
+  type CommunicationSettingsPermissionFlags,
+  type CommunicationSettingsSectionKey,
+} from "./components/communication-settings-layout"
+export { CommunicationSettingsRedirect } from "./components/communication-settings-redirect"
 export { CommunicationSettingsSubNav } from "./components/communication-settings-sub-nav"
 export { InstitutePoliciesView } from "./components/institute-policies-view"
 export { DeliveriesManagementView } from "./components/deliveries-management-view"
@@ -309,6 +319,7 @@ export {
   COMMUNICATION_REQUEST_STATUSES,
   COMMUNICATION_ROUTES,
   COMMUNICATION_SETTINGS_ACCESS_PERMISSIONS,
+  COMMUNICATION_SETTINGS_MODULE_PERMISSIONS,
   COMMUNICATION_SETTINGS_ROUTES,
   COMMUNICATION_USAGE_ACCESS_PERMISSIONS,
   COMMUNICATION_USAGE_ROUTES,

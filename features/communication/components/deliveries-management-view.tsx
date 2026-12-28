@@ -124,7 +124,7 @@ export function DeliveriesManagementView() {
     isError,
     error,
     refetchAuthorization,
-  } = useCommunicationAccess(COMMUNICATION_ROUTES.deliveries)
+  } = useCommunicationAccess(COMMUNICATION_ROUTES.history)
 
   const canRead =
     authorization.isReady &&

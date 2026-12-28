@@ -4,7 +4,6 @@ import { useState } from "react"
 import Link from "next/link"
 import {
   ArrowDownLeftIcon,
-  ArrowLeftIcon,
   ArrowUpRightIcon,
   CheckCircle2Icon,
   ChevronLeftIcon,
@@ -256,34 +255,25 @@ export function CreditsTransactionsView() {
 
   const headerNode = (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
-        <Button
-          variant="ghost"
-          size="sm"
-          render={<Link href="/settings" />}
-          className="-ml-2 text-muted-foreground"
-        >
-          <ArrowLeftIcon data-icon="inline-start" />
-          Back to Settings
-        </Button>
-        {access.hasPermissionAccess ? (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={refreshAll}
-            disabled={isFetchingAny}
-          >
-            <RefreshCwIcon
-              data-icon="inline-start"
-              className={cn(isFetchingAny && "animate-spin")}
-            />
-            Refresh
-          </Button>
-        ) : null}
-      </div>
       <PageHeader
-        title="Communication Usage & Credits"
+        title="Usage & Credits"
         description="View prepaid communication credit balances, holds, and immutable transaction history."
+        actions={
+          access.hasPermissionAccess ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={refreshAll}
+              disabled={isFetchingAny}
+            >
+              <RefreshCwIcon
+                data-icon="inline-start"
+                className={cn(isFetchingAny && "animate-spin")}
+              />
+              Refresh
+            </Button>
+          ) : null
+        }
       />
       {navNode}
     </div>

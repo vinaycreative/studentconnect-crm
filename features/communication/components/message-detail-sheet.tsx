@@ -237,7 +237,7 @@ export function MessageDetailSheet({
                     variant="outline"
                     render={
                       <Link
-                        href={`/communication/deliveries?request_id=${record.id}`}
+                        href={`/communication/history?request_id=${record.id}`}
                       />
                     }
                   >

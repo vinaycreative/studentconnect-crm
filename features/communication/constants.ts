@@ -127,13 +127,20 @@ export const COMMUNICATION_USAGE_ACCESS_PERMISSIONS = [
   COMMUNICATION_PERMISSIONS.requestsRead,
 ] as const
 
+export const COMMUNICATION_SETTINGS_MODULE_PERMISSIONS = [
+  ...COMMUNICATION_SETTINGS_ACCESS_PERMISSIONS,
+  ...COMMUNICATION_USAGE_ACCESS_PERMISSIONS,
+  COMMUNICATION_PERMISSIONS.templatesRead,
+  COMMUNICATION_PERMISSIONS.templatesManage,
+] as const
+
 export const COMMUNICATION_ROUTES = {
   overview: {
     id: "overview",
     title: "Overview",
     href: "/communication",
     description:
-      "Central workspace for institute messages, announcements, automations, templates, and delivery history.",
+      "Central workspace for institute messages, announcements, delivery history, and communication settings.",
     apiDoc: "docs/api/communication-overview.md",
     requireSubscription: true,
     anyPermissions: COMMUNICATION_OVERVIEW_PERMISSIONS,
@@ -165,10 +172,34 @@ export const COMMUNICATION_ROUTES = {
       COMMUNICATION_PERMISSIONS.announcementsPublish,
     ],
   },
+  history: {
+    id: "history",
+    title: "History",
+    href: "/communication/history",
+    description:
+      "Monitor masked external delivery records, attempt history, retries, and reconciliation requests.",
+    apiDoc: "docs/api/communication-deliveries.md",
+    requireSubscription: true,
+    anyPermissions: [
+      COMMUNICATION_PERMISSIONS.deliveriesRead,
+      COMMUNICATION_PERMISSIONS.deliveriesManage,
+    ],
+    note: "External dispatch remains disabled on the backend; only simulated execution is permitted outside production.",
+  },
+  settings: {
+    id: "settings",
+    title: "Settings",
+    href: "/communication/settings",
+    description:
+      "Manage automation rules, personal notification preferences, channels, templates, and usage & credits.",
+    apiDoc: "docs/api/communication-settings-consent.md",
+    requireSubscription: false,
+    anyPermissions: COMMUNICATION_SETTINGS_MODULE_PERMISSIONS,
+  },
   automations: {
     id: "automations",
-    title: "Automations",
-    href: "/communication/automations",
+    title: "Automation",
+    href: "/communication/settings/automation",
     description:
       "Configure supported communication event policies and scheduled reminder rules.",
     apiDoc: "docs/api/communication-settings-consent.md",
@@ -179,7 +210,7 @@ export const COMMUNICATION_ROUTES = {
   templates: {
     id: "templates",
     title: "Templates",
-    href: "/communication/templates",
+    href: "/communication/settings/templates",
     description:
       "Manage system template customizations, versions, previews, and provider approval records.",
     apiDoc: "docs/api/communication-templates.md",
@@ -191,8 +222,8 @@ export const COMMUNICATION_ROUTES = {
   },
   deliveries: {
     id: "deliveries",
-    title: "Delivery History",
-    href: "/communication/deliveries",
+    title: "History",
+    href: "/communication/history",
     description:
       "Monitor masked external delivery records, attempt history, retries, and reconciliation requests.",
     apiDoc: "docs/api/communication-deliveries.md",
@@ -209,17 +240,37 @@ export const COMMUNICATION_SETTINGS_ROUTES = {
   hub: {
     id: "settings-hub",
     title: "Communication settings",
-    href: "/settings/communication",
+    href: "/communication/settings",
     description:
-      "Manage channels, providers, sender identities, and personal notification preferences.",
+      "Manage automation, notifications, channels, templates, and usage & credits.",
+    apiDoc: "docs/api/communication-settings-consent.md",
+    requireSubscription: false,
+    anyPermissions: COMMUNICATION_SETTINGS_MODULE_PERMISSIONS,
+  },
+  automation: {
+    id: "settings-automation",
+    title: "Automation",
+    href: "/communication/settings/automation",
+    description:
+      "Configure supported communication event policies and scheduled reminder rules.",
     apiDoc: "docs/api/communication-settings-consent.md",
     requireSubscription: true,
-    anyPermissions: COMMUNICATION_SETTINGS_ACCESS_PERMISSIONS,
+    anyPermissions: [COMMUNICATION_PERMISSIONS.settingsManage],
+  },
+  notifications: {
+    id: "settings-notifications",
+    title: "Notifications",
+    href: "/communication/settings/notifications",
+    description:
+      "Manage your own channel, category, and consent preferences for this institute.",
+    apiDoc: "docs/api/communication-settings-consent.md",
+    requireSubscription: false,
+    note: "Self-scoped to the authenticated institute member; no permission key or active subscription is required.",
   },
   channels: {
     id: "settings-channels",
     title: "Channels",
-    href: "/settings/communication/channels",
+    href: "/communication/settings/channels",
     description:
       "Configure enabled channels, category rules, guardian targeting, and quiet hours.",
     apiDoc: "docs/api/communication-settings-consent.md",
@@ -229,7 +280,7 @@ export const COMMUNICATION_SETTINGS_ROUTES = {
   policies: {
     id: "settings-policies",
     title: "Institute policies",
-    href: "/settings/communication/policies",
+    href: "/communication/settings/channels/policies",
     description:
       "Manage institute-wide communication categories, guardian targeting, and quiet hours.",
     apiDoc: "docs/api/communication-settings-consent.md",
@@ -239,7 +290,7 @@ export const COMMUNICATION_SETTINGS_ROUTES = {
   providers: {
     id: "settings-providers",
     title: "Providers",
-    href: "/settings/communication/providers",
+    href: "/communication/settings/channels/providers",
     description:
       "Select StudentConnect-managed providers or configure institute-owned provider credentials.",
     apiDoc: "docs/api/communication-providers.md",
@@ -252,7 +303,7 @@ export const COMMUNICATION_SETTINGS_ROUTES = {
   senders: {
     id: "settings-senders",
     title: "Sender identities",
-    href: "/settings/communication/senders",
+    href: "/communication/settings/channels/senders",
     description:
       "Manage email, SMS, and WhatsApp sender identities, verification state, and channel defaults.",
     apiDoc: "docs/api/communication-senders.md",
@@ -262,10 +313,33 @@ export const COMMUNICATION_SETTINGS_ROUTES = {
       COMMUNICATION_PERMISSIONS.providersManage,
     ],
   },
+  templates: {
+    id: "settings-templates",
+    title: "Templates",
+    href: "/communication/settings/templates",
+    description:
+      "Manage system template customizations, versions, previews, and provider approval records.",
+    apiDoc: "docs/api/communication-templates.md",
+    requireSubscription: true,
+    anyPermissions: [
+      COMMUNICATION_PERMISSIONS.templatesRead,
+      COMMUNICATION_PERMISSIONS.templatesManage,
+    ],
+  },
+  usage: {
+    id: "settings-usage",
+    title: "Usage & Credits",
+    href: "/communication/settings/usage",
+    description:
+      "Review channel allowances, pricing, prepaid credits, and ledger transactions.",
+    apiDoc: "docs/api/communication-accounting.md",
+    requireSubscription: true,
+    anyPermissions: COMMUNICATION_USAGE_ACCESS_PERMISSIONS,
+  },
   preferences: {
     id: "settings-preferences",
-    title: "Preferences",
-    href: "/settings/communication/preferences",
+    title: "Notifications",
+    href: "/communication/settings/notifications",
     description:
       "Manage your own channel, category, and consent preferences for this institute.",
     apiDoc: "docs/api/communication-settings-consent.md",
@@ -278,7 +352,7 @@ export const COMMUNICATION_USAGE_ROUTES = {
   usage: {
     id: "usage-allowances",
     title: "Usage & allowances",
-    href: "/settings/communication/usage",
+    href: "/communication/settings/usage",
     description:
       "Review channel allowances, effective subscription entitlements, and monthly usage periods.",
     apiDoc: "docs/api/communication-accounting.md",
@@ -291,7 +365,7 @@ export const COMMUNICATION_USAGE_ROUTES = {
   pricing: {
     id: "usage-pricing",
     title: "Channel pricing",
-    href: "/settings/communication/pricing",
+    href: "/communication/settings/usage/pricing",
     description:
       "Inspect effective managed-provider selling prices and institute-owned billing responsibility.",
     apiDoc: "docs/api/communication-pricing.md",
@@ -301,7 +375,7 @@ export const COMMUNICATION_USAGE_ROUTES = {
   credits: {
     id: "usage-credits",
     title: "Credits",
-    href: "/settings/communication/credits",
+    href: "/communication/settings/usage/credits",
     description:
       "View your prepaid communication balance, add credits with Razorpay, and track purchase status.",
     apiDoc: "docs/api/communication-credit-purchases.md",
@@ -315,7 +389,7 @@ export const COMMUNICATION_USAGE_ROUTES = {
   transactions: {
     id: "usage-transactions",
     title: "Transactions",
-    href: "/settings/communication/transactions",
+    href: "/communication/settings/usage/transactions",
     description:
       "Inspect the derived prepaid credit balance and immutable INR micro-paise ledger.",
     apiDoc: "docs/api/communication-accounting.md",
@@ -331,9 +405,8 @@ export const ALL_COMMUNICATION_NAV_ROUTES = [
   COMMUNICATION_ROUTES.overview,
   COMMUNICATION_ROUTES.messages,
   COMMUNICATION_ROUTES.announcements,
-  COMMUNICATION_ROUTES.automations,
-  COMMUNICATION_ROUTES.templates,
-  COMMUNICATION_ROUTES.deliveries,
+  COMMUNICATION_ROUTES.history,
+  COMMUNICATION_ROUTES.settings,
 ] as const
 
 export const DEFAULT_COMMUNICATION_PAGE_LIMIT = 20

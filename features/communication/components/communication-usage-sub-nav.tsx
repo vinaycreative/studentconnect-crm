@@ -50,7 +50,7 @@ export function CommunicationUsageSubNav({
   return (
     <nav
       aria-label="Communication usage sections"
-      className="flex flex-wrap items-center gap-6 border-b"
+      className="flex items-center gap-5 overflow-x-auto border-b"
     >
       {items.map((item) => {
         const isActive = active === item.key
@@ -60,7 +60,7 @@ export function CommunicationUsageSubNav({
             href={item.href}
             aria-current={isActive ? "page" : undefined}
             className={cn(
-              "-mb-px border-b-2 pb-2.5 text-sm font-medium transition-colors",
+              "-mb-px shrink-0 whitespace-nowrap border-b-2 pb-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
               isActive
                 ? "border-foreground text-foreground"
                 : "border-transparent text-muted-foreground hover:text-foreground"

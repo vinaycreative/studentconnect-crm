@@ -876,7 +876,7 @@ export function AutomationsManagementView() {
                         </span>
                       ) : (
                         <Link
-                          href="/settings/communication/channels"
+                          href="/communication/settings/channels"
                           onClick={(e) => e.stopPropagation()}
                           className="text-xs text-amber-600 hover:underline"
                         >
@@ -890,14 +890,14 @@ export function AutomationsManagementView() {
               <p className="text-xs text-muted-foreground">
                 Uses your default message templates and sender settings from{" "}
                 <Link
-                  href="/communication/templates"
+                  href="/communication/settings/templates"
                   className="underline hover:text-foreground"
                 >
                   Templates
                 </Link>{" "}
                 and{" "}
                 <Link
-                  href="/settings/communication/senders"
+                  href="/communication/settings/channels/senders"
                   className="underline hover:text-foreground"
                 >
                   Senders

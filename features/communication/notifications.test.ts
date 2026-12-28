@@ -118,7 +118,7 @@ describe("CRM notifications (COM-FE-03)", () => {
         resource_id: RESOURCE_ID,
         action: "view",
       }),
-      "/settings/communication/credits"
+      "/communication/settings/usage/credits"
     )
     assert.equal(
       resolveNotificationDestination({

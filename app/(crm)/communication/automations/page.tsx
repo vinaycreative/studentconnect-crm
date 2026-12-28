@@ -1,8 +1,18 @@
-import { AutomationsManagementView } from "@/features/communication"
+import { redirect } from "next/navigation"
 
-export const metadata = { title: "Automations" }
+import {
+  buildLegacyRedirectUrl,
+  type LegacySearchParams,
+} from "@/features/communication/redirect"
+
 export const instant = false
 
-export default function CommunicationAutomationsPage() {
-  return <AutomationsManagementView />
+export default async function LegacyCommunicationAutomationsPage({
+  searchParams,
+}: {
+  searchParams: Promise<LegacySearchParams>
+}) {
+  redirect(
+    buildLegacyRedirectUrl("/communication/settings/automation", await searchParams)
+  )
 }

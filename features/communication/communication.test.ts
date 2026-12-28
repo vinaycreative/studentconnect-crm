@@ -32,6 +32,16 @@ import {
   isCommunicationPermissionError,
   isCommunicationSubscriptionError,
 } from "./errors"
+import {
+  getCommunicationSettingsNavItems,
+  isCommunicationSettingsItemActive,
+  resolveDefaultCommunicationSettingsHref,
+} from "./components/communication-settings-layout"
+import {
+  LEGACY_COMMUNICATION_REDIRECTS,
+  buildLegacyRedirectUrl,
+  resolveLegacyCommunicationRedirect,
+} from "./redirect"
 import { communicationQueryKeys } from "./keys"
 
 const INST_A = "11111111-1111-4111-8111-111111111111"
@@ -165,13 +175,16 @@ describe("communication foundation", () => {
     assert.ok(group, "Expected Communication nav group")
     assert.deepEqual(
       group.items.map((item) => item.title),
+      ["Overview", "Messages", "Announcements", "History", "Settings"]
+    )
+    assert.deepEqual(
+      group.items.map((item) => item.href),
       [
-        "Overview",
-        "Messages",
-        "Announcements",
-        "Automations",
-        "Templates",
-        "Delivery History",
+        "/communication",
+        "/communication/messages",
+        "/communication/announcements",
+        "/communication/history",
+        "/communication/settings",
       ]
     )
 
@@ -186,14 +199,167 @@ describe("communication foundation", () => {
       "/communication/messages"
     )
     assert.equal(
-      findNavItem("/communication/deliveries")?.title,
-      "Delivery History"
+      findNavItem("/communication/history")?.title,
+      "History"
+    )
+    assert.equal(
+      findNavItem("/communication/settings")?.title,
+      "Settings"
+    )
+    assert.equal(
+      findNavItem("/communication/settings/channels/providers")?.href,
+      "/communication/settings"
+    )
+  })
+
+  it("exposes the five approved secondary settings sections and resolves safe default landings", () => {
+    const fullAdmin = {
+      canManageSettings: true,
+      canViewProviders: true,
+      canViewTemplates: true,
+      canViewUsageOrCredits: true,
+      canViewUsageOverview: true,
+      canViewCredits: true,
+    }
+    assert.deepEqual(
+      getCommunicationSettingsNavItems(fullAdmin).map((item) => item.label),
+      [
+        "Automation",
+        "Notifications",
+        "Channels",
+        "Templates",
+        "Usage & Credits",
+      ]
+    )
+    assert.equal(
+      resolveDefaultCommunicationSettingsHref(fullAdmin),
+      "/communication/settings/automation"
+    )
+
+    const providerOnly = {
+      canManageSettings: false,
+      canViewProviders: true,
+      canViewTemplates: false,
+      canViewUsageOrCredits: false,
+      canViewUsageOverview: false,
+      canViewCredits: false,
+    }
+    assert.deepEqual(
+      getCommunicationSettingsNavItems(providerOnly).map((item) => item.label),
+      ["Notifications", "Channels"]
+    )
+    assert.equal(
+      resolveDefaultCommunicationSettingsHref(providerOnly),
+      "/communication/settings/channels/providers"
+    )
+
+    const templatesOnly = {
+      canManageSettings: false,
+      canViewProviders: false,
+      canViewTemplates: true,
+      canViewUsageOrCredits: false,
+      canViewUsageOverview: false,
+      canViewCredits: false,
+    }
+    assert.deepEqual(
+      getCommunicationSettingsNavItems(templatesOnly).map((item) => item.label),
+      ["Notifications", "Templates"]
+    )
+    assert.equal(
+      resolveDefaultCommunicationSettingsHref(templatesOnly),
+      "/communication/settings/templates"
+    )
+
+    const creditsOnly = {
+      canManageSettings: false,
+      canViewProviders: false,
+      canViewTemplates: false,
+      canViewUsageOrCredits: true,
+      canViewUsageOverview: false,
+      canViewCredits: true,
+    }
+    assert.equal(
+      resolveDefaultCommunicationSettingsHref(creditsOnly),
+      "/communication/settings/usage/credits"
+    )
+
+    const restrictedEmployee = {
+      canManageSettings: false,
+      canViewProviders: false,
+      canViewTemplates: false,
+      canViewUsageOrCredits: false,
+      canViewUsageOverview: false,
+      canViewCredits: false,
+    }
+    assert.deepEqual(
+      getCommunicationSettingsNavItems(restrictedEmployee).map((item) => item.label),
+      ["Notifications"]
+    )
+    assert.equal(
+      resolveDefaultCommunicationSettingsHref(restrictedEmployee),
+      "/communication/settings/notifications"
+    )
+
+    assert.equal(
+      isCommunicationSettingsItemActive(
+        "/communication/settings/channels/providers",
+        "/communication/settings/channels"
+      ),
+      true
+    )
+    assert.equal(
+      isCommunicationSettingsItemActive(
+        "/communication/settings/notifications",
+        "/communication/settings/channels"
+      ),
+      false
+    )
+  })
+
+  it("preserves single and multi-value query parameters on legacy redirects", () => {
+    assert.equal(buildLegacyRedirectUrl("/communication/history"), "/communication/history")
+    assert.equal(
+      buildLegacyRedirectUrl("/communication/history", {
+        request_id: INST_A,
+      }),
+      `/communication/history?request_id=${INST_A}`
+    )
+    assert.equal(
+      buildLegacyRedirectUrl("/communication/settings/channels/providers", {
+        channel: ["sms", "whatsapp"],
+        empty: undefined,
+      }),
+      "/communication/settings/channels/providers?channel=sms&channel=whatsapp"
+    )
+
+    // Ensure proxy legacy redirects never loop (no target is itself a legacy source).
+    for (const [source, target] of Object.entries(LEGACY_COMMUNICATION_REDIRECTS)) {
+      assert.notEqual(source, target)
+      assert.equal(
+        resolveLegacyCommunicationRedirect(target),
+        null,
+        `Redirect loop detected for ${source} -> ${target}`
+      )
+    }
+    assert.equal(
+      resolveLegacyCommunicationRedirect(
+        "/communication/deliveries",
+        `?request_id=${INST_A}`
+      ),
+      `/communication/history?request_id=${INST_A}`
+    )
+    assert.equal(
+      resolveLegacyCommunicationRedirect("/communication/history"),
+      null
     )
   })
 
   it("gates communication and settings routes using documented permissions only", () => {
     const readerAuth = makeAuth([COMMUNICATION_PERMISSIONS.requestsRead])
     const providerAuth = makeAuth([COMMUNICATION_PERMISSIONS.providersRead])
+    const announcementsOnlyAuth = makeAuth([
+      COMMUNICATION_PERMISSIONS.announcementsRead,
+    ])
     const noAccessAuth = makeAuth([])
 
     assert.equal(
@@ -215,12 +381,34 @@ describe("communication foundation", () => {
       false
     )
     assert.equal(
-      canAccessRequirement(readerAuth, settingsNavItem.access),
+      canAccessRequirement(
+        readerAuth,
+        findNavItem("/communication/settings")?.access
+      ),
       true
     )
     assert.equal(
-      canAccessRequirement(providerAuth, settingsNavItem.access),
+      canAccessRequirement(
+        providerAuth,
+        findNavItem("/communication/settings")?.access
+      ),
       true
+    )
+    assert.equal(
+      canAccessRequirement(
+        announcementsOnlyAuth,
+        findNavItem("/communication/settings")?.access
+      ),
+      false
+    )
+    // Global CRM Settings no longer duplicates communication settings cards.
+    assert.equal(
+      canAccessRequirement(readerAuth, settingsNavItem.access),
+      false
+    )
+    assert.equal(
+      canAccessRequirement(providerAuth, settingsNavItem.access),
+      false
     )
     assert.equal(
       canAccessRequirement(noAccessAuth, settingsNavItem.access),
@@ -237,6 +425,11 @@ describe("communication foundation", () => {
     assert.equal(COMMUNICATION_SETTINGS_ROUTES.preferences.requireSubscription, false)
     assert.equal(
       "anyPermissions" in COMMUNICATION_SETTINGS_ROUTES.preferences,
+      false
+    )
+    assert.equal(COMMUNICATION_SETTINGS_ROUTES.notifications.requireSubscription, false)
+    assert.equal(
+      "anyPermissions" in COMMUNICATION_SETTINGS_ROUTES.notifications,
       false
     )
     assert.equal(COMMUNICATION_ROUTES.automations.anyPermissions?.[0], "communication.settings.manage")
