@@ -336,7 +336,8 @@ export function CreditsOverviewView() {
 
           <div className="px-6 py-4 text-sm text-muted-foreground">
             Use prepaid credits for applicable communication charges beyond
-            your included allowances.
+            your included allowances. In-app notifications are free and do not
+            consume communication credits.
           </div>
         </CardContent>
       </Card>

@@ -16,6 +16,7 @@ export type CommunicationCategory =
   | "exam"
   | "website"
   | "communication"
+  | "subscription"
 
 export type AnnouncementStatus =
   | "draft"

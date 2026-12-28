@@ -125,9 +125,9 @@ export function describeExternalChannelAvailability(
 
   if (available) {
     return {
-      label: "Available",
+      label: "Available for delivery",
       tone: "success",
-      explanation: "Provider is available for external delivery.",
+      explanation: "Provider is configured and available for permitted delivery.",
     }
   }
 
@@ -139,20 +139,29 @@ export function describeExternalChannelAvailability(
     }
   }
 
+  if (reason === "PROVIDER_NOT_SELECTED") {
+    return {
+      label: "Not configured",
+      tone: "warning",
+      explanation: formatProviderReason(reason),
+    }
+  }
+
   if (
-    reason === "PROVIDER_NOT_SELECTED" ||
     reason === "PROVIDER_NOT_VERIFIED" ||
-    reason === "PROVIDER_INVALID"
+    reason === "PROVIDER_INVALID" ||
+    reason === "PROVIDER_UNAVAILABLE" ||
+    reason === "INTEGRATION_NOT_IMPLEMENTED"
   ) {
     return {
-      label: "Setup required",
+      label: "Configured but unavailable",
       tone: "warning",
       explanation: formatProviderReason(reason),
     }
   }
 
   return {
-    label: "Unavailable",
+    label: "Configured but unavailable",
     tone: "neutral",
     explanation: formatProviderReason(reason),
   }

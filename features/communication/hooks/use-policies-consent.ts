@@ -34,7 +34,7 @@ export function useUpdateInstitutePolicies() {
       }
       return updateInstituteCommunicationPolicies(instituteId, payload)
     },
-    onSuccess: (updated) => {
+    onSuccess: async (updated) => {
       if (!instituteId) {
         return
       }
@@ -42,6 +42,30 @@ export function useUpdateInstitutePolicies() {
         communicationQueryKeys.settings(instituteId),
         updated
       )
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: communicationQueryKeys.events(instituteId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: communicationQueryKeys.reminders(instituteId),
+        }),
+      ])
+    },
+    onError: async () => {
+      if (!instituteId) {
+        return
+      }
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: communicationQueryKeys.settings(instituteId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: communicationQueryKeys.events(instituteId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: communicationQueryKeys.reminders(instituteId),
+        }),
+      ])
     },
     retry: false,
   })

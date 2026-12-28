@@ -11,7 +11,9 @@ import {
 } from "./automations.api"
 import {
   CONFIGURABLE_EVENTS_CATALOG,
+  DEFAULT_REMINDER_POLICIES,
   REMINDER_DEFINITIONS,
+  formatOffsetSummary,
   getAllowedRecipientsForCategory,
   parseIntegerOffsetList,
   validateAutomationTargetPolicy,
@@ -21,13 +23,37 @@ const INSTITUTE_ID = "11111111-1111-4111-8111-111111111111"
 
 test("automation catalog, allowlists, guardian rule, and offset parsing", () => {
   assert.equal(CONFIGURABLE_EVENTS_CATALOG.length, 37)
-  assert.equal(REMINDER_DEFINITIONS.length, 5)
+  assert.equal(REMINDER_DEFINITIONS.length, 6)
   assert.deepEqual(getAllowedRecipientsForCategory("enquiry"), ["member"])
+  assert.deepEqual(getAllowedRecipientsForCategory("subscription"), ["member"])
   assert.deepEqual(getAllowedRecipientsForCategory("fees"), [
     "student",
     "member",
     "guardian",
   ])
+
+  // Verify approved built-in reminder defaults (COM-BE-26-37 / docs/api/communication-settings-consent.md).
+  assert.deepEqual(DEFAULT_REMINDER_POLICIES.fee_upcoming.days_before, [3, 0])
+  assert.deepEqual(
+    DEFAULT_REMINDER_POLICIES.fee_overdue.days_after,
+    [3, 6, 9, 12, 15]
+  )
+  assert.deepEqual(DEFAULT_REMINDER_POLICIES.assignment_deadline.hours_before, [24])
+  assert.equal(DEFAULT_REMINDER_POLICIES.exam_schedule.hours_before, 24)
+  assert.deepEqual(DEFAULT_REMINDER_POLICIES.subscription_expiry.days_before, [7, 1])
+
+  assert.equal(
+    formatOffsetSummary([3, 0], "day", "before"),
+    "3 days before, and on due date"
+  )
+  assert.equal(
+    formatOffsetSummary([3, 6, 9, 12, 15], "day", "after"),
+    "3 days, 6 days, 9 days, 12 days and 15 days after"
+  )
+  assert.equal(
+    formatOffsetSummary([7, 1], "day", "before"),
+    "7 days and 1 day before"
+  )
 
   assert.equal(
     validateAutomationTargetPolicy("enquiry", {
@@ -152,6 +178,13 @@ test("events and reminders APIs call exact endpoints and reject invalid UUIDs", 
         },
       },
     })
+    // Resetting an event override back to its built-in default sends null.
+    await patchCommunicationEvents(INSTITUTE_ID, {
+      expected_version: 2,
+      events: {
+        "fees.payment_confirmed": null,
+      },
+    })
     await getCommunicationReminders(INSTITUTE_ID)
     await putCommunicationReminders(INSTITUTE_ID, {
       expected_version: 2,
@@ -167,6 +200,7 @@ test("events and reminders APIs call exact endpoints and reject invalid UUIDs", 
 
     assert.deepEqual(visited, [
       `GET /institutes/${INSTITUTE_ID}/communication/events`,
+      `PATCH /institutes/${INSTITUTE_ID}/communication/events`,
       `PATCH /institutes/${INSTITUTE_ID}/communication/events`,
       `GET /institutes/${INSTITUTE_ID}/communication/reminders`,
       `PUT /institutes/${INSTITUTE_ID}/communication/reminders`,

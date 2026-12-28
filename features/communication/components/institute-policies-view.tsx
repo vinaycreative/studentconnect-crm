@@ -4,6 +4,8 @@ import { useState } from "react"
 import Link from "next/link"
 import { format, isValid, parseISO } from "date-fns"
 import {
+  ChevronDownIcon,
+  ChevronUpIcon,
   CircleAlertIcon,
   InfoIcon,
   Loader2Icon,
@@ -39,9 +41,14 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useInstitute } from "@/features/institutes"
 
 import type { CommunicationSettings } from "../channel-settings.types"
-import type { CommunicationCategory } from "../communication.types"
+import type {
+  CommunicationCategory,
+  CommunicationChannel,
+} from "../communication.types"
 import {
   COMMUNICATION_CATEGORIES,
+  COMMUNICATION_CATEGORY_META,
+  COMMUNICATION_CHANNELS,
   COMMUNICATION_PERMISSIONS,
   COMMUNICATION_SETTINGS_ROUTES,
 } from "../constants"
@@ -52,47 +59,14 @@ import { useUpdateInstitutePolicies } from "../hooks/use-policies-consent"
 import type { UpdateInstitutePoliciesPayload } from "../policies-consent.types"
 import { CommunicationSettingsSubNav } from "./communication-settings-sub-nav"
 
-const CATEGORY_LABELS: Record<
-  CommunicationCategory,
-  { label: string; description: string }
-> = {
-  announcement: {
-    label: "Announcements",
-    description: "Institute announcements sent to eligible students and staff.",
-  },
-  enquiry: {
-    label: "Enquiries",
-    description: "Enquiry intake and follow-up operational alerts (staff only).",
-  },
-  student: {
-    label: "Students",
-    description: "Admissions, enrollment, and batch updates.",
-  },
-  fees: {
-    label: "Fees & finance",
-    description: "Payment confirmations, receipts, adjustments, and reminders.",
-  },
-  attendance: {
-    label: "Attendance",
-    description: "Attendance updates and alerts.",
-  },
-  academic: {
-    label: "Academics",
-    description: "Materials, assignments, lectures, and holidays.",
-  },
-  exam: {
-    label: "Examinations",
-    description: "Exam schedules, results, and related notices.",
-  },
-  website: {
-    label: "Website",
-    description: "Website publication notifications (staff only).",
-  },
-  communication: {
-    label: "Communication",
-    description: "Credit purchase and operational communication notices (staff only).",
-  },
+const CHANNEL_LABELS: Record<CommunicationChannel, string> = {
+  in_app: "In-app",
+  email: "Email",
+  sms: "SMS",
+  whatsapp: "WhatsApp",
 }
+
+type CategoryChannelOverride = boolean | null | undefined
 
 function parseGuardians(raw: Record<string, unknown>): {
   enabled: boolean
@@ -139,10 +113,17 @@ function PoliciesEditor({
       initial.categories[key] !== false,
     ])
   ) as Record<CommunicationCategory, boolean>
+  const initialCategoryChannels = initial.category_channels ?? {}
   const initialGuardians = parseGuardians(initial.guardians)
   const initialQuietHours = parseQuietHours(initial.quiet_hours)
 
   const [categories, setCategories] = useState(initialCategories)
+  const [categoryChannelDraft, setCategoryChannelDraft] = useState<
+    Partial<
+      Record<CommunicationCategory, Partial<Record<CommunicationChannel, boolean | null>>>
+    >
+  >({})
+  const [showChannelMatrix, setShowChannelMatrix] = useState(false)
   const [guardians, setGuardians] = useState(initialGuardians)
   const [quietHours, setQuietHours] = useState(initialQuietHours)
 
@@ -153,6 +134,28 @@ function PoliciesEditor({
   for (const key of COMMUNICATION_CATEGORIES) {
     if (categories[key] !== initialCategories[key]) {
       changedCategories[key] = categories[key]
+    }
+  }
+
+  const changedCategoryChannels: Partial<
+    Record<CommunicationCategory, Partial<Record<CommunicationChannel, boolean | null>>>
+  > = {}
+  for (const cat of COMMUNICATION_CATEGORIES) {
+    const draftForCat = categoryChannelDraft[cat]
+    if (!draftForCat) continue
+    const diffForCat: Partial<Record<CommunicationChannel, boolean | null>> = {}
+    for (const ch of COMMUNICATION_CHANNELS) {
+      if (!(ch in draftForCat)) continue
+      const initialVal = initialCategoryChannels[cat]?.[ch]
+      const draftVal = draftForCat[ch]
+      if (draftVal === null && initialVal !== undefined) {
+        diffForCat[ch] = null
+      } else if (typeof draftVal === "boolean" && draftVal !== initialVal) {
+        diffForCat[ch] = draftVal
+      }
+    }
+    if (Object.keys(diffForCat).length > 0) {
+      changedCategoryChannels[cat] = diffForCat
     }
   }
 
@@ -182,6 +185,7 @@ function PoliciesEditor({
 
   const isDirty =
     Object.keys(changedCategories).length > 0 ||
+    Object.keys(changedCategoryChannels).length > 0 ||
     Object.keys(changedGuardians).length > 0 ||
     Object.keys(changedQuietHours).length > 0
 
@@ -190,8 +194,41 @@ function PoliciesEditor({
 
   const handleReset = () => {
     setCategories(initialCategories)
+    setCategoryChannelDraft({})
     setGuardians(initialGuardians)
     setQuietHours(initialQuietHours)
+  }
+
+  const getCellOverride = (
+    category: CommunicationCategory,
+    channel: CommunicationChannel
+  ): CategoryChannelOverride => {
+    const draftForCat = categoryChannelDraft[category]
+    if (draftForCat && channel in draftForCat) {
+      return draftForCat[channel]
+    }
+    return initialCategoryChannels[category]?.[channel]
+  }
+
+  const cycleCategoryChannel = (
+    category: CommunicationCategory,
+    channel: CommunicationChannel
+  ) => {
+    const current = getCellOverride(category, channel)
+    // Cycle: Inherited (undefined/null) -> Allowed (true) -> Blocked (false) -> Inherited (null)
+    const next: boolean | null =
+      current === undefined || current === null
+        ? true
+        : current === true
+          ? false
+          : null
+    setCategoryChannelDraft((prev) => ({
+      ...prev,
+      [category]: {
+        ...(prev[category] ?? {}),
+        [channel]: next,
+      },
+    }))
   }
 
   const handleSave = async () => {
@@ -207,6 +244,9 @@ function PoliciesEditor({
       expected_version: initial.version,
       ...(Object.keys(changedCategories).length > 0
         ? { categories: changedCategories }
+        : {}),
+      ...(Object.keys(changedCategoryChannels).length > 0
+        ? { category_channels: changedCategoryChannels }
         : {}),
       ...(Object.keys(changedGuardians).length > 0
         ? { guardians: changedGuardians }
@@ -251,7 +291,7 @@ function PoliciesEditor({
         </CardHeader>
         <CardContent className="divide-y pt-0">
           {COMMUNICATION_CATEGORIES.map((category) => {
-            const meta = CATEGORY_LABELS[category]
+            const meta = COMMUNICATION_CATEGORY_META[category]
             const id = `policy-category-${category}`
             return (
               <label
@@ -339,13 +379,113 @@ function PoliciesEditor({
         </CardContent>
       </Card>
 
+      {/* Collapsible Advanced: Category-channel overrides matrix */}
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1">
+              <CardTitle className="text-base">
+                Category channel preferences
+              </CardTitle>
+              <CardDescription>
+                Optional advanced overrides per category. Unset cells inherit
+                the global channel setting. External channels still require
+                provider readiness, consent, and plan entitlement.
+              </CardDescription>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-expanded={showChannelMatrix}
+              onClick={() => setShowChannelMatrix((prev) => !prev)}
+            >
+              {showChannelMatrix ? <ChevronUpIcon /> : <ChevronDownIcon />}
+              {showChannelMatrix ? "Hide matrix" : "Configure overrides"}
+            </Button>
+          </div>
+        </CardHeader>
+        {showChannelMatrix ? (
+          <CardContent className="pt-0">
+            <div className="overflow-x-auto rounded-lg border">
+              <table className="w-full min-w-[540px] text-left text-xs">
+                <thead className="border-b bg-muted/50 text-muted-foreground">
+                  <tr>
+                    <th className="px-3 py-2.5 font-medium">Category</th>
+                    {COMMUNICATION_CHANNELS.map((ch) => (
+                      <th key={ch} className="px-3 py-2.5 text-center font-medium">
+                        {CHANNEL_LABELS[ch]}
+                        <span className="block text-[10px] font-normal">
+                          Global: {initial.channels[ch] ? "On" : "Off"}
+                        </span>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {COMMUNICATION_CATEGORIES.map((category) => {
+                    const meta = COMMUNICATION_CATEGORY_META[category]
+                    const catEnabled = categories[category]
+                    return (
+                      <tr key={category} className={!catEnabled ? "opacity-60" : undefined}>
+                        <td className="px-3 py-2.5 font-medium text-foreground">
+                          {meta.label}
+                          {!catEnabled ? (
+                            <span className="ml-1.5 text-[10px] font-normal text-muted-foreground">
+                              (Category off)
+                            </span>
+                          ) : null}
+                        </td>
+                        {COMMUNICATION_CHANNELS.map((ch) => {
+                          const override = getCellOverride(category, ch)
+                          const inherited = initial.channels[ch]
+                          const stateLabel =
+                            override === true
+                              ? "On"
+                              : override === false
+                                ? "Off"
+                                : `Inherit (${inherited ? "On" : "Off"})`
+                          return (
+                            <td key={ch} className="px-3 py-2 text-center">
+                              <button
+                                type="button"
+                                disabled={disabled || isSaving}
+                                onClick={() => cycleCategoryChannel(category, ch)}
+                                aria-label={`${meta.label} ${CHANNEL_LABELS[ch]}: ${stateLabel}. Click to cycle override.`}
+                                className={
+                                  override === true
+                                    ? "inline-flex min-w-20 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 font-medium text-emerald-700 transition-colors hover:opacity-85 disabled:opacity-50 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                                    : override === false
+                                      ? "inline-flex min-w-20 items-center justify-center rounded-md border border-red-200 bg-red-50 px-2 py-1 font-medium text-red-700 transition-colors hover:opacity-85 disabled:opacity-50 dark:border-red-800 dark:bg-red-950 dark:text-red-300"
+                                      : "inline-flex min-w-20 items-center justify-center rounded-md border border-border bg-muted/40 px-2 py-1 text-muted-foreground transition-colors hover:bg-muted disabled:opacity-50"
+                                }
+                              >
+                                {stateLabel}
+                              </button>
+                            </td>
+                          )
+                        })}
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Click any cell to cycle: Inherit → On → Off → Inherit. Saving clears
+              overridden cells back to inheritance when set to Inherit.
+            </p>
+          </CardContent>
+        ) : null}
+      </Card>
+
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Quiet hours</CardTitle>
           <CardDescription>
-            Evaluated in the institute timezone ({initial.timezone}). Eligible
-            messages falling inside quiet hours are deferred rather than
-            dropped.
+            Evaluated in the institute timezone ({initial.timezone}). Applies to
+            eligible external communication and defers delivery rather than
+            dropping it. In-app notifications are not delayed by quiet hours.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4 pt-0">

@@ -5,7 +5,10 @@ import {
   communicationCategorySchema,
   communicationUuidSchema,
 } from "./communication.schema"
-import { COMMUNICATION_CATEGORIES } from "./constants"
+import {
+  COMMUNICATION_CATEGORIES,
+  COMMUNICATION_CHANNELS,
+} from "./constants"
 
 export const CONSENT_ACTIONS = ["consent", "revoke", "opt_out"] as const
 export const CONSENT_STATES = [
@@ -26,6 +29,30 @@ const partialCategoryShape = Object.fromEntries(
   (typeof COMMUNICATION_CATEGORIES)[number],
   z.ZodOptional<z.ZodBoolean>
 >
+
+const partialChannelOverrideShape = Object.fromEntries(
+  COMMUNICATION_CHANNELS.map((key) => [
+    key,
+    z.boolean().nullable().optional(),
+  ])
+) as Record<
+  (typeof COMMUNICATION_CHANNELS)[number],
+  z.ZodOptional<z.ZodNullable<z.ZodBoolean>>
+>
+
+const partialCategoryChannelsShape = Object.fromEntries(
+  COMMUNICATION_CATEGORIES.map((key) => [
+    key,
+    z.object(partialChannelOverrideShape).strict().optional(),
+  ])
+) as Record<
+  (typeof COMMUNICATION_CATEGORIES)[number],
+  z.ZodOptional<z.ZodObject<typeof partialChannelOverrideShape>>
+>
+
+export const institutePoliciesCategoryChannelsSchema = z
+  .object(partialCategoryChannelsShape)
+  .strict()
 
 export const institutePoliciesGuardiansSchema = z
   .object({
@@ -51,15 +78,27 @@ export const updateInstitutePoliciesPayloadSchema = z
   .object({
     expected_version: z.number().int().min(0).max(2147483646),
     categories: z.object(partialCategoryShape).strict().optional(),
+    category_channels: institutePoliciesCategoryChannelsSchema.optional(),
     guardians: institutePoliciesGuardiansSchema.optional(),
     quiet_hours: institutePoliciesQuietHoursSchema.optional(),
+    low_credit_threshold_micro_paise: z
+      .number()
+      .int()
+      .positive()
+      .max(Number.MAX_SAFE_INTEGER)
+      .nullable()
+      .optional(),
   })
   .strict()
   .refine(
     (payload) =>
       Object.keys(payload.categories ?? {}).length > 0 ||
+      Object.values(payload.category_channels ?? {}).some(
+        (entry) => entry && Object.keys(entry).length > 0
+      ) ||
       Object.keys(payload.guardians ?? {}).length > 0 ||
-      Object.keys(payload.quiet_hours ?? {}).length > 0,
+      Object.keys(payload.quiet_hours ?? {}).length > 0 ||
+      payload.low_credit_threshold_micro_paise !== undefined,
     { message: "Provide at least one policy change." }
   )
 

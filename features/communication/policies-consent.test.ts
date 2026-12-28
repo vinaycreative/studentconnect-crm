@@ -61,9 +61,18 @@ describe("institute policies & recipient consent (COM-FE-08)", () => {
     assert.equal(
       updateInstitutePoliciesPayloadSchema.safeParse({
         expected_version: 1,
-        categories: { fees: false },
+        categories: { fees: false, subscription: true },
+        category_channels: { fees: { sms: true, whatsapp: null } },
         guardians: { enabled: true, targeting: "primary" },
         quiet_hours: { enabled: true, start: "21:00", end: "08:00" },
+        low_credit_threshold_micro_paise: null,
+      }).success,
+      true
+    )
+    assert.equal(
+      updateInstitutePoliciesPayloadSchema.safeParse({
+        expected_version: 1,
+        category_channels: { fees: { sms: false } },
       }).success,
       true
     )

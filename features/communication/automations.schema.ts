@@ -54,6 +54,7 @@ export const REMINDER_POLICY_KEYS = [
   "fee_overdue",
   "assignment_deadline",
   "exam_schedule",
+  "subscription_expiry",
 ] as const
 
 const unique = <T,>(items: T[]) => items.length === new Set(items).size
@@ -104,6 +105,10 @@ export const examScheduleReminderSchema = targetPolicySchema.extend({
   hours_before: z.number().int().min(1).max(168),
 })
 
+export const subscriptionExpiryReminderSchema = targetPolicySchema.extend({
+  days_before: offsetsSchema(1, 90),
+})
+
 export const remindersMapSchema = z
   .object({
     enquiry_follow_up: enquiryFollowUpReminderSchema.optional(),
@@ -111,6 +116,7 @@ export const remindersMapSchema = z
     fee_overdue: feeOverdueReminderSchema.optional(),
     assignment_deadline: assignmentDeadlineReminderSchema.optional(),
     exam_schedule: examScheduleReminderSchema.optional(),
+    subscription_expiry: subscriptionExpiryReminderSchema.optional(),
   })
   .strict()
 
@@ -126,7 +132,10 @@ export const patchEventsPolicyPayloadSchema = z
   .object({
     expected_version: z.number().int().min(0).max(POLICY_VERSION_MAX),
     events: z
-      .partialRecord(z.enum(CONFIGURABLE_EVENT_TYPES), targetPolicySchema)
+      .partialRecord(
+        z.enum(CONFIGURABLE_EVENT_TYPES),
+        targetPolicySchema.nullable()
+      )
       .refine((obj) => Object.keys(obj).length > 0, {
         message: "Provide at least one event policy change.",
       }),
