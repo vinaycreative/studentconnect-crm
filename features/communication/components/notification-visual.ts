@@ -1,9 +1,13 @@
 import {
+  AlertTriangleIcon,
+  AwardIcon,
   BellIcon,
   BookOpenCheckIcon,
+  CalendarClockIcon,
   CalendarDaysIcon,
   ClipboardCheckIcon,
   ClipboardListIcon,
+  CrownIcon,
   GlobeIcon,
   GraduationCapIcon,
   MegaphoneIcon,
@@ -22,8 +26,50 @@ export function getNotificationVisual(notification: CrmNotification): {
   tile: string
   categoryLabel: string | null
 } {
+  const type = notification.notification_type
+  if (
+    type === "communication.credits_low" ||
+    type === "communication.credits_depleted" ||
+    type === "communication.manual_credit_adjusted" ||
+    type === "communication.provider_config_status_changed" ||
+    type === "communication.delivery_terminal_failure"
+  ) {
+    return {
+      icon: AlertTriangleIcon,
+      tile: "bg-destructive/10 text-destructive",
+      categoryLabel: "Operational",
+    }
+  }
+  if (type.startsWith("subscription.")) {
+    return {
+      icon: CrownIcon,
+      tile: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+      categoryLabel: "Subscription",
+    }
+  }
+  if (type.includes("reminder") || type.includes("follow_up_due")) {
+    return {
+      icon: CalendarClockIcon,
+      tile: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
+      categoryLabel: "Reminder",
+    }
+  }
+
   const resourceType = getNotificationResourceType(notification.action_data)
   switch (resourceType) {
+    case "platform_subscription":
+      return {
+        icon: CrownIcon,
+        tile: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+        categoryLabel: "Subscription",
+      }
+    case "communication_credit_ledger":
+    case "communication_provider_config":
+      return {
+        icon: AlertTriangleIcon,
+        tile: "bg-destructive/10 text-destructive",
+        categoryLabel: "Operational",
+      }
     case "institute_member_invitation":
       return {
         icon: UserCheckIcon,
@@ -32,6 +78,7 @@ export function getNotificationVisual(notification: CrmNotification): {
       }
     case "enquiry":
     case "student_enquiry":
+    case "student_enquiry_followup":
       return {
         icon: MessageSquareTextIcon,
         tile: "bg-brand/15 text-brand",
@@ -56,12 +103,14 @@ export function getNotificationVisual(notification: CrmNotification): {
         categoryLabel: "Batch",
       }
     case "student_achievement":
+    case "academic_exam_reward":
       return {
-        icon: GraduationCapIcon,
+        icon: AwardIcon,
         tile: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
         categoryLabel: "Achievement",
       }
     case "fee_agreement":
+    case "fee_installment":
       return {
         icon: WalletIcon,
         tile: "bg-amber-500/10 text-amber-600 dark:text-amber-400",

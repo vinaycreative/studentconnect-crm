@@ -14,6 +14,7 @@ import {
 import {
   formatNotificationTimestamp,
   formatUnreadNotificationBadge,
+  getNotificationActionLabel,
   resolveNotificationDestination,
 } from "./notifications.utils"
 
@@ -127,6 +128,73 @@ describe("CRM notifications (COM-FE-03)", () => {
         action: "view",
       }),
       "/communication/announcements"
+    )
+    // COM-FE-28 subscription & operational notifications
+    assert.equal(
+      resolveNotificationDestination({
+        resource_type: "platform_subscription",
+        resource_id: RESOURCE_ID,
+        action: "view",
+      }),
+      "/settings/subscription"
+    )
+    assert.equal(
+      getNotificationActionLabel(
+        { resource_type: "platform_subscription", action: "view" },
+        "subscription.expiring"
+      ),
+      "Renew subscription"
+    )
+    assert.equal(
+      resolveNotificationDestination({
+        resource_type: "communication_credit_ledger",
+        resource_id: RESOURCE_ID,
+        action: "view",
+      }),
+      "/communication/settings/usage/credits"
+    )
+    assert.equal(
+      resolveNotificationDestination({
+        resource_type: "communication_provider_config",
+        resource_id: RESOURCE_ID,
+        action: "view",
+      }),
+      "/communication/settings/channels/providers"
+    )
+    assert.equal(
+      resolveNotificationDestination(
+        {
+          resource_type: "communication_request",
+          resource_id: RESOURCE_ID,
+          action: "view",
+        },
+        "communication.delivery_terminal_failure"
+      ),
+      "/communication/history"
+    )
+    assert.equal(
+      getNotificationActionLabel(
+        { resource_type: "communication_request", action: "view" },
+        "communication.delivery_terminal_failure"
+      ),
+      "View history"
+    )
+    // Legacy compatibility
+    assert.equal(
+      resolveNotificationDestination({
+        resource_type: "student_enquiry_followup",
+        resource_id: RESOURCE_ID,
+        action: "view",
+      }),
+      "/enquiries"
+    )
+    assert.equal(
+      resolveNotificationDestination({
+        resource_type: "fee_installment",
+        resource_id: RESOURCE_ID,
+        action: "view",
+      }),
+      "/fees"
     )
     // Reject unsupported resource types, non-view actions, and external URLs.
     assert.equal(

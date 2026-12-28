@@ -11,7 +11,8 @@ import { communicationUuidSchema } from "./communication.schema"
  * actions are rejected and return `null`.
  */
 export function resolveNotificationDestination(
-  actionData: Record<string, unknown> | null | undefined
+  actionData: Record<string, unknown> | null | undefined,
+  notificationType?: string | null
 ): string | null {
   if (!actionData || typeof actionData !== "object") {
     return null
@@ -36,6 +37,7 @@ export function resolveNotificationDestination(
       return "/members"
     case "enquiry":
     case "student_enquiry":
+    case "student_enquiry_followup":
       return "/enquiries"
     case "student":
       return resourceId ? `/students/${resourceId}` : "/students"
@@ -44,10 +46,12 @@ export function resolveNotificationDestination(
     case "student_batch_assignment":
       return "/batches"
     case "fee_agreement":
+    case "fee_installment":
       return "/fees"
     case "academic_exam":
       return resourceId ? `/examinations/${resourceId}` : "/examinations"
     case "academic_exam_result":
+    case "academic_exam_reward":
       return "/examinations"
     case "academic_material":
       return "/materials"
@@ -61,14 +65,79 @@ export function resolveNotificationDestination(
       return "/achievements"
     case "institute_website":
       return "/website"
+    case "platform_subscription":
+      return "/settings/subscription"
     case "communication_credit_purchase":
+    case "communication_credit_ledger":
       return "/communication/settings/usage/credits"
+    case "communication_provider_config":
+      return "/communication/settings/channels/providers"
     case "announcement":
       return "/communication/announcements"
     case "communication_request":
-      return "/communication/messages"
+      return notificationType === "communication.delivery_terminal_failure"
+        ? "/communication/history"
+        : "/communication/messages"
     default:
       return null
+  }
+}
+
+export function getNotificationActionLabel(
+  actionData: Record<string, unknown> | null | undefined,
+  notificationType?: string | null
+): string {
+  const resourceType = getNotificationResourceType(actionData)
+  switch (resourceType) {
+    case "enquiry":
+    case "student_enquiry":
+    case "student_enquiry_followup":
+      return "View enquiry"
+    case "student":
+      return "View student"
+    case "student_enrollment":
+      return "View admission"
+    case "student_batch_assignment":
+      return "View batch"
+    case "fee_agreement":
+    case "fee_installment":
+      return "View fees"
+    case "platform_subscription":
+      return notificationType?.includes("expired") ||
+        notificationType?.includes("expiring")
+        ? "Renew subscription"
+        : "View subscription"
+    case "communication_credit_purchase":
+    case "communication_credit_ledger":
+      return "View credits"
+    case "communication_provider_config":
+      return "View providers"
+    case "communication_request":
+      return notificationType === "communication.delivery_terminal_failure"
+        ? "View history"
+        : "View message"
+    case "announcement":
+      return "View announcement"
+    case "institute_website":
+      return "View website"
+    case "academic_exam":
+    case "academic_exam_result":
+    case "academic_exam_reward":
+      return "View exam"
+    case "academic_assignment":
+      return "View assignment"
+    case "academic_material":
+      return "View material"
+    case "academic_lecture":
+      return "View lecture"
+    case "academic_holiday":
+      return "View holiday"
+    case "institute_member_invitation":
+      return "View members"
+    case "student_achievement":
+      return "View achievements"
+    default:
+      return "Open"
   }
 }
 

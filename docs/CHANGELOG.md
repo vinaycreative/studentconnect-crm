@@ -1,3 +1,13 @@
+## COM-FE-28 Notification Center & Operational Notification Integration — 2026-12-28
+
+**Updated**
+
+- Extended `features/communication/notifications.utils.ts` with canonical COM-BE-36 resource routing (`platform_subscription` → `/settings/subscription`, `communication_credit_ledger` → `/communication/settings/usage/credits`, `communication_provider_config` → `/communication/settings/channels/providers`, `communication.delivery_terminal_failure` → `/communication/history`, `academic_exam_reward` → `/examinations`) plus legacy compatibility (`student_enquiry_followup`, `fee_installment`) and centralized `getNotificationActionLabel`.
+- Extended `features/communication/components/notification-visual.ts` for `Subscription`, `Operational`, and `Reminder` notification types/categories using existing CRM icons and tokens, keeping safe generic fallback for unknown notification types.
+- Added a compact `Preferences` footer link (`/communication/settings/notifications`) to the global header bell dropdown (`components/layout/notifications-menu.tsx`) and passed `notification_type` into destination resolution.
+- Simplified `NotificationCenterView` primary tabs to `All` and `Unread`, added a compact server-side `notification_type` filter dropdown covering verified enquiry, website, subscription, credit, provider, delivery-failure, and invitation types, and replaced generic `Open` buttons with human-readable action labels (`View enquiry`, `Renew subscription`, `View credits`, `View providers`, `View history`, etc.).
+- Added COM-FE-28 regression tests in `features/communication/notifications.test.ts`. No backend code was modified; live website enquiry E2E verification requires restarting the local backend & worker after the server restart.
+
 ## COM-FE-27 Contextual Communication Across CRM Modules — 2026-12-28
 
 **Built**

@@ -9,9 +9,9 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; centralized backend API/auth/tenancy contracts `[PENDING CLARIFICATION]` before API-backed features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** COM-FE-27 Contextual Communication Across CRM Modules — implemented on `feature/com-fe-27-contextual-communication` (automated checks running/pending review)
-- **Current Phase:** Milestone 06 — CRM Communication Refinement (`COM-FE-23`–`COM-FE-26` merged into `features/notification`; `COM-FE-27` ready for review). Production activation remains **NOT READY**. Milestone 05 cross-tenant and full permission/asset safety verification remains incomplete, so that milestone is not ready to close.
-- **Active Branch:** `feature/com-fe-27-contextual-communication` (branched from `features/notification` at `bea5542`).
+- **Current Task:** COM-FE-28 Notification Center & Operational Notification Integration — implemented on `feature/com-fe-28-notification-center-integration` (automated checks running/pending review)
+- **Current Phase:** Milestone 06 — CRM Communication Refinement (`COM-FE-23`–`COM-FE-27` merged into `features/notification`; `COM-FE-28` ready for review). Production activation remains **NOT READY**. Milestone 05 cross-tenant and full permission/asset safety verification remains incomplete, so that milestone is not ready to close.
+- **Active Branch:** `feature/com-fe-28-notification-center-integration` (branched from `features/notification` at `2395c28`).
 - **Human Approval Required:** Do not merge the website integration branch into `dev` without explicit approval.
 - **Blocked:** Exercise cross-tenant denial between the supplied account and existing separate local institute fixture; establish a restricted user fixture; complete permission-removal, logout, protected-asset, expiry and lifecycle coverage.
 
