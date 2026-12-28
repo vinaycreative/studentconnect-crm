@@ -23,6 +23,13 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 
@@ -40,6 +47,7 @@ import type {
 import {
   formatNotificationTimestamp,
   formatUnreadNotificationBadge,
+  getNotificationActionLabel,
   resolveNotificationDestination,
 } from "../notifications.utils"
 import { getNotificationVisual } from "./notification-visual"
@@ -52,7 +60,35 @@ const READ_STATUS_TABS: ReadonlyArray<{
 }> = [
   { value: "all", label: "All" },
   { value: "unread", label: "Unread" },
-  { value: "read", label: "Read" },
+]
+
+/** Verified backend `notification_type` values supported for server-side filtering. */
+const NOTIFICATION_TYPE_FILTERS: ReadonlyArray<{
+  value: string
+  label: string
+}> = [
+  { value: "all", label: "All types" },
+  { value: "enquiry.created", label: "New enquiries" },
+  { value: "enquiry.assigned", label: "Assigned enquiries" },
+  { value: "enquiry.follow_up_due", label: "Follow-up reminders" },
+  { value: "website.publication_changed", label: "Website updates" },
+  { value: "subscription.trial_started", label: "Trial started" },
+  { value: "subscription.expiring", label: "Subscription expiring" },
+  { value: "subscription.expired", label: "Subscription expired" },
+  { value: "subscription.renewed", label: "Subscription renewed" },
+  { value: "communication.purchase_confirmed", label: "Credit purchases" },
+  { value: "communication.credits_low", label: "Low credits" },
+  { value: "communication.credits_depleted", label: "Credits depleted" },
+  { value: "communication.manual_credit_adjusted", label: "Credit adjustments" },
+  {
+    value: "communication.provider_config_status_changed",
+    label: "Provider issues",
+  },
+  {
+    value: "communication.delivery_terminal_failure",
+    label: "Delivery failures",
+  },
+  { value: "member_invitation_issued", label: "Invitations" },
 ]
 
 function formatFullTimestamp(value: string): string | undefined {
@@ -63,6 +99,7 @@ function formatFullTimestamp(value: string): string | undefined {
 export function NotificationCenterView() {
   const router = useRouter()
   const [readStatus, setReadStatus] = useState<NotificationReadStatus>("all")
+  const [notificationType, setNotificationType] = useState<string>("all")
   const [offset, setOffset] = useState(0)
   const [pendingId, setPendingId] = useState<string | null>(null)
 
@@ -71,6 +108,9 @@ export function NotificationCenterView() {
     limit: PAGE_LIMIT,
     offset,
     read_status: readStatus,
+    ...(notificationType !== "all"
+      ? { notification_type: notificationType }
+      : {}),
   })
   const markReadMutation = useMarkNotificationRead()
   const markAllReadMutation = useMarkAllNotificationsRead()
@@ -110,7 +150,10 @@ export function NotificationCenterView() {
   }
 
   const handleOpenNotification = async (notification: CrmNotification) => {
-    const destination = resolveNotificationDestination(notification.action_data)
+    const destination = resolveNotificationDestination(
+      notification.action_data,
+      notification.notification_type
+    )
     if (notification.read_at === null) {
       const ok = await handleMarkAsRead(notification)
       if (!ok) {
@@ -257,18 +300,43 @@ export function NotificationCenterView() {
           })}
         </div>
 
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={listQuery.isFetching}
-          onClick={() => {
-            void listQuery.refetch()
-            void unreadQuery.refetch()
-          }}
-        >
-          <RefreshCwIcon className={cn(listQuery.isFetching && "animate-spin")} />
-          Refresh
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Select
+            value={notificationType}
+            onValueChange={(value) => {
+              if (value) {
+                setNotificationType(value)
+                setOffset(0)
+              }
+            }}
+          >
+            <SelectTrigger
+              aria-label="Filter notifications by type"
+              className="w-48"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {NOTIFICATION_TYPE_FILTERS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={listQuery.isFetching}
+            onClick={() => {
+              void listQuery.refetch()
+              void unreadQuery.refetch()
+            }}
+          >
+            <RefreshCwIcon className={cn(listQuery.isFetching && "animate-spin")} />
+            Refresh
+          </Button>
+        </div>
       </div>
 
       <Card className="overflow-hidden py-0">
@@ -324,7 +392,12 @@ export function NotificationCenterView() {
               const isUnread = notification.read_at === null
               const isSaving = pendingId === notification.id
               const destination = resolveNotificationDestination(
-                notification.action_data
+                notification.action_data,
+                notification.notification_type
+              )
+              const actionLabel = getNotificationActionLabel(
+                notification.action_data,
+                notification.notification_type
               )
               const relativeTime = formatNotificationTimestamp(
                 notification.created_at
@@ -412,7 +485,7 @@ export function NotificationCenterView() {
                         disabled={isSaving}
                         onClick={() => void handleOpenNotification(notification)}
                       >
-                        Open
+                        {actionLabel}
                         <ArrowRightIcon />
                       </Button>
                     ) : null}

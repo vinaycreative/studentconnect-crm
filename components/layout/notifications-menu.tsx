@@ -72,7 +72,10 @@ export function NotificationsMenu() {
   }
 
   const handleNotificationSelect = async (notification: CrmNotification) => {
-    const destination = resolveNotificationDestination(notification.action_data)
+    const destination = resolveNotificationDestination(
+      notification.action_data,
+      notification.notification_type
+    )
 
     if (notification.read_at === null) {
       if (pendingId === notification.id || markReadMutation.isPending) {
@@ -314,12 +317,20 @@ export function NotificationsMenu() {
         </div>
 
         <DropdownMenuSeparator />
-        <DropdownMenuItem
-          render={<Link href="/communication/notifications" />}
-          className="justify-center rounded-lg py-2 text-xs font-medium text-muted-foreground hover:text-foreground"
-        >
-          View all notifications
-        </DropdownMenuItem>
+        <div className="flex items-center justify-between gap-1 px-1 py-0.5">
+          <DropdownMenuItem
+            render={<Link href="/communication/notifications" />}
+            className="flex-1 justify-center rounded-lg py-2 text-xs font-medium text-muted-foreground hover:text-foreground"
+          >
+            View all notifications
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            render={<Link href="/communication/settings/notifications" />}
+            className="justify-center rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground"
+          >
+            Preferences
+          </DropdownMenuItem>
+        </div>
       </DropdownMenuContent>
     </DropdownMenu>
   )
