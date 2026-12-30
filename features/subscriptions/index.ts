@@ -8,6 +8,10 @@ export {
   getSubscriptionHistory,
   getSubscriptionUsage,
 } from "./api"
+export {
+  ResourceQuotaBadge,
+  type ResourceQuotaBadgeProps,
+} from "./components/resource-quota-badge"
 export { SubscriptionOverviewView } from "./components/subscription-overview-view"
 export {
   SidebarTrialBanner,
@@ -26,6 +30,7 @@ export {
 } from "./errors"
 export { useCurrentSubscription } from "./hooks/use-current-subscription"
 export { useInstituteEntitlementSnapshot } from "./hooks/use-institute-entitlement-snapshot"
+export { useInvalidateInstituteUsage } from "./hooks/use-invalidate-institute-usage"
 export {
   INSTITUTE_USAGE_READ_PERMISSIONS,
   useInstituteUsage,

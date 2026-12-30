@@ -24,6 +24,7 @@ import {
   XIcon,
 } from "lucide-react"
 
+import { ResourceQuotaBadge } from "@/features/subscriptions"
 import { PageHeader } from "@/components/shared/page-header"
 import { SectionCard } from "@/components/shared/section-card"
 import { StatGrid } from "@/components/shared/stat-grid"
@@ -455,16 +456,19 @@ export function BatchManagementView() {
         title="Batches"
         description="Organize student cohorts by branch, course, optional academic session, capacity, and lifecycle status."
         actions={
-          isAuthReady && capabilities.canManage ? (
-            <Button
-              disabled={!capabilities.canCreateBatch}
-              title={capabilities.createBlockedReason ?? undefined}
-              onClick={openCreateForm}
-            >
-              <PlusIcon data-icon="inline-start" />
-              Create batch
-            </Button>
-          ) : null
+          <div className="flex flex-wrap items-center gap-2">
+            <ResourceQuotaBadge featureKey="batches.limit" label="Batches" />
+            {isAuthReady && capabilities.canManage ? (
+              <Button
+                disabled={!capabilities.canCreateBatch}
+                title={capabilities.createBlockedReason ?? undefined}
+                onClick={openCreateForm}
+              >
+                <PlusIcon data-icon="inline-start" />
+                Create batch
+              </Button>
+            ) : null}
+          </div>
         }
       />
 

@@ -17,6 +17,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
+import { ResourceQuotaBadge } from "@/features/subscriptions"
 import { PageHeader } from "@/components/shared/page-header"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -337,6 +338,7 @@ export function SenderIdentitiesView() {
         description="Manage email, SMS, and WhatsApp sender identities, simulated verification state, and per-provider defaults."
         actions={
           <>
+            <ResourceQuotaBadge featureKey="communication.senders.limit" label="Senders" />
             <Button
               variant="ghost"
               size="sm"
