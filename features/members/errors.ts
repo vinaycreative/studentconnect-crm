@@ -1,3 +1,4 @@
+import { getSharedSubscriptionErrorMessage } from "@/features/subscriptions/errors"
 import { HttpError } from "@/lib/http"
 
 const MEMBER_PERMISSION_ERROR_CODES = new Set([
@@ -9,6 +10,7 @@ const MEMBER_PERMISSION_ERROR_CODES = new Set([
   "OWNER_PROTECTED",
   "OWNER_BRANCH_ACCESS_PROTECTED",
   "SUBSCRIPTION_REQUIRED",
+  "SUBSCRIPTION_READ_ONLY",
 ])
 
 export function isMemberPermissionError(error: unknown): boolean {
@@ -83,6 +85,8 @@ export function getMemberErrorMessage(
       return "The primary institute owner must retain access to all branches."
     case "SUBSCRIPTION_REQUIRED":
       return "An active subscription or trial is required for member and invitation changes."
+    case "SUBSCRIPTION_READ_ONLY":
+      return getSharedSubscriptionErrorMessage(error) ?? fallback
     case "INSTITUTE_NOT_ACTIVE":
       return "The institute must be active to manage members or invitations."
     case "MEMBER_NOT_FOUND":

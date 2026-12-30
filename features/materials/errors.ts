@@ -1,3 +1,4 @@
+import { getSharedSubscriptionErrorMessage } from "@/features/subscriptions/errors"
 import { HttpError } from "@/lib/http"
 
 const messages: Record<string, string> = {
@@ -13,5 +14,8 @@ const messages: Record<string, string> = {
   VALIDATION_ERROR: "Check the material details and audience, then try again.",
 }
 export function getMaterialErrorMessage(error: unknown, fallback = "Couldn't complete the material request.") {
+  if (error instanceof HttpError && error.code === "SUBSCRIPTION_READ_ONLY") {
+    return getSharedSubscriptionErrorMessage(error) ?? fallback
+  }
   return error instanceof HttpError ? messages[error.code ?? ""] ?? error.message ?? fallback : fallback
 }

@@ -1,3 +1,4 @@
+import { getSharedSubscriptionErrorMessage } from "@/features/subscriptions/errors"
 import { HttpError } from "@/lib/http"
 
 const PROFESSOR_PERMISSION_ERROR_CODES = new Set([
@@ -8,6 +9,7 @@ const PROFESSOR_PERMISSION_ERROR_CODES = new Set([
   "OWNER_PROTECTED",
   "PRIVILEGE_ESCALATION",
   "SUBSCRIPTION_REQUIRED",
+  "SUBSCRIPTION_READ_ONLY",
   "ENTITLEMENT_DISABLED",
   "ENTITLEMENT_LIMIT_EXCEEDED",
 ])
@@ -83,6 +85,8 @@ export function getProfessorErrorMessage(
       return "You cannot assign roles or permissions that exceed your own authority."
     case "SUBSCRIPTION_REQUIRED":
       return "An active subscription or trial is required for professor changes."
+    case "SUBSCRIPTION_READ_ONLY":
+      return getSharedSubscriptionErrorMessage(error) ?? fallback
     case "ENTITLEMENT_DISABLED":
       return "This staff operation is disabled on your current subscription plan."
     case "ENTITLEMENT_LIMIT_EXCEEDED":
@@ -183,6 +187,8 @@ export function getProfessorExpertiseErrorMessage(
       return "This professor is outside your authorized branch scope."
     case "SUBSCRIPTION_REQUIRED":
       return "An active subscription or trial is required for subject expertise changes."
+    case "SUBSCRIPTION_READ_ONLY":
+      return getSharedSubscriptionErrorMessage(error) ?? fallback
     case "ENTITLEMENT_DISABLED":
       return "Academic management (academic.enabled) is not enabled on your current subscription plan."
     case "PROFESSOR_NOT_FOUND":

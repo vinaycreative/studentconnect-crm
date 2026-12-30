@@ -1,3 +1,4 @@
+import { getSharedSubscriptionErrorMessage } from "@/features/subscriptions/errors"
 import { HttpError } from "@/lib/http"
 
 const BRANCH_ERROR_MESSAGES: Readonly<Record<string, string>> = {
@@ -49,6 +50,10 @@ export function getBranchErrorMessage(
 ): string {
   if (!(error instanceof HttpError)) {
     return fallback
+  }
+
+  if (error.code === "SUBSCRIPTION_READ_ONLY") {
+    return getSharedSubscriptionErrorMessage(error) ?? fallback
   }
 
   if (error.code && BRANCH_ERROR_MESSAGES[error.code]) {

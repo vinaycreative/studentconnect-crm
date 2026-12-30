@@ -8,6 +8,7 @@ import {
   InstituteScopedContent,
   RouteAuthorizationGuard,
 } from "@/features/institutes"
+import { SubscriptionReadOnlyBanner } from "@/features/subscriptions"
 
 // Shared shell for every CRM page: sidebar, header and the page content.
 // The shell is exactly one screen tall; only <main> scrolls, so the
@@ -25,6 +26,7 @@ export default function CrmLayout({ children }: LayoutProps<"/">) {
               line reaches back to the logo and the content steps right. */}
           <SidebarInset className="relative min-h-0 overflow-clip">
             <Suspense fallback={<div className="h-14 shrink-0 border-b" aria-hidden="true" />}><AppHeader /></Suspense>
+            <SubscriptionReadOnlyBanner />
             <InstituteScopedContent>
               <Suspense fallback={<div className="space-y-3 p-6" aria-busy="true"><div className="h-7 w-48 animate-pulse rounded bg-muted"/><div className="h-40 animate-pulse rounded-xl bg-muted"/></div>}><RouteAuthorizationGuard>{children}</RouteAuthorizationGuard></Suspense>
             </InstituteScopedContent>

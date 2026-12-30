@@ -34,6 +34,7 @@ import {
   getSubscriptionUsage,
 } from "./api"
 import {
+  getSharedSubscriptionErrorMessage,
   getSubscriptionErrorCode,
   getSubscriptionErrorMessage,
   isEntitlementDisabledError,
@@ -935,6 +936,29 @@ describe("FE-22 Subscriptions, Entitlements, Usage & Plans", () => {
     })
 
     assert.equal(getSubscriptionErrorCode(ownerErr), "OWNER_REQUIRED")
+    assert.equal(getSharedSubscriptionErrorMessage(ownerErr), null)
+    assert.equal(
+      getSharedSubscriptionErrorMessage(
+        new HttpError("Permission denied", { status: 403, code: "PERMISSION_DENIED" })
+      ),
+      null
+    )
+    assert.equal(
+      getSharedSubscriptionErrorMessage(readOnlyErr),
+      "Your subscription is in read-only mode. This action is currently unavailable."
+    )
+    assert.equal(
+      getSharedSubscriptionErrorMessage(subErr),
+      "An active subscription is required to perform this action."
+    )
+    assert.equal(
+      getSharedSubscriptionErrorMessage(disabledErr),
+      "This feature is unavailable under your current subscription."
+    )
+    assert.equal(
+      getSharedSubscriptionErrorMessage(conflictLimitErr),
+      "You have reached the resource limit for your current subscription."
+    )
     assert.equal(isOwnerRequiredError(ownerErr), true)
     assert.equal(isSubscriptionRequiredError(subErr), true)
     assert.equal(isSubscriptionReadOnlyError(readOnlyErr), true)
@@ -945,7 +969,7 @@ describe("FE-22 Subscriptions, Entitlements, Usage & Plans", () => {
     assert.match(getSubscriptionErrorMessage(ownerErr), /primary owner/i)
     assert.match(getSubscriptionErrorMessage(subErr), /active subscription/i)
     assert.match(getSubscriptionErrorMessage(readOnlyErr), /read-only/i)
-    assert.match(getSubscriptionErrorMessage(disabledErr), /disabled/i)
+    assert.match(getSubscriptionErrorMessage(disabledErr), /unavailable under your current subscription/i)
     assert.match(getSubscriptionErrorMessage(limitErr), /limit/i)
     assert.match(
       getSubscriptionErrorMessage(

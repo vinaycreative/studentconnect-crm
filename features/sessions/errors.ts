@@ -1,3 +1,4 @@
+import { getSharedSubscriptionErrorMessage } from "@/features/subscriptions/errors"
 import { HttpError } from "@/lib/http"
 
 const SESSION_PERMISSION_ERROR_CODES = new Set([
@@ -6,6 +7,7 @@ const SESSION_PERMISSION_ERROR_CODES = new Set([
   "CROSS_TENANT_ACCESS_DENIED",
   "BRANCH_ACCESS_DENIED",
   "SUBSCRIPTION_REQUIRED",
+  "SUBSCRIPTION_READ_ONLY",
   "ENTITLEMENT_DISABLED",
 ])
 
@@ -100,6 +102,10 @@ export function getAcademicSessionErrorMessage(
 
   if (error.code === "VALIDATION_ERROR") {
     return error.message || SESSION_ERROR_MESSAGES.VALIDATION_ERROR
+  }
+
+  if (error.code === "SUBSCRIPTION_READ_ONLY") {
+    return getSharedSubscriptionErrorMessage(error) ?? fallback
   }
 
   if (error.code && SESSION_ERROR_MESSAGES[error.code]) {

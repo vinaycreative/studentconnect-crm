@@ -1,3 +1,4 @@
+import { getSharedSubscriptionErrorMessage } from "@/features/subscriptions/errors"
 import { HttpError } from "@/lib/http"
 
 const ROLE_ERROR_MESSAGES: Readonly<Record<string, string>> = {
@@ -45,6 +46,10 @@ export function getRoleErrorMessage(
 ): string {
   if (!(error instanceof HttpError)) {
     return fallback
+  }
+
+  if (error.code === "SUBSCRIPTION_READ_ONLY") {
+    return getSharedSubscriptionErrorMessage(error) ?? fallback
   }
 
   if (error.code && ROLE_ERROR_MESSAGES[error.code]) {

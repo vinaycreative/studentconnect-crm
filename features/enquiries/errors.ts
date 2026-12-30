@@ -1,10 +1,12 @@
+import { getSharedSubscriptionErrorMessage } from "@/features/subscriptions/errors"
 import { HttpError } from "@/lib/http"
 
-const permissionCodes = new Set(["PERMISSION_DENIED", "INSTITUTE_ACCESS_DENIED", "CROSS_TENANT_ACCESS_DENIED", "SUBSCRIPTION_REQUIRED", "BRANCH_ACCESS_DENIED", "BRANCH_INACTIVE", "ENTITLEMENT_DISABLED"])
+const permissionCodes = new Set(["PERMISSION_DENIED", "INSTITUTE_ACCESS_DENIED", "CROSS_TENANT_ACCESS_DENIED", "SUBSCRIPTION_REQUIRED", "SUBSCRIPTION_READ_ONLY", "BRANCH_ACCESS_DENIED", "BRANCH_INACTIVE", "ENTITLEMENT_DISABLED"])
 export function getEnquiryErrorCode(error: unknown) { return error instanceof HttpError ? error.code : undefined }
 export function isEnquiryPermissionError(error: unknown) { return error instanceof HttpError && (error.status === 403 || permissionCodes.has(error.code ?? "")) }
 export function getEnquiryErrorMessage(error: unknown, fallback = "Something went wrong. Please try again.") {
   if (!(error instanceof HttpError)) return fallback
+  if (error.code === "SUBSCRIPTION_READ_ONLY") return getSharedSubscriptionErrorMessage(error) ?? fallback
   const messages: Record<string, string> = {
     VALIDATION_ERROR: "Please review the enquiry details and try again.", PERMISSION_DENIED: "You do not have permission to manage enquiries.",
     SUBSCRIPTION_REQUIRED: "An active subscription is required for enquiry management.", BRANCH_ACCESS_DENIED: "You do not have access to the selected branch.",

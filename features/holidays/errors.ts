@@ -1,3 +1,4 @@
+import { getSharedSubscriptionErrorMessage } from "@/features/subscriptions/errors"
 import { HttpError } from "@/lib/http"
 
 const MESSAGES: Record<string, string> = {
@@ -13,5 +14,6 @@ const MESSAGES: Record<string, string> = {
 
 export function getHolidayErrorMessage(error: unknown, fallback = "Couldn't complete the holiday request.") {
   if (!(error instanceof HttpError)) return fallback
+  if (error.code === "SUBSCRIPTION_READ_ONLY") return getSharedSubscriptionErrorMessage(error) ?? fallback
   return MESSAGES[error.code ?? ""] ?? error.message ?? fallback
 }
