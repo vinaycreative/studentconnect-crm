@@ -32,9 +32,14 @@ export { useSubscriptionHistory } from "./hooks/use-subscription-history"
 export { useSubscriptionUsage } from "./hooks/use-subscription-usage"
 export { planQueryKeys, subscriptionQueryKeys } from "./keys"
 export {
+  DECIMAL_BYTES_PER_GB,
   formatRemainingTrialDays,
+  formatStorageBytes,
+  formatSubscriptionAccessModeLabel,
   formatTrialExpiryDate,
+  formatUsageMetricProgressPercent,
   formatUsageMetricSummary,
+  getEntitlementCategory,
   selectEntitlement,
   selectHasRemainingQuota,
   selectInstituteUsageMetric,

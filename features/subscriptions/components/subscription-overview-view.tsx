@@ -75,19 +75,43 @@ import { useSubscriptionHistory } from "../hooks/use-subscription-history"
 import { useSubscriptionUsage } from "../hooks/use-subscription-usage"
 import {
   formatRemainingTrialDays,
+  formatStorageBytes,
+  formatSubscriptionAccessModeLabel,
   formatTrialExpiryDate,
+  formatUsageMetricProgressPercent,
   formatUsageMetricSummary,
+  getEntitlementCategory,
   selectIsQuotaExhausted,
   selectSubscriptionStatusViewModel,
 } from "../selectors"
 import type {
-  BillingInterval,
   EffectiveEntitlement,
+  PublicPlanEntitlement,
   PublicPlansQuery,
   ResourceUsageMetric,
   Subscription,
   SubscriptionStatus,
 } from "../types"
+
+type SettingsViewTab = "overview" | "plans" | "history"
+
+const CATEGORY_ORDER = [
+  "Institute and people",
+  "Student management",
+  "Academic operations",
+  "Website",
+  "Communication",
+  "File storage",
+  "Other",
+] as const
+
+const KEY_PLAN_COMPARISON_KEYS = [
+  "students.limit",
+  "branches.limit",
+  "employees.limit",
+  "storage.bytes.limit",
+  "communication.email.monthly_allowance",
+] as const
 
 const HISTORY_PAGE_LIMIT = 10
 
@@ -170,6 +194,9 @@ function formatEntitlementLimit(entitlement: EffectiveEntitlement): string {
   if (entitlement.feature_type === "boolean") {
     return "Included"
   }
+  if (entitlement.feature_key === "storage.bytes.limit" && entitlement.limit_value !== null) {
+    return formatStorageBytes(entitlement.limit_value)
+  }
   if (entitlement.unlimited) {
     return "Unlimited"
   }
@@ -179,6 +206,82 @@ function formatEntitlementLimit(entitlement: EffectiveEntitlement): string {
       : `${entitlement.limit_value}`
   }
   return "Plan managed"
+}
+
+function formatPlanEntitlementValue(item: PublicPlanEntitlement): string {
+  if (!item.is_enabled) {
+    return "Disabled"
+  }
+  if (item.feature_type !== "limit") {
+    return "Included"
+  }
+  if (item.limit_value === null) {
+    return "Unlimited"
+  }
+  if (item.feature_key === "storage.bytes.limit") {
+    return formatStorageBytes(item.limit_value)
+  }
+  if (item.feature_key === "communication.email.trial_allowance") {
+    return `${item.limit_value} / trial`
+  }
+  if (item.feature_key === "communication.email.monthly_allowance") {
+    return `${item.limit_value} / month`
+  }
+  if (
+    item.limit_value === 0 &&
+    (item.feature_key === "communication.sms.monthly_allowance" ||
+      item.feature_key === "communication.whatsapp.monthly_allowance")
+  ) {
+    return "0 included (channel enabled)"
+  }
+  return `${item.limit_value} ${item.unit ?? ""}`.trim()
+}
+
+function formatUsageDisplay(metric: ResourceUsageMetric): {
+  primary: string
+  secondary: string
+} {
+  const isStorage = metric.feature_key === "storage.bytes.limit"
+  const fmt = (n: number) => (isStorage ? formatStorageBytes(n) : String(n))
+
+  if (!metric.is_enabled) {
+    return { primary: "Disabled", secondary: "Not included in current plan" }
+  }
+  if (metric.unlimited) {
+    return {
+      primary: metric.used !== null ? `${fmt(metric.used)} used` : "Unlimited",
+      secondary: "Unlimited",
+    }
+  }
+  if (!metric.tracked || metric.used === null) {
+    return {
+      primary: metric.limit_value !== null ? `Limit: ${fmt(metric.limit_value)}` : "Limit unavailable",
+      secondary: "Usage not tracked",
+    }
+  }
+  if (metric.limit_value === null) {
+    return { primary: `${fmt(metric.used)} used`, secondary: "Plan managed" }
+  }
+  const overBy = metric.used - metric.limit_value
+  if (overBy > 0) {
+    return {
+      primary: `${fmt(metric.used)} / ${fmt(metric.limit_value)}`,
+      secondary: `${fmt(overBy)} above limit`,
+    }
+  }
+  if (metric.remaining !== null && metric.remaining <= 0) {
+    return {
+      primary: `${fmt(metric.used)} / ${fmt(metric.limit_value)}`,
+      secondary: "Limit reached",
+    }
+  }
+  return {
+    primary: `${fmt(metric.used)} / ${fmt(metric.limit_value)}`,
+    secondary:
+      metric.remaining !== null
+        ? `${fmt(metric.remaining)} available`
+        : "Remaining count unavailable",
+  }
 }
 
 function UsageStatusBadge({ metric }: { metric: ResourceUsageMetric }) {
@@ -192,6 +295,18 @@ function UsageStatusBadge({ metric }: { metric: ResourceUsageMetric }) {
       </Badge>
     )
   }
+  if (
+    metric.tracked &&
+    metric.used !== null &&
+    metric.limit_value !== null &&
+    metric.used > metric.limit_value
+  ) {
+    return (
+      <Badge className="bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300">
+        Over quota
+      </Badge>
+    )
+  }
   if (selectIsQuotaExhausted(metric)) {
     return (
       <Badge className="bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300">
@@ -200,7 +315,7 @@ function UsageStatusBadge({ metric }: { metric: ResourceUsageMetric }) {
     )
   }
   if (!metric.tracked || metric.used === null) {
-    return <Badge variant="secondary">Unavailable</Badge>
+    return <Badge variant="secondary">Untracked</Badge>
   }
   return (
     <Badge className="bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300">
@@ -214,16 +329,26 @@ function SubscriptionSummaryRow({
 }: {
   subscription: Subscription
 }) {
+  const isTrial = subscription.is_trial || subscription.subscription_type === "trial"
+  const remainingLabel = formatRemainingTrialDays(subscription.remaining_days, {
+    isActive:
+      subscription.effective_status === "active" ||
+      subscription.effective_status === "trial",
+  })
+
   return (
     <div className="grid gap-3 rounded-xl border bg-muted/20 p-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
       <div>
-        <p className="text-xs text-muted-foreground">Plan & code</p>
+        <p className="text-xs text-muted-foreground">Plan &amp; classification</p>
         <p className="font-medium">
           {subscription.plan?.name ?? "Plan"}{" "}
           <span className="font-mono text-xs text-muted-foreground">
             ({subscription.subscription_code})
           </span>
         </p>
+        <Badge variant="outline" className="mt-1">
+          {isTrial ? "Free trial" : "Paid"}
+        </Badge>
       </div>
       <div>
         <p className="text-xs text-muted-foreground">Stored / effective status</p>
@@ -233,10 +358,13 @@ function SubscriptionSummaryRow({
         </div>
       </div>
       <div>
-        <p className="text-xs text-muted-foreground">Price & interval</p>
+        <p className="text-xs text-muted-foreground">
+          {isTrial ? "Trial term" : "Agreed price & interval"}
+        </p>
         <p className="font-medium tabular-nums">
-          {formatMoney(subscription.agreed_price, subscription.currency)} ·{" "}
-          {subscription.billing_interval}
+          {isTrial
+            ? remainingLabel ?? "Free trial"
+            : `${formatMoney(subscription.agreed_price, subscription.currency)} · ${subscription.billing_interval === "annual" ? "yearly" : subscription.billing_interval}`}
         </p>
       </div>
       <div>
@@ -362,7 +490,15 @@ function PlanDetailDialog({
                         {formatMoney(version.price, version.currency)}
                       </span>
                       <Badge variant="secondary">
-                        {version.billing_interval}
+                        {version.billing_interval === "annual"
+                          ? "Yearly"
+                          : version.billing_interval}
+                      </Badge>
+                      <Badge variant="outline">
+                        {version.plan_type === "trial" ? "Trial" : "Commercial"}
+                      </Badge>
+                      <Badge variant="outline">
+                        {version.price_includes_gst ? "Incl. GST" : "Excl. GST"}
                       </Badge>
                       <Badge variant="outline">
                         v{version.version_number}
@@ -371,7 +507,7 @@ function PlanDetailDialog({
                     <div className="text-xs text-muted-foreground">
                       {version.trial_days > 0
                         ? `Catalog trial: ${version.trial_days} days (first-time eligible accounts)`
-                        : "No catalog trial"}
+                        : "Annual commercial offer"}
                     </div>
                   </div>
 
@@ -381,34 +517,45 @@ function PlanDetailDialog({
 
                   <Separator />
 
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {version.entitlements.map((item) => (
-                      <div
-                        key={item.feature_key}
-                        className="flex items-center justify-between gap-2 rounded-lg border bg-muted/20 px-3 py-2 text-xs"
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate font-medium">
-                            {item.feature_name}
+                  <div className="space-y-4">
+                    {CATEGORY_ORDER.map((category) => {
+                      const items = version.entitlements.filter(
+                        (item) => getEntitlementCategory(item.feature_key) === category
+                      )
+                      if (items.length === 0) {
+                        return null
+                      }
+                      return (
+                        <div key={category} className="space-y-2">
+                          <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
+                            {category}
                           </p>
-                          <p className="truncate font-mono text-[11px] text-muted-foreground">
-                            {item.feature_key} · {item.entitlement_scope}
-                          </p>
+                          <div className="grid gap-2 sm:grid-cols-2">
+                            {items.map((item) => (
+                              <div
+                                key={item.feature_key}
+                                className="flex items-center justify-between gap-2 rounded-lg border bg-muted/20 px-3 py-2 text-xs"
+                              >
+                                <div className="min-w-0">
+                                  <p className="truncate font-medium">
+                                    {item.feature_name}
+                                  </p>
+                                  <p className="truncate font-mono text-[11px] text-muted-foreground">
+                                    {item.feature_key} · {item.entitlement_scope}
+                                  </p>
+                                </div>
+                                <Badge
+                                  variant={item.is_enabled ? "secondary" : "outline"}
+                                  className="shrink-0 tabular-nums"
+                                >
+                                  {formatPlanEntitlementValue(item)}
+                                </Badge>
+                              </div>
+                            ))}
+                          </div>
                         </div>
-                        <Badge
-                          variant={item.is_enabled ? "secondary" : "outline"}
-                          className="shrink-0 tabular-nums"
-                        >
-                          {!item.is_enabled
-                            ? "Disabled"
-                            : item.feature_type === "limit"
-                              ? item.limit_value !== null
-                                ? `${item.limit_value} ${item.unit ?? ""}`.trim()
-                                : "Unlimited"
-                              : "Enabled"}
-                        </Badge>
-                      </div>
-                    ))}
+                      )
+                    })}
                   </div>
                 </div>
               ))
@@ -433,6 +580,7 @@ export function SubscriptionOverviewView() {
     usage: snapshotUsage,
     subscription: instituteSubscription,
     subscriptionStatus: instituteSubscriptionStatus,
+    accessMode: instituteAccessMode,
     isEffective,
     businessOperationsEnabled,
     isLoading: isSnapshotLoading,
@@ -440,6 +588,8 @@ export function SubscriptionOverviewView() {
     error: snapshotError,
     refetch: refetchSnapshot,
   } = useInstituteEntitlements()
+
+  const [activeTab, setActiveTab] = useState<SettingsViewTab>("overview")
 
   const instituteUsageQuery = useInstituteUsage({
     enabled: canReadInstituteUsage,
@@ -473,25 +623,19 @@ export function SubscriptionOverviewView() {
     enabled: ownerFlag,
   })
 
-  // Public plan catalog filters
-  const [planIntervalFilter, setPlanIntervalFilter] = useState<
-    "all" | BillingInterval
-  >("all")
+  // Public commercial plan catalog (yearly published plans only)
   const [planCurrencyInput, setPlanCurrencyInput] = useState("")
   const normalizedCurrency = planCurrencyInput.trim().toUpperCase()
   const isCurrencyFilterValid =
     normalizedCurrency.length === 0 || /^[A-Z]{3}$/.test(normalizedCurrency)
 
   const publicPlansFilters = useMemo<PublicPlansQuery>(() => {
-    const query: PublicPlansQuery = {}
-    if (planIntervalFilter !== "all") {
-      query.billing_interval = planIntervalFilter
-    }
+    const query: PublicPlansQuery = { billing_interval: "annual" }
     if (normalizedCurrency.length === 3 && isCurrencyFilterValid) {
       query.currency = normalizedCurrency
     }
     return query
-  }, [isCurrencyFilterValid, normalizedCurrency, planIntervalFilter])
+  }, [isCurrencyFilterValid, normalizedCurrency])
 
   const publicPlansQuery = usePublicPlans(publicPlansFilters)
   const [selectedPlanCode, setSelectedPlanCode] = useState<string | null>(null)
@@ -521,13 +665,40 @@ export function SubscriptionOverviewView() {
     await Promise.allSettled(tasks)
   }
 
-  const plans = useMemo(
+  const allPlans = useMemo(
     () =>
       [...(publicPlansQuery.data?.plans ?? [])].sort(
         (a, b) => a.sort_order - b.sort_order
       ),
     [publicPlansQuery.data?.plans]
   )
+
+  const commercialPlans = useMemo(
+    () =>
+      allPlans.filter((plan) =>
+        plan.versions.some(
+          (v) => v.plan_type === "paid" && v.billing_interval === "annual"
+        )
+      ),
+    [allPlans]
+  )
+
+  const currentPlanCode =
+    ownerOverview?.current_subscription?.plan?.code ??
+    instituteSubscription?.plan.code ??
+    null
+
+  const communicationAllowances = useMemo(() => {
+    const keys = [
+      "communication.email.trial_allowance",
+      "communication.email.monthly_allowance",
+      "communication.sms.monthly_allowance",
+      "communication.whatsapp.monthly_allowance",
+    ]
+    return instituteEntitlements.filter(
+      (item) => keys.includes(item.feature_key) && item.is_enabled
+    )
+  }, [instituteEntitlements])
 
   const historyItems = historyQuery.data?.data.subscriptions ?? []
   const historyPagination = historyQuery.data?.pagination ?? {
@@ -553,6 +724,44 @@ export function SubscriptionOverviewView() {
         }
       />
 
+      <div
+        role="tablist"
+        aria-label="Subscription sections"
+        className="flex flex-wrap gap-2 border-b pb-3"
+      >
+        <Button
+          role="tab"
+          aria-selected={activeTab === "overview"}
+          variant={activeTab === "overview" ? "default" : "outline"}
+          size="sm"
+          onClick={() => setActiveTab("overview")}
+        >
+          Overview
+        </Button>
+        <Button
+          role="tab"
+          aria-selected={activeTab === "plans"}
+          variant={activeTab === "plans" ? "default" : "outline"}
+          size="sm"
+          onClick={() => setActiveTab("plans")}
+        >
+          Plans &amp; features
+        </Button>
+        {ownerFlag ? (
+          <Button
+            role="tab"
+            aria-selected={activeTab === "history"}
+            variant={activeTab === "history" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setActiveTab("history")}
+          >
+            History
+          </Button>
+        ) : null}
+      </div>
+
+      {activeTab === "overview" ? (
+      <>
       {/* 1. Institute Operational Access & Effective Entitlements */}
       <SectionCard
         title="Institute operational status & effective entitlements"
@@ -614,7 +823,7 @@ export function SubscriptionOverviewView() {
                 <div className="mt-1 flex flex-wrap items-center gap-1.5">
                   <StatusToneBadge status={instituteSubscriptionStatus} />
                   <Badge variant={isEffective ? "secondary" : "outline"}>
-                    {isEffective ? "Effective" : "Inactive"}
+                    {formatSubscriptionAccessModeLabel(instituteAccessMode)}
                   </Badge>
                 </div>
               </div>
@@ -624,7 +833,7 @@ export function SubscriptionOverviewView() {
                 </p>
                 <p className="mt-1 font-medium">
                   {instituteSubscription
-                    ? `${instituteSubscription.plan.name} (${instituteSubscription.billing_interval})`
+                    ? `${instituteSubscription.plan.name} (${instituteSubscription.billing_interval === "annual" ? "yearly" : instituteSubscription.billing_interval})`
                     : "No active institute subscription"}
                 </p>
               </div>
@@ -642,9 +851,9 @@ export function SubscriptionOverviewView() {
               <Alert>
                 <CircleAlertIcon />
                 <AlertDescription>
-                  Business mutations are currently paused because this institute
-                  does not have active operational subscription access. Permitted
-                  read operations remain available.
+                  {instituteAccessMode === "read_only"
+                    ? "Your subscription has expired. You can continue viewing your existing records, but business operations are restricted."
+                    : "Business mutations are currently paused because this institute does not have active operational subscription access. Permitted read operations remain available."}
                 </AlertDescription>
               </Alert>
             ) : null}
@@ -750,35 +959,85 @@ export function SubscriptionOverviewView() {
           </p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {instituteUsageMetrics.map((metric) => (
-              <Card key={metric.feature_key} size="sm">
-                <CardHeader className="pb-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <CardTitle className="text-sm">
-                      {metric.feature_name}
-                    </CardTitle>
-                    <UsageStatusBadge metric={metric} />
-                  </div>
-                  <CardDescription className="font-mono text-[11px]">
-                    {metric.feature_key}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-1 text-sm">
-                  <p className="font-semibold tabular-nums">
-                    {formatUsageMetricSummary(metric)}
-                  </p>
-                  <p className="text-xs text-muted-foreground tabular-nums">
-                    {metric.unlimited
-                      ? "No numeric quota cap"
-                      : metric.remaining !== null
-                        ? `${metric.remaining} remaining`
-                        : "Remaining count unavailable"}
-                  </p>
-                </CardContent>
-              </Card>
-            ))}
+            {instituteUsageMetrics.map((metric) => {
+              const display = formatUsageDisplay(metric)
+              const progressPercent = formatUsageMetricProgressPercent(metric)
+              return (
+                <Card key={metric.feature_key} size="sm">
+                  <CardHeader className="pb-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <CardTitle className="text-sm">
+                        {metric.feature_name}
+                      </CardTitle>
+                      <UsageStatusBadge metric={metric} />
+                    </div>
+                    <CardDescription className="font-mono text-[11px]">
+                      {metric.feature_key}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-2 text-sm">
+                    <p className="font-semibold tabular-nums">
+                      {display.primary}
+                    </p>
+                    {progressPercent !== null ? (
+                      <div
+                        role="progressbar"
+                        aria-label={`${metric.feature_name} usage`}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={progressPercent}
+                        className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
+                      >
+                        <div
+                          className="h-full rounded-full bg-primary transition-[width] duration-300"
+                          style={{ width: `${progressPercent}%` }}
+                        />
+                      </div>
+                    ) : null}
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      {display.secondary}
+                    </p>
+                  </CardContent>
+                </Card>
+              )
+            })}
           </div>
         )}
+      </SectionCard>
+
+      {/* 2b. Included Communication Allowances */}
+      <SectionCard
+        title="Included communication allowances"
+        description="Managed-provider included allowances for this institute. Zero included SMS or WhatsApp units does not disable the channel. Prepaid credits are managed separately."
+      >
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {communicationAllowances.map((item) => {
+            const periodLabel =
+              item.feature_key === "communication.email.trial_allowance"
+                ? "per trial (no monthly reset)"
+                : "per calendar month"
+            return (
+              <Card key={item.feature_key} size="sm">
+                <CardHeader className="pb-1">
+                  <CardTitle className="text-sm">{item.feature_name}</CardTitle>
+                  <CardDescription className="text-xs">{periodLabel}</CardDescription>
+                </CardHeader>
+                <CardContent className="text-sm font-semibold tabular-nums">
+                  {item.limit_value !== null
+                    ? `${item.limit_value} ${item.unit ?? ""}`.trim()
+                    : "Unlimited"}
+                </CardContent>
+              </Card>
+            )
+          })}
+          <Card size="sm">
+            <CardHeader className="pb-1">
+              <CardTitle className="text-sm">In-app notifications</CardTitle>
+              <CardDescription className="text-xs">No allowance consumed</CardDescription>
+            </CardHeader>
+            <CardContent className="text-sm font-semibold">Unlimited</CardContent>
+          </Card>
+        </div>
       </SectionCard>
 
       {/* 3. Owner-Only Subscription Overview, Owner Usage & Subscription History */}
@@ -1074,7 +1333,12 @@ export function SubscriptionOverviewView() {
               </div>
             ) : null}
           </SectionCard>
+        </>
+      )}
+      </>
+      ) : null}
 
+      {activeTab === "history" && ownerFlag ? (
           <SectionCard
             title="Subscription history"
             description="Historical and current subscription periods for this owner account."
@@ -1211,32 +1475,15 @@ export function SubscriptionOverviewView() {
               </>
             )}
           </SectionCard>
-        </>
-      )}
+      ) : null}
 
-      {/* 4. Published Plans Catalog */}
+      {activeTab === "plans" ? (
+      /* 4. Published Commercial Plans Catalog */
       <SectionCard
-        title="Published plans"
-        description="Read-only catalog of published plans, pricing, and offered entitlements. Plan purchasing and changes are managed outside the CRM."
+        title="Published commercial plans"
+        description="Read-only catalog of yearly commercial plans, GST wording, and offered entitlements. The independent free trial is activated via account onboarding and is not listed as a purchasable plan. Plan changes are managed outside the CRM."
       >
         <div className="mb-4 flex flex-wrap items-center gap-3">
-          <Select
-            value={planIntervalFilter}
-            onValueChange={(value) =>
-              setPlanIntervalFilter(
-                (value ?? "all") as "all" | BillingInterval
-              )
-            }
-          >
-            <SelectTrigger className="w-44">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All intervals</SelectItem>
-              <SelectItem value="monthly">Monthly</SelectItem>
-              <SelectItem value="annual">Annual</SelectItem>
-            </SelectContent>
-          </Select>
           <Input
             value={planCurrencyInput}
             onChange={(event) => setPlanCurrencyInput(event.target.value)}
@@ -1276,71 +1523,95 @@ export function SubscriptionOverviewView() {
               </Button>
             </AlertDescription>
           </Alert>
-        ) : plans.length === 0 ? (
+        ) : commercialPlans.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">
-            No published plans match the selected filters.
+            No published commercial plans match the selected filter.
           </p>
         ) : (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {plans.map((plan) => (
-              <Card key={plan.id} className="flex flex-col justify-between">
-                <CardHeader>
-                  <div className="flex items-center justify-between gap-2">
-                    <CardTitle className="flex items-center gap-2 text-base">
-                      <LayersIcon className="size-4 text-muted-foreground" />
-                      {plan.name}
-                    </CardTitle>
-                    <Badge variant="outline" className="font-mono text-[11px]">
-                      {plan.code}
-                    </Badge>
-                  </div>
-                  {plan.description ? (
-                    <CardDescription>{plan.description}</CardDescription>
-                  ) : null}
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  {plan.versions.length === 0 ? (
-                    <p className="text-xs text-muted-foreground">
-                      No matching versions for current filter.
-                    </p>
-                  ) : (
-                    plan.versions.map((version) => (
-                      <div
-                        key={version.id}
-                        className="rounded-lg border bg-muted/20 p-3 text-sm"
-                      >
+            {commercialPlans.map((plan) => {
+              const annualVersion = plan.versions.find(
+                (v) => v.plan_type === "paid" && v.billing_interval === "annual"
+              )
+              const isCurrent = currentPlanCode === plan.code
+              const highlights = (annualVersion?.entitlements ?? []).filter((e) =>
+                (KEY_PLAN_COMPARISON_KEYS as readonly string[]).includes(e.feature_key)
+              )
+
+              return (
+                <Card key={plan.id} className="flex flex-col justify-between">
+                  <CardHeader>
+                    <div className="flex items-center justify-between gap-2">
+                      <CardTitle className="flex items-center gap-2 text-base">
+                        <LayersIcon className="size-4 text-muted-foreground" />
+                        {plan.name}
+                      </CardTitle>
+                      <div className="flex items-center gap-1.5">
+                        {isCurrent ? (
+                          <Badge variant="secondary">Current plan</Badge>
+                        ) : null}
+                        <Badge variant="outline" className="font-mono text-[11px]">
+                          {plan.code}
+                        </Badge>
+                      </div>
+                    </div>
+                    {plan.description ? (
+                      <CardDescription>{plan.description}</CardDescription>
+                    ) : null}
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    {annualVersion ? (
+                      <div className="rounded-lg border bg-muted/20 p-3 text-sm">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold tabular-nums">
-                            {formatMoney(version.price, version.currency)}
+                          <span className="text-lg font-semibold tabular-nums">
+                            {formatMoney(annualVersion.price, annualVersion.currency)}
                           </span>
-                          <Badge variant="secondary">
-                            {version.billing_interval}
-                          </Badge>
+                          <Badge variant="secondary">Yearly</Badge>
                         </div>
                         <p className="mt-1 text-xs text-muted-foreground">
-                          v{version.version_number}
-                          {version.trial_days > 0
-                            ? ` · ${version.trial_days}-day catalog trial`
-                            : ""}
+                          {annualVersion.price_includes_gst
+                            ? "Includes GST"
+                            : "Exclusive of GST"}{" "}
+                          · v{annualVersion.version_number}
                         </p>
                       </div>
-                    ))
-                  )}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-full"
-                    onClick={() => setSelectedPlanCode(plan.code)}
-                  >
-                    <EyeIcon />
-                    Inspect plan details
-                  </Button>
-                </CardContent>
-              </Card>
-            ))}
+                    ) : null}
+
+                    {highlights.length > 0 ? (
+                      <ul className="space-y-1.5 text-xs">
+                        {highlights.map((item) => (
+                          <li
+                            key={item.feature_key}
+                            className="flex items-center justify-between gap-2"
+                          >
+                            <span className="text-muted-foreground">
+                              {item.feature_name}
+                            </span>
+                            <span className="font-medium tabular-nums">
+                              {formatPlanEntitlementValue(item)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                      onClick={() => setSelectedPlanCode(plan.code)}
+                    >
+                      <EyeIcon />
+                      View plan details
+                    </Button>
+                  </CardContent>
+                </Card>
+              )
+            })}
           </div>
         )}
       </SectionCard>
+      ) : null}
 
       <PlanDetailDialog
         planCode={selectedPlanCode}

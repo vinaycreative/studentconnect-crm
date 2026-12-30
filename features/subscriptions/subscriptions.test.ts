@@ -44,8 +44,13 @@ import {
 } from "./errors"
 import { planQueryKeys, subscriptionQueryKeys } from "./keys"
 import {
+  DECIMAL_BYTES_PER_GB,
   formatRemainingTrialDays,
+  formatStorageBytes,
+  formatSubscriptionAccessModeLabel,
+  formatUsageMetricProgressPercent,
   formatUsageMetricSummary,
+  getEntitlementCategory,
   selectEntitlement,
   selectHasRemainingQuota,
   selectInstituteUsageMetric,
@@ -969,5 +974,61 @@ describe("FE-22 Subscriptions, Entitlements, Usage & Plans", () => {
       ),
       /file type/i
     )
+  })
+
+  it("formats decimal-GB storage, access mode labels, safe usage progress, and entitlement categories", () => {
+    assert.equal(DECIMAL_BYTES_PER_GB, 1_000_000_000)
+    assert.equal(formatStorageBytes(0), "0 GB")
+    assert.equal(formatStorageBytes(5_000_000_000), "5 GB")
+    assert.equal(formatStorageBytes(50_000_000_000), "50 GB")
+    assert.equal(formatStorageBytes(100_000_000_000), "100 GB")
+    assert.equal(formatStorageBytes(200_000_000_000), "200 GB")
+    assert.equal(formatStorageBytes(1_500_000_000), "1.5 GB")
+    assert.equal(formatStorageBytes(500_000_000), "500 MB")
+    assert.equal(formatStorageBytes(null), "Unavailable")
+
+    assert.equal(formatSubscriptionAccessModeLabel("full"), "Full access")
+    assert.equal(formatSubscriptionAccessModeLabel("read_only"), "Read-only access")
+    assert.equal(formatSubscriptionAccessModeLabel("denied"), "Access restricted")
+    assert.equal(formatSubscriptionAccessModeLabel(null), "Unavailable")
+
+    assert.equal(
+      formatUsageMetricProgressPercent(
+        makeMetric({ used: 42, limit_value: 100, remaining: 58, tracked: true })
+      ),
+      42
+    )
+    assert.equal(
+      formatUsageMetricProgressPercent(
+        makeMetric({ used: 105, limit_value: 100, remaining: 0, exceeded: true, tracked: true })
+      ),
+      100
+    )
+    assert.equal(
+      formatUsageMetricProgressPercent(
+        makeMetric({ unlimited: true, used: 12, limit_value: null, remaining: null, tracked: false })
+      ),
+      null
+    )
+    assert.equal(
+      formatUsageMetricProgressPercent(
+        makeMetric({ used: null, limit_value: 3, remaining: null, tracked: false })
+      ),
+      null
+    )
+    assert.equal(
+      formatUsageMetricProgressPercent(
+        makeMetric({ used: 0, limit_value: 0, remaining: 0, tracked: true })
+      ),
+      null
+    )
+
+    assert.equal(getEntitlementCategory("branches.limit"), "Institute and people")
+    assert.equal(getEntitlementCategory("staff_accounts.limit"), "Institute and people")
+    assert.equal(getEntitlementCategory("students.limit"), "Student management")
+    assert.equal(getEntitlementCategory("academic.enabled"), "Academic operations")
+    assert.equal(getEntitlementCategory("website.custom_domain"), "Website")
+    assert.equal(getEntitlementCategory("communication.email.trial_allowance"), "Communication")
+    assert.equal(getEntitlementCategory("storage.bytes.limit"), "File storage")
   })
 })

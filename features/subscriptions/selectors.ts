@@ -13,6 +13,114 @@ import type {
 } from "./types"
 
 const MS_PER_DAY = 86_400_000
+export const DECIMAL_BYTES_PER_GB = 1_000_000_000
+const DECIMAL_BYTES_PER_MB = 1_000_000
+
+/**
+ * Formats a byte count using decimal GB (1 GB = 1,000,000,000 bytes)
+ * per the synchronized SUB-BE-16 storage contract.
+ */
+export function formatStorageBytes(bytes: number | null | undefined): string {
+  if (bytes === null || bytes === undefined || !Number.isFinite(bytes)) {
+    return "Unavailable"
+  }
+  const safeBytes = Math.max(0, bytes)
+  if (safeBytes === 0) {
+    return "0 GB"
+  }
+  if (safeBytes >= DECIMAL_BYTES_PER_GB) {
+    const gb = safeBytes / DECIMAL_BYTES_PER_GB
+    const formatted = Number.isInteger(gb) ? String(gb) : gb.toFixed(1).replace(/\.0$/, "")
+    return `${formatted} GB`
+  }
+  const mb = safeBytes / DECIMAL_BYTES_PER_MB
+  const formatted = mb >= 10 ? Math.round(mb).toString() : mb.toFixed(1).replace(/\.0$/, "")
+  return `${formatted} MB`
+}
+
+export function formatSubscriptionAccessModeLabel(
+  accessMode: AccessMode | null | undefined
+): string {
+  switch (accessMode) {
+    case "full":
+      return "Full access"
+    case "read_only":
+      return "Read-only access"
+    case "denied":
+      return "Access restricted"
+    default:
+      return "Unavailable"
+  }
+}
+
+/**
+ * Returns a clamped [0, 100] usage percentage for tracked finite metrics
+ * with a positive limit. Returns null for unlimited, untracked, disabled,
+ * zero-limit, or missing metrics.
+ */
+export function formatUsageMetricProgressPercent(
+  metric: ResourceUsageMetric | null | undefined
+): number | null {
+  if (
+    !metric ||
+    !metric.is_enabled ||
+    metric.unlimited ||
+    !metric.tracked ||
+    metric.used === null ||
+    metric.limit_value === null ||
+    metric.limit_value <= 0
+  ) {
+    return null
+  }
+  const raw = (Math.max(0, metric.used) / metric.limit_value) * 100
+  const clamped = Math.min(100, Math.max(0, raw))
+  return Math.round(clamped * 10) / 10
+}
+
+/** Maps a backend `feature_key` into one of the 6 approved display categories. */
+export function getEntitlementCategory(featureKey: string): string {
+  if (
+    featureKey.startsWith("institutes.") ||
+    featureKey.startsWith("branches.") ||
+    featureKey.startsWith("employees.") ||
+    featureKey.startsWith("staff_accounts.") ||
+    featureKey.startsWith("professors.") ||
+    featureKey.startsWith("custom_roles.")
+  ) {
+    return "Institute and people"
+  }
+  if (
+    featureKey.startsWith("students.") ||
+    featureKey.startsWith("enquiries.") ||
+    featureKey.startsWith("enrollments.") ||
+    featureKey.startsWith("fees.") ||
+    featureKey.startsWith("student_portal.")
+  ) {
+    return "Student management"
+  }
+  if (
+    featureKey.startsWith("academic.") ||
+    featureKey.startsWith("academic_sessions.") ||
+    featureKey.startsWith("courses.") ||
+    featureKey.startsWith("subjects.") ||
+    featureKey.startsWith("batches.") ||
+    featureKey.startsWith("classrooms.") ||
+    featureKey.startsWith("assignments.") ||
+    featureKey.startsWith("examinations.")
+  ) {
+    return "Academic operations"
+  }
+  if (featureKey.startsWith("website.")) {
+    return "Website"
+  }
+  if (featureKey.startsWith("communication.")) {
+    return "Communication"
+  }
+  if (featureKey.startsWith("storage.")) {
+    return "File storage"
+  }
+  return "Other"
+}
 
 function parseValidDate(value: string | null | undefined): Date | null {
   if (!value) {
