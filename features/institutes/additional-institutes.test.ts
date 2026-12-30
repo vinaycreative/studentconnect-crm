@@ -209,9 +209,17 @@ function makeSubscriptionOverview(options: {
   exceeded?: boolean
 }): OwnerSubscriptionOverview {
   const isEnabled = options.isEnabled ?? true
+  const subscriptionStatus = options.subscriptionStatus ?? "active"
+  const accessMode =
+    subscriptionStatus === "active"
+      ? "full"
+      : subscriptionStatus === "expired" || subscriptionStatus === "cancelled"
+        ? "read_only"
+        : "denied"
   return {
     owner_auth_id: options.ownerAuthId ?? ACCOUNT_ID,
-    subscription_status: options.subscriptionStatus ?? "active",
+    subscription_status: subscriptionStatus,
+    access_mode: accessMode,
     current_subscription: null,
     upcoming_subscriptions: [],
     latest_subscription: null,
@@ -232,7 +240,8 @@ function makeSubscriptionOverview(options: {
     ],
     usage: {
       owner_auth_id: options.ownerAuthId ?? ACCOUNT_ID,
-      subscription_status: options.subscriptionStatus ?? "active",
+      subscription_status: subscriptionStatus,
+      access_mode: accessMode,
       owner_limits: [
         {
           feature_key: "institutes.limit",
