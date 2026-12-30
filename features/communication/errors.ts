@@ -61,6 +61,10 @@ const COMMUNICATION_ERROR_MESSAGES: Readonly<Record<string, string>> = {
     "Select recipients or launch from a supported business record.",
   RECIPIENT_CATEGORIES_REQUIRED:
     "Select at least one recipient type for non-contextual communication.",
+  COMMUNICATION_CREDITS_INSUFFICIENT:
+    "Your included communication allowance and available prepaid credits are not sufficient for this request.",
+  COMMUNICATION_ALLOWANCE_POLICY_CHANGE_UNRESOLVED:
+    "A communication allowance or subscription policy change is pending resolution. No reservation was created.",
 }
 
 export function getCommunicationErrorCode(error: unknown): string | null {
@@ -104,6 +108,8 @@ export function classifyCommunicationError(
     case "FEE_INSTALLMENT_SETTLED":
     case "CONTEXT_REFERENCE_INVALID":
     case "CONTEXT_TARGETS_UNAVAILABLE":
+    case "COMMUNICATION_CREDITS_INSUFFICIENT":
+    case "COMMUNICATION_ALLOWANCE_POLICY_CHANGE_UNRESOLVED":
       return "conflict"
     case "EXTERNAL_DELIVERY_UNAVAILABLE":
       return "external_unavailable"
