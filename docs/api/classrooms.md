@@ -260,6 +260,7 @@ Shared error envelope:
 | 403  | BRANCH_INACTIVE               | Branch middleware requires an active branch                                                |
 | 403  | SUBSCRIPTION_REQUIRED         | Subscription business operations unavailable                                               |
 | 403  | ENTITLEMENT_DISABLED          | academic.enabled unavailable                                                               |
+| 403  | ENTITLEMENT_LIMIT_EXCEEDED    | Active classroom quota is reached                                                         |
 | 404  | CLASSROOM_NOT_FOUND           | Classroom not found or not visible                                                         |
 | 404  | BRANCH_NOT_FOUND              | Branch not found                                                                           |
 | 409  | INSTITUTE_NOT_ACTIVE          | Institute must be active for writes                                                        |

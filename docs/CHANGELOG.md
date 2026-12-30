@@ -1,3 +1,11 @@
+## SUB-FE-01 CRM API Documentation Synchronization — 2026-12-30
+
+**Documentation synchronized; frontend integration not started**
+
+- Synchronized the eight CRM-facing plan, owner subscription, entitlement and usage GET contracts to backend `dev` revision `3aae363ebc4bc0ace2a3f831a894cca595a8c265` (SUB-BE-01 through SUB-BE-16). Added `subscription_type`, `is_trial`, `remaining_days`, `access_mode`, and the current public plan projection fields. Documented expired CRM read-only access, public website suspension and its no-store error contract.
+- Recorded verified published plan versions/prices, the 22 numeric entitlement values on each published plan version, scopes, storage byte precision, usage semantics, lifecycle access modes and relevant operation error contracts. Trial and paid email use separate allowance keys, so the table includes their combined key set. `staff_accounts.limit` remains catalog-configured but untracked pending product counting policy. Billing schemas, invoices, checkout and payments remain unavailable/out of scope.
+- Updated API index and endpoint inventory. Existing module API contracts remain in place; subscription-specific quota/read-only rules are cross-referenced from the subscription reference. No CRM runtime, backend, or database files changed.
+
 ## COM-QA-02 CRM Communication Integration Verification — 2026-12-28
 
 **Partial — Live CRM Integration Verified; Additional Auth Coverage Pending**

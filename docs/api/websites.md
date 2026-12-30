@@ -1,6 +1,6 @@
 # WEB-BE-01 — Website Foundation API
 
-**CRM synchronization source:** backend branch `feat/websites`, commit `963747d87a70a6f4c75c1dfa52ca5774cff3cd4b`. The backend `dev` branch has not integrated WEB-BE-01 through WEB-BE-12, per the established website workflow.
+**CRM synchronization source:** website routes were initially synchronized from backend branch `feat/websites`, commit `963747d87a70a6f4c75c1dfa52ca5774cff3cd4b`; lifecycle behavior also checked against backend `dev` revision `3aae363ebc4bc0ace2a3f831a894cca595a8c265` (SUB-BE-12 and SUB-BE-14).
 
 All endpoints require an authenticated institute member and use the institute context in the route. Website identity is independent of `institutes.slug`.
 
@@ -20,7 +20,7 @@ All endpoints require an authenticated institute member and use the institute co
 
 `PATCH /v1/institutes/:instituteId/website/slug` requires `website.manage`, an eligible active subscription and `website.enabled`. Body: `{ "slug": "northside-academy" }`. A published website cannot change slug, including after unpublishing.
 
-Common errors include `VALIDATION_ERROR` (400), `WEBSITE_NOT_CONFIGURED` (404), `WEBSITE_SLUG_TAKEN` (409), `WEBSITE_SLUG_LOCKED` (409), `SUBSCRIPTION_REQUIRED` (403) and `ENTITLEMENT_DISABLED` (403).
+Common errors include `VALIDATION_ERROR` (400), `WEBSITE_NOT_CONFIGURED` (404), `WEBSITE_SLUG_TAKEN` (409), `WEBSITE_SLUG_LOCKED` (409), `SUBSCRIPTION_REQUIRED` (403), `SUBSCRIPTION_READ_ONLY` (403 for ordinary mutations after expiry), and `ENTITLEMENT_DISABLED` (403). Authorized reads remain available in CRM read-only mode; explicit unpublish, revocation and consent-withdrawal safety operations retain their documented exceptions.
 
 ## WEB-BE-07 domains and hostname resolution
 
@@ -109,11 +109,11 @@ All lifecycle routes require institute authentication and resolved institute con
 
 ### Preview
 
-`GET /v1/institutes/:instituteId/website/preview` requires `website.read`, `website.preview`, `website.content.read`, an active subscription and `website.enabled`. It returns normalized draft configuration, eligible composed content, effective navigation, readiness errors/warnings, suppressed content, effective availability and short-lived URLs for eligible media. It does not change publication state.
+`GET /v1/institutes/:instituteId/website/preview` requires `website.read`, `website.preview`, `website.content.read`, and `website.enabled`. It remains available after subscription expiry using read-only-or-active subscription access. It returns normalized draft configuration, eligible composed content, effective navigation, readiness errors/warnings, suppressed content, effective availability and short-lived URLs for eligible media. It does not change publication state.
 
 ### Secure production preview launch (WEB-BE-13 / WEB-FE-08)
 
-`POST /v1/institutes/:instituteId/website/preview-sessions` requires the same preview permissions and eligibility as the authenticated snapshot endpoint. CRM sends `{ "expected_revision": 7 }` through the shared institute-aware HTTP client. The backend checks the current saved revision and returns `{ "session_id", "ticket", "expires_in_seconds": 120, "preview_origin" }`; a stale revision returns `409 WEBSITE_DRAFT_REVISION_CONFLICT`. The UUID `session_id` is a locator only and is retained only in transient CRM component memory. It does not authorize preview access or revocation; the delete route still requires the institute bearer and matching current institute/member permissions.
+`POST /v1/institutes/:instituteId/website/preview-sessions` requires the same preview permissions plus full current business-operation eligibility. Unlike the read-only CRM `GET /website/preview`, an expired subscription cannot create a preview session; eligibility failure returns `403 WEBSITE_PREVIEW_ACCESS_REVOKED`. CRM sends `{ "expected_revision": 7 }` through the shared institute-aware HTTP client. The backend checks the current saved revision and returns `{ "session_id", "ticket", "expires_in_seconds": 120, "preview_origin" }`; a stale revision returns `409 WEBSITE_DRAFT_REVISION_CONFLICT`. The UUID `session_id` is a locator only and is retained only in transient CRM component memory. It does not authorize preview access or revocation; the delete route still requires the institute bearer and matching current institute/member permissions.
 
 The CRM compares the backend `preview_origin` exactly to its configured `NEXT_PUBLIC_WEBSITE_PREVIEW_ORIGIN` before constructing `<preview_origin>/preview/launch?ticket=<ticket>`. The URL is assigned only to the existing preview iframe; CRM does not store the ticket persistently, log it, or transfer CRM access/refresh tokens. The website exchanges the one-use ticket server-to-server, sets its own HttpOnly cookie, then redirects to a clean URL. The iframe is cross-origin so CRM cannot read or retain the website preview credential.
 

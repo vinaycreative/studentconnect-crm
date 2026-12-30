@@ -2,6 +2,8 @@
 
 Centralized communication template management supports **system templates** (`ownership_model = 'system'`, `institute_id IS NULL`) and **institute-specific customizations** (`ownership_model = 'institute'`), with versioned immutability and provider-scoped approval tracking (`communication_template_approvals`).
 
+Institute-owned logical templates count toward the institute-scoped `communication.templates.limit` (Trial 5; paid tiers unlimited). System templates do not count; versions of the same logical template do not multiply usage. At capacity, template create/activation operations can return `403 ENTITLEMENT_LIMIT_EXCEEDED`; disabled/missing entitlement and unavailable subscription remain distinct 403 errors. Existing templates and their content are not automatically removed when over quota. See [subscriptions.md](subscriptions.md) for the usage DTO.
+
 Backend system templates are available for supported event/context keys and channels. Standard in-app notification/communication use does not require an institute to create a template first; institute customization is optional. Actual remote template submission, approval synchronization, and external message delivery remain distinct from template availability. Existing authentication email templates and SMTP auth delivery remain separate and unchanged.
 
 ## Channels and content contracts

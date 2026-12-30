@@ -182,7 +182,7 @@ Use existing HTTP error handling and backend codes. Relevant mapped errors:
 - 409: `DUPLICATE_ACTIVE_ENROLLMENT`, `COURSE_NOT_AVAILABLE_AT_BRANCH`, `COURSE_NOT_ACTIVE`, `BRANCH_NOT_ACTIVE`, `SESSION_NOT_ASSIGNABLE`, `COURSE_NOT_IN_ENQUIRY`, `ENQUIRY_STUDENT_MISMATCH`, `BATCH_INCOMPATIBLE`, `BATCH_BRANCH_MISMATCH`, `BATCH_SESSION_MISMATCH`, `BATCH_ASSIGNMENT_OVERLAP`, `BATCH_ROLL_NUMBER_CONFLICT`, `BATCH_CAPACITY_EXCEEDED`, `BATCH_NOT_ASSIGNABLE`, `ENROLLMENT_NOT_ASSIGNABLE`, `DUPLICATE_RESOURCE`.
 - 400: `IDEMPOTENCY_KEY_REQUIRED`, `INVALID_INSTALLMENT`, `INSTALLMENTS_DO_NOT_RECONCILE`, `INVALID_DISCOUNT`, `NEGATIVE_AGREEMENT`, `INVALID_ENROLLMENT_DATES`, `ADMISSION_OPERATION_FAILED`.
 
-Common authentication, subscription, entitlement and validation errors also apply. Keep form data on failure; never optimistically mark enquiry converted before success.
+Quota and subscription contracts: `403 SUBSCRIPTION_REQUIRED` or `403 ENTITLEMENT_DISABLED` can reject gated admissions; an exhausted `enrollments.limit` or `students.limit` returns `409 ENTITLEMENT_LIMIT_EXCEEDED` and atomically leaves admission/enquiry state unchanged. `403 SUBSCRIPTION_READ_ONLY` rejects mutation after expiry while permitted reads remain available. Keep form data on failure; never optimistically mark enquiry converted before success. See [subscriptions.md](subscriptions.md) for entitlement values and lifecycle semantics.
 
 ## Frontend integration
 

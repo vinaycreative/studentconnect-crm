@@ -6,7 +6,9 @@ The API is responsible for authentication, authorization, validation, business r
 
 Academic Operations contracts synchronized against backend examination integration source `feat/be16-examination-attempt-engine` at `08217c2` (BE-11 through BE-20). The local backend `dev` ref was stale at BE-14 during this synchronization; see the relevant examination documents for source and verification limits. Platform-admin-only routes are called out as outside the CRM institute API where relevant.
 
-Website management and public website contracts synchronized against backend `feat/websites` at `963747d87a70a6f4c75c1dfa52ca5774cff3cd4b` (WEB-BE-01 through WEB-BE-12). Backend `dev` does not yet include these tasks; the website branch is the source because the established workflow keeps backend `dev` untouched until the website phase is complete.
+Website management and public website contracts were initially synchronized against backend `feat/websites` at `963747d87a70a6f4c75c1dfa52ca5774cff3cd4b` (WEB-BE-01 through WEB-BE-12). Those routes are now included in backend `dev` revision `3aae363ebc4bc0ace2a3f831a894cca595a8c265`, which also includes SUB-BE-14 website subscription suspension behavior.
+
+Subscription, entitlement, quota, storage and communication allowance contracts synchronized against backend `dev` at `3aae363ebc4bc0ace2a3f831a894cca595a8c265` (SUB-BE-01 through SUB-BE-16). This covers the CRM-facing eight subscription/catalog reads and the subscription/quota behavior of existing CRM module APIs. Backend feature records are the source for route-specific counting and enforcement details; the public plan catalog is published and verified, while billing and payment APIs remain outside this contract.
 
 ## 1. API documentation index
 
@@ -14,7 +16,7 @@ Website management and public website contracts synchronized against backend `fe
 | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | [authentication.md](authentication.md) | Login, token refresh, cookies, current account, logout, account activation and resend activation; request/response types and errors | Detailed                                                                                   |
 | [institutes.md](institutes.md)         | Registration, onboarding status, initial setup, institute discovery, switching, institute DTOs and tenant context                   | Detailed for listed operations; authorization, entitlements and branches are overview only |
-| [subscriptions.md](subscriptions.md)   | Owner subscription status, history, effective entitlements, usage, trial lifecycle and frontend integration rules                  | Detailed for owner read APIs; platform administration is backend-only                     |
+| [subscriptions.md](subscriptions.md)   | Public plans, owner and institute subscription status, effective entitlements, usage, commercial catalog, lifecycle, quotas and errors | Detailed for eight CRM-facing GET APIs; platform administration is backend-only           |
 | [branches.md](branches.md)             | Branch listing, creation, updates, lifecycle and branch context rules                                                              | Detailed                                                                                   |
 | [permissions.md](permissions.md)       | Authorization, permission catalog, roles, member roles and branch access                                                           | Detailed                                                                                   |
 | [members.md](members.md)               | Member CRUD, lifecycle and invitations                                                                                             | Detailed                                                                                   |
@@ -80,6 +82,8 @@ Paths are relative to the API base URL (`/v1`).
 | GET    | `/subscriptions/history`         | Bearer, primary owner                   | 200     |
 | GET    | `/subscriptions/entitlements`    | Bearer, primary owner                   | 200     |
 | GET    | `/subscriptions/usage`            | Bearer, primary owner                   | 200     |
+| GET    | `/institutes/:instituteId/entitlements` | Institute member context; usage values permission-filtered | 200 |
+| GET    | `/institutes/:instituteId/usage`   | Institute context plus an allowed institute usage permission | 200 |
 | GET    | `/plans` | Public | 200 |
 | GET    | `/plans/:planCode` | Public | 200 |
 | GET    | `/institutes/:instituteId/enquiries` | Bearer, subscription, enquiry read/manage | 200 |

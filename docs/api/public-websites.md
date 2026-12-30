@@ -2,7 +2,11 @@
 
 All paths below are mounted under `/v1`. Public content is projected from the current `institute_websites.published_config` snapshot. Draft configuration is never read by these endpoints. Responses use `{ "data": ... }` envelopes and `Cache-Control: no-store` so current availability, consent, emergency suppression and asset revocation are checked on each request.
 
-The slug must be the exact initialized website slug. The public context loader validates the published snapshot, checks `website_public_availability`, obtains current eligible profile, achievement, testimonial and asset references through the service-only `website_public_content_safety` projection, and resolves the current effective primary hostname through WEB-BE-07. Unknown and unavailable websites return the same generic 404. A caller supplied slug is not accepted as a substitute for hostname resolution by the frontend: resolve the trusted hostname first, then use the returned slug.
+The slug must be the exact initialized website slug. The public context loader validates the published snapshot, checks `website_public_availability`, obtains current eligible profile, achievement, testimonial and asset references through the service-only `website_public_content_safety` projection, and resolves the current effective primary hostname through WEB-BE-07. Unknown and unavailable websites return the same generic 404, except an expired/ended owner subscription suspends an otherwise published website with a neutral `503 WEBSITE_TEMPORARILY_UNAVAILABLE`. A caller supplied slug is not accepted as a substitute for hostname resolution by the frontend: resolve the trusted hostname first, then use the returned slug.
+
+## Subscription suspension
+
+The public institute website uses the institute owner's subscription. If its effective access is `read_only` because the subscription period ended, `/resolve` and all website context routes (shell, sitemap, pages, course list/detail, assets and public enquiry intake) return `503 WEBSITE_TEMPORARILY_UNAVAILABLE`. Responses carry `Cache-Control: no-store, max-age=0` so cached content is not served as current. The error is neutral and does not reveal plan, subscription state or suspension reason. An unsubscribed/deactivated institute or website without an eligible published configuration continues to resolve as `404 WEBSITE_NOT_FOUND`. Website content, files, domain claims and SEO metadata are preserved; restoration depends on an effective subscription and existing DNS/TLS readiness.
 
 ## Global configuration
 
@@ -173,7 +177,7 @@ The response message is the published `lead_generation.success_message`. The con
 
 Authorized CRM enquiry list and detail responses expose nullable `website_attribution`; consent timestamps and policy reference are not included. Existing follow-up and admission conversion routes continue to operate. The legacy `POST /v1/public/institutes/:instituteSlug/enquiries` contract is retained. If an institute has an initialized website, database guards enforce current website availability, published lead-form enablement and public branch/course eligibility for public website-originated records. Institutes without an initialized website retain previous legacy behavior.
 
-Public intake errors use the standard envelope: `400 VALIDATION_ERROR`, `400 INVALID_COURSE_SELECTION`, `400 INVALID_BRANCH_SELECTION`, `400 COURSE_BRANCH_INCOMPATIBLE`, `409 IDEMPOTENCY_KEY_REUSE`, `404 PUBLIC_ENQUIRY_UNAVAILABLE`, `404 WEBSITE_NOT_FOUND`, `413 PAYLOAD_TOO_LARGE`, `429 RATE_LIMIT_EXCEEDED`, or generic `503 PUBLIC_ENQUIRY_UNAVAILABLE` when published privacy content cannot be used. Internal subscription and suspension reasons are not returned.
+Public intake errors use the standard envelope: `400 VALIDATION_ERROR`, `400 INVALID_COURSE_SELECTION`, `400 INVALID_BRANCH_SELECTION`, `400 COURSE_BRANCH_INCOMPATIBLE`, `409 IDEMPOTENCY_KEY_REUSE`, `404 PUBLIC_ENQUIRY_UNAVAILABLE`, `404 WEBSITE_NOT_FOUND`, `413 PAYLOAD_TOO_LARGE`, `429 RATE_LIMIT_EXCEEDED`, `503 WEBSITE_TEMPORARILY_UNAVAILABLE` for a published website suspended by subscription expiry, or generic `503 PUBLIC_ENQUIRY_UNAVAILABLE` when published privacy content cannot be used. Internal subscription and suspension reasons are not returned.
 
 ## WEB-BE-10 — resolved SEO metadata and sitemap data
 

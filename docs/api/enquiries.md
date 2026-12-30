@@ -303,6 +303,9 @@ Standard envelope: `{ "error": { "code": "...", "message": "..." } }`. Use error
 | 403  | `CROSS_TENANT_ACCESS_DENIED` | Token is scoped to another institute    |
 | 403  | `PERMISSION_DENIED`         | Required enquiry permission is missing   |
 | 403  | `SUBSCRIPTION_REQUIRED`     | Active business-operation subscription is required |
+| 403  | `SUBSCRIPTION_READ_ONLY`   | Subscription ended; enquiry mutation is restricted |
+| 403  | `ENTITLEMENT_DISABLED`     | `enquiries.limit` is disabled or unavailable       |
+| 403  | `ENTITLEMENT_LIMIT_EXCEEDED` | Open enquiry quota is exhausted                  |
 | 404  | `BRANCH_NOT_FOUND`          | Explicit branch is not in the institute |
 | 404  | `ENQUIRY_NOT_FOUND`        | Enquiry not found or invisible            |
 | 404  | `FOLLOWUP_NOT_FOUND`       | Follow-up not found for enquiry           |

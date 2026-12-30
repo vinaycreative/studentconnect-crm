@@ -177,12 +177,12 @@ Evaluation returns `{ data: ... }` with updated submission status, marks, feedba
 
 ## Files, errors and frontend integration
 
-Assignments and submissions accept only references to existing private file metadata: `{ file_id, name }`. There is no upload endpoint, download endpoint, signed URL or public-file route. Do not upload bytes to these APIs or expose file URLs. Student Portal auth and student self-service submission are unimplemented.
+Assignments and submissions accept references to existing private file metadata: `{ file_id, name }`. Upload bytes through the separate institute-authenticated `PUT /v1/institutes/:instituteId/academic-files` endpoint, then attach the returned `file_id`; download through `GET /v1/institutes/:instituteId/academic-files/:fileId/download?type=assignment|submission&id=<uuid>`. See [academic-materials.md](academic-materials.md#access-files-and-errors) for headers, validation, permissions, private signed URL behavior and storage quota errors. Do not send bytes to assignment JSON endpoints or expose permanent public file URLs. Student Portal auth and self-service submission are separate contracts.
 
 Errors use the common `{ "error": { "code": "...", "message": "..." } }` envelope. Relevant codes include:
 
 - 400 `VALIDATION_ERROR`, `SUBMISSION_CONTENT_REQUIRED`, `INVALID_MARKS`, `FILE_NOT_AVAILABLE`, `BATCH_ASSIGNMENT_MISMATCH`.
-- 401 `UNAUTHENTICATED`; 403 `PERMISSION_DENIED`, `BRANCH_ACCESS_DENIED`, `SUBSCRIPTION_REQUIRED`, `ENTITLEMENT_DISABLED`, `PROFESSOR_ASSIGNMENT_REQUIRED`, `ENROLLMENT_NOT_ELIGIBLE`.
+- 401 `UNAUTHENTICATED`; 403 `PERMISSION_DENIED`, `BRANCH_ACCESS_DENIED`, `SUBSCRIPTION_REQUIRED`, `SUBSCRIPTION_READ_ONLY`, `ENTITLEMENT_DISABLED`, `ENTITLEMENT_LIMIT_EXCEEDED` (draft/published assignment quota), `PROFESSOR_ASSIGNMENT_REQUIRED`, `ENROLLMENT_NOT_ELIGIBLE`.
 - 404 `ASSIGNMENT_NOT_FOUND`, `SUBMISSION_NOT_FOUND`, `NOT_FOUND` for missing related academic resources.
 - 409 `SUBMISSION_ALREADY_EXISTS`, `ASSIGNMENT_MUST_BE_DRAFT`, `ASSIGNMENT_TARGETS_LOCKED`, `PUBLISHED_BATCH_TARGETS_LOCKED`, `ASSIGNMENT_TARGET_REQUIRED`, `ASSIGNMENT_TARGET_NOT_ELIGIBLE`, `INVALID_ASSIGNMENT_TRANSITION`, `ASSIGNMENT_NOT_OPEN`, `SUBMISSION_MODE_MISMATCH`, and `UNGRADED_ASSIGNMENT`.
 

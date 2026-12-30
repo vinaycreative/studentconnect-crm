@@ -315,6 +315,8 @@ HTTP Code
 409 STUDENT_DUPLICATE_SUSPECTED
 409 DUPLICATE_RESOURCE
 
+Student profile creation and activation/reactivation can also return `409 ENTITLEMENT_LIMIT_EXCEEDED` when the institute's active-student quota is full. Subscription/entitlement failures remain distinct 403 errors, and authorized student reads are available in subscription read-only mode; mutations return `403 SUBSCRIPTION_READ_ONLY`. See [subscriptions.md](subscriptions.md) for effective limits and access modes.
+
 ## Frontend integration
 
 Reuse existing CRM shell, HTTP client, query infrastructure, permissions
