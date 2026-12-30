@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { useAuth } from "@/features/auth"
 import { useInstitute } from "@/features/institutes"
 import {
+  formatRemainingTrialDays,
   formatTrialExpiryDate,
   selectSubscriptionStatusViewModel,
   useCurrentSubscription,
@@ -149,12 +150,13 @@ export function TrialWelcomeModal() {
 
   const trialEndDate =
     formatTrialExpiryDate(viewModel.trialExpiryDate, "long") ?? ""
-  const trialHeading =
+  const daysLabel = formatRemainingTrialDays(viewModel.remainingTrialDays, {
+    isActive: true,
+  })
+  const durationLabel =
     viewModel.trialDurationDays !== null
-      ? `Your ${viewModel.trialDurationDays}-day trial is active`
-      : viewModel.planName
-        ? `${viewModel.planName} is active`
-        : "Your trial is active"
+      ? `${viewModel.trialDurationDays}-day free trial`
+      : "Free trial"
 
   const enabledEntitlements = (subscriptionQuery.data?.entitlements ?? [])
     .filter((item) => item.is_enabled)
@@ -184,18 +186,24 @@ export function TrialWelcomeModal() {
           </div>
           <div className="space-y-2 pr-8">
             <h2 id="trial-welcome-title" className="text-2xl font-semibold tracking-tight">
-              {trialHeading}
+              Welcome to StudentConnect!
             </h2>
             <p className="text-sm leading-6 text-muted-foreground">
-              Welcome to StudentConnect. Explore your workspace and see how it fits your institute.
+              Your free trial is active. You&apos;re ready to start managing your institute.
             </p>
           </div>
 
           <div className="rounded-2xl border border-border bg-muted/35 p-4">
             <div className="flex items-center gap-3 text-sm font-medium">
               <CalendarDaysIcon className="size-4 text-primary" />
-              Trial access until {trialEndDate}
+              <span>
+                {durationLabel}
+                {daysLabel ? ` · ${daysLabel}` : ""}
+              </span>
             </div>
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              Trial access until {trialEndDate}. Access to included features within trial resource limits.
+            </p>
             {enabledEntitlements.length > 0 ? (
               <div className="mt-3 grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
                 {enabledEntitlements.map((item) => (
@@ -209,7 +217,7 @@ export function TrialWelcomeModal() {
           </div>
 
           <Button className="h-10 w-full" onClick={() => trialNoticeStore.close()}>
-            Start exploring
+            Get started
           </Button>
         </div>
       </div>
