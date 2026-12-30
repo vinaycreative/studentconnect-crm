@@ -12,7 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { useAuthorization, useInstitute } from "@/features/institutes"
+import { useAuthorization, useInstitute, useInstituteEntitlements } from "@/features/institutes"
 import { HttpError } from "@/lib/http"
 
 import { getWebsiteErrorMessage } from "../errors"
@@ -98,6 +98,7 @@ function DomainDnsInstructions({ domainId, instituteId, onClose }: { domainId: s
 
 function WebsiteDomainsForInstitute({ instituteId }: { instituteId: string }) {
   const authorization = useAuthorization()
+  const { businessOperationsEnabled } = useInstituteEntitlements()
   const overviewQuery = useWebsiteOverview()
   const domainsQuery = useWebsiteDomainsSummary({ enabled: Boolean(overviewQuery.data?.configured) })
   const create = useCreateWebsiteDomain()
@@ -109,7 +110,7 @@ function WebsiteDomainsForInstitute({ instituteId }: { instituteId: string }) {
   const [selectedDomainId, setSelectedDomainId] = useState<string | null>(null)
   const [confirmAction, setConfirmAction] = useState<{ type: "primary"; domainId: string | null; hostname: string } | { type: "disconnect"; domainId: string; hostname: string } | null>(null)
   const domains = domainsQuery.data?.domains ?? []
-  const canManage = authorization.hasPermission("website.manage")
+  const canManage = authorization.hasPermission("website.manage") && businessOperationsEnabled
   const customEnabled = domainsQuery.data?.entitlement.custom_domain_enabled ?? false
   const selected = confirmAction?.type === "primary" ? domains.find((domain) => domain.id === confirmAction.domainId) : null
 

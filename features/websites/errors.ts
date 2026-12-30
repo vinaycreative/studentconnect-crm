@@ -50,7 +50,7 @@ export function getWebsiteAvailabilityReason(reason: string | null): string | nu
     case "institute_unavailable":
       return "Public availability is paused while the institute is inactive."
     case "subscription_unavailable":
-      return "Public availability is paused because business operations are not currently enabled."
+      return "Website temporarily suspended. Your subscription is unavailable or has expired. Your website content and domain configuration are preserved."
     case "website_entitlement_disabled":
       return "The website entitlement is currently unavailable. Saved website configuration is preserved."
     case "published_snapshot_invalid":
