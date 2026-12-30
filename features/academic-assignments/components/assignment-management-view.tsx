@@ -7,6 +7,7 @@ import { ArchiveIcon, BookOpenCheckIcon, CircleAlertIcon, ExternalLinkIcon, File
 import { ContextualCommunicationSheet } from "@/features/communication/components/contextual-communication-sheet"
 import { COMMUNICATION_PERMISSIONS } from "@/features/communication/constants"
 import type { ContextualComposerContext } from "@/features/communication/contextual.utils"
+import { ResourceQuotaBadge } from "@/features/subscriptions"
 import { PageHeader } from "@/components/shared/page-header"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -370,7 +371,7 @@ export function AssignmentManagementView() {
   const timezone = activeInstitute?.timezone ?? "UTC"
   const anyDerivedFilter = [subject, branch, course, batch, creator, deadline].some((value) => value !== "all") || Boolean(deadlineFrom || deadlineTo)
   return <div className="space-y-5 p-4 sm:p-6">
-    <PageHeader title="Assignments" description="Create assignments and review the student work recorded for them." actions={canManage ? <Button onClick={() => { setEditing(null); mutations.create.reset(); setFormOpen(true) }}><PlusIcon />New assignment</Button> : null} />
+    <PageHeader title="Assignments" description="Create assignments and review the student work recorded for them." actions={<div className="flex flex-wrap items-center gap-2"><ResourceQuotaBadge featureKey="assignments.limit" label="Assignments" />{canManage ? <Button onClick={() => { setEditing(null); mutations.create.reset(); setFormOpen(true) }}><PlusIcon />New assignment</Button> : null}</div>} />
     {!canRead ? <Alert variant="destructive"><CircleAlertIcon /><AlertTitle>Access denied</AlertTitle><AlertDescription>You do not have permission to view academic assignments.</AlertDescription></Alert> : <>
       {!canManage && managePermission && !entitlementsLoading ? <Alert><CircleAlertIcon /><AlertTitle>Changes unavailable</AlertTitle><AlertDescription>Assignment changes require an active institute, subscription, and academic entitlement.</AlertDescription></Alert> : null}
       <Alert><BookOpenCheckIcon /><AlertTitle>Current API limits</AlertTitle><AlertDescription>BE-10 has no eligible-student roster or pending count, and no file upload, preview, or download. Counts below come only from real submission records.</AlertDescription></Alert>

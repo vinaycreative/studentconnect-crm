@@ -24,6 +24,7 @@ import {
   XIcon,
 } from "lucide-react"
 
+import { ResourceQuotaBadge } from "@/features/subscriptions"
 import { PageHeader } from "@/components/shared/page-header"
 import { SectionCard } from "@/components/shared/section-card"
 import { StatGrid } from "@/components/shared/stat-grid"
@@ -441,16 +442,19 @@ export function CourseManagementView() {
         title="Courses"
         description="Manage institute courses, duration, base fees, branch availability, branch-specific pricing, and subject mappings."
         actions={
-          isAuthReady && capabilities.canManage ? (
-            <Button
-              disabled={!capabilities.canCreateCourse}
-              title={capabilities.globalMutationsBlockedReason ?? undefined}
-              onClick={openCreateForm}
-            >
-              <PlusIcon data-icon="inline-start" />
-              Add course
-            </Button>
-          ) : null
+          <div className="flex flex-wrap items-center gap-2">
+            <ResourceQuotaBadge featureKey="courses.limit" label="Courses" />
+            {isAuthReady && capabilities.canManage ? (
+              <Button
+                disabled={!capabilities.canCreateCourse}
+                title={capabilities.globalMutationsBlockedReason ?? undefined}
+                onClick={openCreateForm}
+              >
+                <PlusIcon data-icon="inline-start" />
+                Add course
+              </Button>
+            ) : null}
+          </div>
         }
       />
 

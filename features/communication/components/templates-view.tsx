@@ -23,6 +23,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
+import { ResourceQuotaBadge } from "@/features/subscriptions"
 import { PageHeader } from "@/components/shared/page-header"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -285,17 +286,20 @@ export function TemplatesView() {
         title="Templates"
         description="Browse system templates, customize institute overrides, preview sample output, and track provider approval status."
         actions={
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={templatesQuery.isFetching}
-            onClick={() => void templatesQuery.refetch()}
-          >
-            <RefreshCwIcon
-              className={templatesQuery.isFetching ? "animate-spin" : undefined}
-            />
-            Refresh
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <ResourceQuotaBadge featureKey="communication.templates.limit" label="Templates" />
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={templatesQuery.isFetching}
+              onClick={() => void templatesQuery.refetch()}
+            >
+              <RefreshCwIcon
+                className={templatesQuery.isFetching ? "animate-spin" : undefined}
+              />
+              Refresh
+            </Button>
+          </div>
         }
       />
 

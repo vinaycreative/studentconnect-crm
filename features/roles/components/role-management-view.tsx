@@ -19,6 +19,7 @@ import {
   SparklesIcon,
 } from "lucide-react"
 
+import { ResourceQuotaBadge } from "@/features/subscriptions"
 import { PageHeader } from "@/components/shared/page-header"
 import { SectionCard } from "@/components/shared/section-card"
 import { StatGrid } from "@/components/shared/stat-grid"
@@ -242,16 +243,19 @@ export function RoleManagementView() {
         title="Roles & Permissions"
         description="Manage custom roles, predefined role permissions, and review the institute permission catalog."
         actions={
-          isAuthReady && capabilities.canManage ? (
-            <Button
-              disabled={!capabilities.canCreateRole}
-              title={capabilities.createBlockedReason ?? undefined}
-              onClick={openCreateForm}
-            >
-              <PlusIcon data-icon="inline-start" />
-              Create role
-            </Button>
-          ) : null
+          <div className="flex flex-wrap items-center gap-2">
+            <ResourceQuotaBadge featureKey="custom_roles.limit" label="Custom roles" />
+            {isAuthReady && capabilities.canManage ? (
+              <Button
+                disabled={!capabilities.canCreateRole}
+                title={capabilities.createBlockedReason ?? undefined}
+                onClick={openCreateForm}
+              >
+                <PlusIcon data-icon="inline-start" />
+                Create role
+              </Button>
+            ) : null}
+          </div>
         }
       />
 

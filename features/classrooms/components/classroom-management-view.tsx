@@ -24,6 +24,7 @@ import {
   XIcon,
 } from "lucide-react"
 
+import { ResourceQuotaBadge } from "@/features/subscriptions"
 import { PageHeader } from "@/components/shared/page-header"
 import { SectionCard } from "@/components/shared/section-card"
 import { StatGrid } from "@/components/shared/stat-grid"
@@ -380,16 +381,19 @@ export function ClassroomManagementView() {
         title="Classrooms"
         description="Manage physical teaching rooms, seating capacities, structured amenities, and room lifecycle per branch."
         actions={
-          isAuthReady && capabilities.canManage ? (
-            <Button
-              disabled={!capabilities.canCreateClassroom}
-              title={capabilities.createBlockedReason ?? undefined}
-              onClick={openCreateForm}
-            >
-              <PlusIcon data-icon="inline-start" />
-              Add classroom
-            </Button>
-          ) : null
+          <div className="flex flex-wrap items-center gap-2">
+            <ResourceQuotaBadge featureKey="classrooms.limit" label="Classrooms" />
+            {isAuthReady && capabilities.canManage ? (
+              <Button
+                disabled={!capabilities.canCreateClassroom}
+                title={capabilities.createBlockedReason ?? undefined}
+                onClick={openCreateForm}
+              >
+                <PlusIcon data-icon="inline-start" />
+                Add classroom
+              </Button>
+            ) : null}
+          </div>
         }
       />
 

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useQueries, useQuery } from "@tanstack/react-query"
 import { CalendarDaysIcon, ChevronLeftIcon, ChevronRightIcon, CircleAlertIcon, ClipboardListIcon, FileTextIcon, MonitorPlayIcon, PlusIcon, SearchIcon, UsersIcon } from "lucide-react"
+import { ResourceQuotaBadge } from "@/features/subscriptions"
 import { PageHeader } from "@/components/shared/page-header"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -57,7 +58,7 @@ export function ExaminationWorkspace({ create = false }: { create?: boolean }) {
   if (create) return <ExaminationCreateFlow />
 
   return <div className="space-y-5">
-    <PageHeader title="Examinations" description="Plan offline papers and online learning assessments in one place." actions={canManage ? <Button onClick={() => router.push("/examinations/new")}><PlusIcon />Create examination</Button> : null} />
+    <PageHeader title="Examinations" description="Plan offline papers and online learning assessments in one place." actions={<div className="flex flex-wrap items-center gap-2"><ResourceQuotaBadge featureKey="examinations.limit" label="Examinations" />{canManage ? <Button onClick={() => router.push("/examinations/new")}><PlusIcon />Create examination</Button> : null}</div>} />
     <div className="flex flex-wrap gap-1 border-b" role="tablist" aria-label="Examination purpose">
       {(["all", "offline", "competitive", "practice"] as const).map((item) => <Button key={item} role="tab" aria-selected={purpose === item} variant={purpose === item ? "secondary" : "ghost"} onClick={() => { setPurpose(item); setOffset(0) }}>{item === "all" ? "All examinations" : item === "competitive" ? "Online competitive" : item === "practice" ? "Practice tests" : "Offline"}</Button>)}
     </div>

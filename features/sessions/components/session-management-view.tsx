@@ -23,6 +23,7 @@ import {
   XIcon,
 } from "lucide-react"
 
+import { ResourceQuotaBadge } from "@/features/subscriptions"
 import { PageHeader } from "@/components/shared/page-header"
 import { SectionCard } from "@/components/shared/section-card"
 import { StatGrid } from "@/components/shared/stat-grid"
@@ -387,16 +388,19 @@ export function AcademicSessionManagementView() {
         title="Sessions"
         description="Manage institute-wide academic sessions, date ranges, and lifecycle states."
         actions={
-          isAuthReady && capabilities.canManage ? (
-            <Button
-              disabled={!capabilities.canCreateSession}
-              title={capabilities.mutationsBlockedReason ?? undefined}
-              onClick={openCreateForm}
-            >
-              <PlusIcon data-icon="inline-start" />
-              Add session
-            </Button>
-          ) : null
+          <div className="flex flex-wrap items-center gap-2">
+            <ResourceQuotaBadge featureKey="academic_sessions.limit" label="Sessions" />
+            {isAuthReady && capabilities.canManage ? (
+              <Button
+                disabled={!capabilities.canCreateSession}
+                title={capabilities.mutationsBlockedReason ?? undefined}
+                onClick={openCreateForm}
+              >
+                <PlusIcon data-icon="inline-start" />
+                Add session
+              </Button>
+            ) : null}
+          </div>
         }
       />
 

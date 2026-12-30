@@ -23,6 +23,7 @@ import {
   XIcon,
 } from "lucide-react"
 
+import { ResourceQuotaBadge } from "@/features/subscriptions"
 import { PageHeader } from "@/components/shared/page-header"
 import { SectionCard } from "@/components/shared/section-card"
 import { StatGrid } from "@/components/shared/stat-grid"
@@ -295,16 +296,19 @@ export function SubjectManagementView() {
         title="Subjects"
         description="Manage your institute-wide academic subject catalog, generated codes, and lifecycle states."
         actions={
-          isAuthReady && capabilities.canManage ? (
-            <Button
-              disabled={!capabilities.canCreateSubject}
-              title={capabilities.mutationsBlockedReason ?? undefined}
-              onClick={openCreateForm}
-            >
-              <PlusIcon data-icon="inline-start" />
-              Add subject
-            </Button>
-          ) : null
+          <div className="flex flex-wrap items-center gap-2">
+            <ResourceQuotaBadge featureKey="subjects.limit" label="Subjects" />
+            {isAuthReady && capabilities.canManage ? (
+              <Button
+                disabled={!capabilities.canCreateSubject}
+                title={capabilities.mutationsBlockedReason ?? undefined}
+                onClick={openCreateForm}
+              >
+                <PlusIcon data-icon="inline-start" />
+                Add subject
+              </Button>
+            ) : null}
+          </div>
         }
       />
 

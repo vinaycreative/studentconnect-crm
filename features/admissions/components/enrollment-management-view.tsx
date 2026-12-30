@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowRightLeftIcon, CircleAlertIcon, HistoryIcon, PlusIcon, RefreshCwIcon, UserRoundPlusIcon } from "lucide-react"
+import { ResourceQuotaBadge } from "@/features/subscriptions"
 import { PageHeader } from "@/components/shared/page-header"
 import { SectionCard } from "@/components/shared/section-card"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -56,7 +57,7 @@ export function EnrollmentManagementView() {
   const canRead = isReady && canAccess({ anyPermissions: ["student.enrollments.read", "student.enrollments.manage"] })
   const canManage = isReady && canAccess({ anyPermissions: ["student.enrollments.manage"] })
   if (!canRead) return <CompletedAdmissionsView />
-  return <div className="space-y-4"><div className="flex gap-1 border-b"><Button variant={tab === "completed" ? "secondary" : "ghost"} onClick={() => setTab("completed")}>Completed admissions</Button><Button variant={tab === "drafts" ? "secondary" : "ghost"} onClick={() => setTab("drafts")}>Drafts</Button></div>{tab === "completed" ? <CompletedAdmissionsView /> : <><PageHeader title="Admission drafts" description="Resume unfinished admissions from the unified workspace." actions={canManage ? <Button onClick={() => router.push("/admissions/new")}>New admission</Button> : null} /><AdmissionDraftsView canManage={canManage} /></>}</div>
+  return <div className="space-y-4"><div className="flex gap-1 border-b"><Button variant={tab === "completed" ? "secondary" : "ghost"} onClick={() => setTab("completed")}>Completed admissions</Button><Button variant={tab === "drafts" ? "secondary" : "ghost"} onClick={() => setTab("drafts")}>Drafts</Button></div>{tab === "completed" ? <CompletedAdmissionsView /> : <><PageHeader title="Admission drafts" description="Resume unfinished admissions from the unified workspace." actions={<div className="flex flex-wrap items-center gap-2"><ResourceQuotaBadge featureKey="enrollments.limit" label="Enrollments" />{canManage ? <Button onClick={() => router.push("/admissions/new")}>New admission</Button> : null}</div>} /><AdmissionDraftsView canManage={canManage} /></>}</div>
 }
 
 function AdmissionDetail({ detail, error, open, canManage, onClose, onAssign, onLifecycle }: { detail: ReturnType<typeof useEnrollmentDetails>["data"]; error: unknown; open: boolean; canManage: boolean; onClose: () => void; onAssign: () => void; onLifecycle: () => void }) {
