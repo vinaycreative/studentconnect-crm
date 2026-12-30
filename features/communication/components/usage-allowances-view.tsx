@@ -515,14 +515,14 @@ export function UsageAllowancesView() {
         </Card>
       ) : null}
 
-      {/* Monthly communication allowances */}
+      {/* Included communication allowances */}
       <section className="space-y-3" aria-labelledby="monthly-allowances-heading">
         <div>
           <h2
             id="monthly-allowances-heading"
             className="text-base font-semibold tracking-tight"
           >
-            Monthly communication allowances
+            Included communication allowances
           </h2>
           {!canReadAccounting ? (
             <p className="mt-0.5 text-xs text-muted-foreground">
@@ -543,6 +543,24 @@ export function UsageAllowancesView() {
                 channel
               )
 
+            const isTrialEmailAllowance =
+              channel === "email" &&
+              Boolean(
+                entitlementsSnapshotQuery.data?.entitlements.some(
+                  (item) =>
+                    item.feature_key === "communication.email.trial_allowance" &&
+                    item.is_enabled
+                )
+              )
+            const unitLabel =
+              channel === "email"
+                ? "email recipients"
+                : channel === "sms"
+                  ? "SMS segments"
+                  : "WhatsApp messages"
+            const periodLabel = isTrialEmailAllowance
+              ? "Entire trial period"
+              : "Monthly allowance"
             const configured =
               entitlement?.included_monthly_allowance.configured ??
               Boolean(period && period.included_allowance_limit !== null)
@@ -614,11 +632,12 @@ export function UsageAllowancesView() {
                   ) : isNotIncluded ? (
                     <div className="space-y-1">
                       <p className="text-xl font-semibold tracking-tight">
-                        0 units
+                        0 {unitLabel}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        No monthly allowance is configured for {meta.label} on
-                        this plan.
+                        No included managed allowance for {meta.label} on this
+                        plan. The channel remains enabled and can use an
+                        institute-owned provider or eligible prepaid credits.
                       </p>
                     </div>
                   ) : (
@@ -630,7 +649,7 @@ export function UsageAllowancesView() {
                             <span className="text-sm font-normal text-muted-foreground">
                               /{" "}
                               {rawLimit !== null
-                                ? `${formatUsageNumber(rawLimit)} units`
+                                ? `${formatUsageNumber(rawLimit)} ${unitLabel}`
                                 : "—"}
                             </span>
                           </>
@@ -638,7 +657,7 @@ export function UsageAllowancesView() {
                           <>
                             {formatUsageNumber(rawLimit)}{" "}
                             <span className="text-sm font-normal text-muted-foreground">
-                              units / month
+                              {unitLabel}{isTrialEmailAllowance ? " / trial" : " / month"}
                             </span>
                           </>
                         ) : (
@@ -649,17 +668,17 @@ export function UsageAllowancesView() {
                       {canReadAccounting && rawLimit !== null ? (
                         <AllowanceProgressBar
                           percent={percent}
-                          label={`${meta.label} monthly allowance usage`}
+                          label={`${meta.label} ${periodLabel.toLowerCase()} usage`}
                         />
                       ) : null}
 
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                         <span>
                           {canReadAccounting && remaining !== null
-                            ? `${formatUsageNumber(remaining)} units remaining${reserved > 0 ? ` (${formatUsageNumber(reserved)} reserved)` : ""}`
+                            ? `${formatUsageNumber(remaining)} ${unitLabel} remaining${reserved > 0 ? ` (${formatUsageNumber(reserved)} reserved)` : ""}`
                             : "Usage counters unavailable"}
                         </span>
-                        <span>Monthly allowance</span>
+                        <span>{periodLabel}</span>
                       </div>
                     </>
                   )}

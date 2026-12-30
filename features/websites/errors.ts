@@ -16,6 +16,12 @@ export function getWebsiteErrorMessage(
       return "The website address is locked after its first publication."
     case "SUBSCRIPTION_READ_ONLY":
       return getSharedSubscriptionErrorMessage(error) ?? fallback
+    case "ENTITLEMENT_LIMIT_EXCEEDED":
+      return "Storage limit reached for your current subscription. Free up space before uploading more website media."
+    case "FILE_SIZE_INVALID":
+      return "The selected file exceeds the permitted per-file size limit or is invalid."
+    case "FILE_TYPE_NOT_ALLOWED":
+      return "This file type is not supported for website media uploads."
     case "SUBSCRIPTION_REQUIRED":
     case "ENTITLEMENT_DISABLED":
     case "WEBSITE_ENTITLEMENT_UNAVAILABLE":

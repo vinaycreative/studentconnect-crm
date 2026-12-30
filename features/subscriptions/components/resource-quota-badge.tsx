@@ -3,7 +3,7 @@
 import { Badge } from "@/components/ui/badge"
 import { useInstituteEntitlements } from "@/features/institutes"
 
-import { selectIsQuotaExhausted } from "../selectors"
+import { formatStorageBytes, selectIsQuotaExhausted } from "../selectors"
 
 export type ResourceQuotaBadgeProps = {
   /** Backend entitlement `feature_key`, e.g. `"students.limit"`. */
@@ -44,12 +44,14 @@ export function ResourceQuotaBadge({
   }
 
   const displayLabel = label ?? metric?.feature_name ?? entitlement?.feature_name ?? featureKey
+  const isStorage = featureKey === "storage.bytes.limit"
+  const fmt = (value: number) => (isStorage ? formatStorageBytes(value) : String(value))
 
   // Unlimited capacity
   if (metric?.unlimited || (!metric && entitlement?.unlimited)) {
     const text =
       metric && metric.used !== null
-        ? `${displayLabel}: ${metric.used} used`
+        ? `${displayLabel}: ${fmt(metric.used)} used`
         : `${displayLabel}: Unlimited`
     return (
       <Badge
@@ -67,7 +69,7 @@ export function ResourceQuotaBadge({
     const limit = metric?.limit_value ?? entitlement?.limit_value ?? null
     const text =
       limit !== null
-        ? `${displayLabel}: Limit ${limit} · Usage not tracked`
+        ? `${displayLabel}: Limit ${fmt(limit)} · Usage not tracked`
         : `${displayLabel}: Usage not tracked`
     return (
       <Badge
@@ -87,10 +89,10 @@ export function ResourceQuotaBadge({
     return (
       <Badge
         variant="secondary"
-        title={`${displayLabel} · ${metric.used} used (${scope}-scoped)`}
+        title={`${displayLabel} · ${fmt(metric.used)} used (${scope}-scoped)`}
         className={className}
       >
-        {displayLabel}: {metric.used} used
+        {displayLabel}: {fmt(metric.used)} used
       </Badge>
     )
   }
@@ -99,10 +101,10 @@ export function ResourceQuotaBadge({
   if (overBy > 0) {
     return (
       <Badge
-        title={`${displayLabel} · ${metric.used} used of ${limit} (${overBy} above limit, ${scope}-scoped)`}
+        title={`${displayLabel} · ${fmt(metric.used)} used of ${fmt(limit)} (${fmt(overBy)} above limit, ${scope}-scoped)`}
         className={`bg-red-50 text-red-700 tabular-nums dark:bg-red-950 dark:text-red-300 ${className ?? ""}`}
       >
-        Over quota: {metric.used} / {limit}
+        Over quota: {fmt(metric.used)} / {fmt(limit)}
       </Badge>
     )
   }
@@ -110,24 +112,24 @@ export function ResourceQuotaBadge({
   if (selectIsQuotaExhausted(metric)) {
     return (
       <Badge
-        title={`${displayLabel} · ${metric.used} used of ${limit} (0 remaining, ${scope}-scoped)`}
+        title={`${displayLabel} · ${fmt(metric.used)} used of ${fmt(limit)} (0 remaining, ${scope}-scoped)`}
         className={`bg-red-50 text-red-700 tabular-nums dark:bg-red-950 dark:text-red-300 ${className ?? ""}`}
       >
-        Limit reached: {metric.used} / {limit}
+        Limit reached: {fmt(metric.used)} / {fmt(limit)}
       </Badge>
     )
   }
 
   const remainingText =
-    metric.remaining !== null ? `${metric.remaining} remaining` : "available"
+    metric.remaining !== null ? `${fmt(metric.remaining)} remaining` : "available"
 
   return (
     <Badge
       variant="outline"
-      title={`${displayLabel} · ${metric.used} used of ${limit} (${remainingText}, ${scope}-scoped)`}
+      title={`${displayLabel} · ${fmt(metric.used)} used of ${fmt(limit)} (${remainingText}, ${scope}-scoped)`}
       className={`tabular-nums ${className ?? ""}`}
     >
-      {displayLabel}: {metric.used} / {limit}
+      {displayLabel}: {fmt(metric.used)} / {fmt(limit)}
     </Badge>
   )
 }
