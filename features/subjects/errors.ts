@@ -1,3 +1,4 @@
+import { getSharedSubscriptionErrorMessage } from "@/features/subscriptions/errors"
 import { HttpError } from "@/lib/http"
 
 const SUBJECT_PERMISSION_ERROR_CODES = new Set([
@@ -6,6 +7,7 @@ const SUBJECT_PERMISSION_ERROR_CODES = new Set([
   "CROSS_TENANT_ACCESS_DENIED",
   "BRANCH_ACCESS_DENIED",
   "SUBSCRIPTION_REQUIRED",
+  "SUBSCRIPTION_READ_ONLY",
   "ENTITLEMENT_DISABLED",
 ])
 
@@ -97,6 +99,10 @@ export function getSubjectErrorMessage(
 
   if (error.code === "VALIDATION_ERROR" || error.code === "SUBJECT_CONFLICT") {
     return error.message || SUBJECT_ERROR_MESSAGES[error.code]
+  }
+
+  if (error.code === "SUBSCRIPTION_READ_ONLY") {
+    return getSharedSubscriptionErrorMessage(error) ?? fallback
   }
 
   if (error.code && SUBJECT_ERROR_MESSAGES[error.code]) {

@@ -1,3 +1,4 @@
+import { getSharedSubscriptionErrorMessage } from "@/features/subscriptions/errors"
 import { HttpError } from "@/lib/http"
 
 const messages: Record<string, string> = {
@@ -21,6 +22,8 @@ const messages: Record<string, string> = {
 }
 
 export function getAssignmentErrorMessage(error: unknown, fallback = "The assignment request failed. Please try again.") {
+  const shared = getSharedSubscriptionErrorMessage(error)
+  if (shared && error instanceof HttpError && error.code === "SUBSCRIPTION_READ_ONLY") return shared
   if (error instanceof HttpError) return messages[error.code ?? ""] ?? error.message ?? fallback
   return error instanceof Error ? error.message : fallback
 }

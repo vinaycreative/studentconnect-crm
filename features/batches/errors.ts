@@ -1,3 +1,4 @@
+import { getSharedSubscriptionErrorMessage } from "@/features/subscriptions/errors"
 import { HttpError } from "@/lib/http"
 
 const BATCH_PERMISSION_ERROR_CODES = new Set([
@@ -6,6 +7,7 @@ const BATCH_PERMISSION_ERROR_CODES = new Set([
   "CROSS_TENANT_ACCESS_DENIED",
   "BRANCH_ACCESS_DENIED",
   "SUBSCRIPTION_REQUIRED",
+  "SUBSCRIPTION_READ_ONLY",
   "ENTITLEMENT_DISABLED",
 ])
 
@@ -218,6 +220,10 @@ export function getBatchErrorMessage(
 
   if (error.code && SERVER_DETAIL_MESSAGE_CODES.has(error.code)) {
     return error.message || BATCH_ERROR_MESSAGES[error.code]
+  }
+
+  if (error.code === "SUBSCRIPTION_READ_ONLY") {
+    return getSharedSubscriptionErrorMessage(error) ?? fallback
   }
 
   if (error.code && BATCH_ERROR_MESSAGES[error.code]) {

@@ -1,3 +1,4 @@
+import { getSharedSubscriptionErrorMessage } from "@/features/subscriptions/errors"
 import { HttpError } from "@/lib/http"
 
 const EMPLOYEE_PERMISSION_ERROR_CODES = new Set([
@@ -8,6 +9,7 @@ const EMPLOYEE_PERMISSION_ERROR_CODES = new Set([
   "OWNER_PROTECTED",
   "PRIVILEGE_ESCALATION",
   "SUBSCRIPTION_REQUIRED",
+  "SUBSCRIPTION_READ_ONLY",
   "ENTITLEMENT_DISABLED",
   "ENTITLEMENT_LIMIT_EXCEEDED",
 ])
@@ -83,6 +85,8 @@ export function getEmployeeErrorMessage(
       return "You cannot assign roles or permissions that exceed your own authority."
     case "SUBSCRIPTION_REQUIRED":
       return "An active subscription or trial is required for employee changes."
+    case "SUBSCRIPTION_READ_ONLY":
+      return getSharedSubscriptionErrorMessage(error) ?? fallback
     case "ENTITLEMENT_DISABLED":
       return "Employee management is disabled on your current subscription plan."
     case "ENTITLEMENT_LIMIT_EXCEEDED":

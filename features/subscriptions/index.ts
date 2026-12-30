@@ -9,8 +9,12 @@ export {
   getSubscriptionUsage,
 } from "./api"
 export { SubscriptionOverviewView } from "./components/subscription-overview-view"
-export { SidebarTrialBanner } from "./components/subscription-status"
 export {
+  SidebarTrialBanner,
+  SubscriptionReadOnlyBanner,
+} from "./components/subscription-status"
+export {
+  getSharedSubscriptionErrorMessage,
   getSubscriptionErrorCode,
   getSubscriptionErrorMessage,
   isEntitlementDisabledError,

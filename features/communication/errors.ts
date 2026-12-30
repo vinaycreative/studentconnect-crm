@@ -1,3 +1,4 @@
+import { getSharedSubscriptionErrorMessage } from "@/features/subscriptions/errors"
 import { HttpError } from "@/lib/http"
 
 import type { CommunicationErrorKind } from "./communication.types"
@@ -84,6 +85,7 @@ export function classifyCommunicationError(
     case "CONTEXT_PERMISSION_DENIED":
       return "permission_denied"
     case "SUBSCRIPTION_REQUIRED":
+    case "SUBSCRIPTION_READ_ONLY":
     case "SUBSCRIPTION_ENTITLEMENT_REQUIRED":
       return "subscription_required"
     case "ENTITLEMENT_DISABLED":
@@ -148,6 +150,10 @@ export function getCommunicationErrorMessage(
 ): string {
   if (!(error instanceof HttpError)) {
     return error instanceof Error && error.message ? error.message : fallback
+  }
+
+  if (error.code === "SUBSCRIPTION_READ_ONLY") {
+    return getSharedSubscriptionErrorMessage(error) ?? fallback
   }
 
   if (error.code && COMMUNICATION_ERROR_MESSAGES[error.code]) {

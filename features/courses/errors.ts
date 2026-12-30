@@ -1,3 +1,4 @@
+import { getSharedSubscriptionErrorMessage } from "@/features/subscriptions/errors"
 import { HttpError } from "@/lib/http"
 
 const COURSE_PERMISSION_ERROR_CODES = new Set([
@@ -7,6 +8,7 @@ const COURSE_PERMISSION_ERROR_CODES = new Set([
   "BRANCH_ACCESS_DENIED",
   "BRANCH_INACTIVE",
   "SUBSCRIPTION_REQUIRED",
+  "SUBSCRIPTION_READ_ONLY",
   "ENTITLEMENT_DISABLED",
 ])
 
@@ -140,6 +142,10 @@ export function getCourseErrorMessage(
     error.code === "COURSE_NOT_AVAILABLE_AT_BRANCH"
   ) {
     return error.message || COURSE_ERROR_MESSAGES[error.code]
+  }
+
+  if (error.code === "SUBSCRIPTION_READ_ONLY") {
+    return getSharedSubscriptionErrorMessage(error) ?? fallback
   }
 
   if (error.code && COURSE_ERROR_MESSAGES[error.code]) {

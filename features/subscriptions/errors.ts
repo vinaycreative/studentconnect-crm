@@ -15,13 +15,13 @@ const SUBSCRIPTION_ERROR_MESSAGES: Readonly<Record<string, string>> = {
     "Your role does not have permission to view detailed institute resource usage.",
   PLAN_NOT_FOUND: "The requested plan is not available or has not been published.",
   SUBSCRIPTION_REQUIRED:
-    "An active subscription or trial is required for this operation.",
+    "An active subscription is required to perform this action.",
   SUBSCRIPTION_READ_ONLY:
-    "Your subscription has ended. Records remain viewable in read-only mode, but changes are paused.",
+    "Your subscription is in read-only mode. This action is currently unavailable.",
   ENTITLEMENT_DISABLED:
-    "This feature is disabled on the institute's current subscription plan.",
+    "This feature is unavailable under your current subscription.",
   ENTITLEMENT_LIMIT_EXCEEDED:
-    "This resource has reached the limit allowed by the current subscription plan.",
+    "You have reached the resource limit for your current subscription.",
   SUBSCRIPTION_ENTITLEMENT_REQUIRED:
     "Your active owner subscription does not currently permit this operation.",
   COMMUNICATION_CREDITS_INSUFFICIENT:
@@ -41,6 +41,29 @@ export function getSubscriptionErrorCode(error: unknown): string | null {
     return error.code
   }
   return null
+}
+
+const SHARED_SUBSCRIPTION_ERROR_CODES = new Set([
+  "SUBSCRIPTION_READ_ONLY",
+  "SUBSCRIPTION_REQUIRED",
+  "ENTITLEMENT_DISABLED",
+  "ENTITLEMENT_LIMIT_EXCEEDED",
+  "SUBSCRIPTION_ENTITLEMENT_REQUIRED",
+])
+
+/**
+ * Returns the canonical shared message ONLY for recognized subscription error
+ * codes (`SUBSCRIPTION_READ_ONLY`, `SUBSCRIPTION_REQUIRED`,
+ * `ENTITLEMENT_DISABLED`, `ENTITLEMENT_LIMIT_EXCEEDED`,
+ * `SUBSCRIPTION_ENTITLEMENT_REQUIRED`). Returns null for all other errors so
+ * auth, permission, validation, and domain errors remain untouched.
+ */
+export function getSharedSubscriptionErrorMessage(error: unknown): string | null {
+  const code = getSubscriptionErrorCode(error)
+  if (!code || !SHARED_SUBSCRIPTION_ERROR_CODES.has(code)) {
+    return null
+  }
+  return SUBSCRIPTION_ERROR_MESSAGES[code] ?? null
 }
 
 export function isOwnerRequiredError(error: unknown): boolean {

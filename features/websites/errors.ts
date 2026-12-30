@@ -1,3 +1,4 @@
+import { getSharedSubscriptionErrorMessage } from "@/features/subscriptions/errors"
 import { HttpError } from "@/lib/http"
 
 export function getWebsiteErrorMessage(
@@ -13,6 +14,8 @@ export function getWebsiteErrorMessage(
       return "That website address was just claimed. Check another address and try again."
     case "WEBSITE_SLUG_LOCKED":
       return "The website address is locked after its first publication."
+    case "SUBSCRIPTION_READ_ONLY":
+      return getSharedSubscriptionErrorMessage(error) ?? fallback
     case "SUBSCRIPTION_REQUIRED":
     case "ENTITLEMENT_DISABLED":
     case "WEBSITE_ENTITLEMENT_UNAVAILABLE":

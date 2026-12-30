@@ -1,3 +1,4 @@
+import { getSharedSubscriptionErrorMessage } from "@/features/subscriptions/errors"
 import { HttpError } from "@/lib/http"
 
 const TIMETABLE_ERROR_MESSAGES: Record<string, string> = {
@@ -22,6 +23,9 @@ const TIMETABLE_ERROR_MESSAGES: Record<string, string> = {
 export function getTimetableErrorMessage(error: unknown, fallback = "Couldn't complete the timetable request."): string {
   if (!(error instanceof HttpError)) {
     return fallback
+  }
+  if (error.code === "SUBSCRIPTION_READ_ONLY") {
+    return getSharedSubscriptionErrorMessage(error) ?? fallback
   }
   return TIMETABLE_ERROR_MESSAGES[error.code ?? ""] ?? error.message ?? fallback
 }
