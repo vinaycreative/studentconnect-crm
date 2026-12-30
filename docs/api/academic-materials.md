@@ -138,7 +138,16 @@ These `POST` lifecycle routes take no body (or `{}` if the client requires JSON)
 
 Course-targeted published content is accessible to a student with an active profile and active course enrollment. Batch-targeted content also requires a current effective batch assignment. Completed/cancelled enrollments lose current access. Staff permission and branch/teaching scope still apply independently.
 
-BE-09 supports private file metadata references only. It has no binary upload, download, signed URL, streaming, or file-resolution endpoint. The referenced `file_id` must already identify an available authorized private `shared_files` record. Do not send multipart/base64 bytes or expose public file URLs. Provider, MIME allowlist, byte-size/quota policies and authenticated download flow are not implemented.
+Academic material and assignment DTOs reference private file metadata by `file_id`; their JSON APIs do not accept multipart/base64 content. The separate server-mediated file API is:
+
+| Method and path | Contract |
+| --- | --- |
+| `PUT /v1/institutes/:instituteId/academic-files` | Institute Bearer auth, matching context, active subscription, `academic.enabled`, and either `academic.materials.manage` or `academic.assignments.manage`. Raw `application/octet-stream` body; send `x-file-name` (1–200 characters; no slash, backslash, CR/LF or NUL) and `x-file-mime-type`. Returns `201 { data: { file } }` with an available private file summary. |
+| `GET /v1/institutes/:instituteId/academic-files/:fileId/download?type=material|assignment|submission&id=<uuid>` | Institute auth/context, active subscription, `academic.enabled`, and a relevant materials/assignments read or manage permission. Parent record must reference the file. Returns `{ data: { url, expires_in_seconds: 60 } }`. |
+
+The raw upload is limited to 20 MiB and validates MIME type and content signature. Supported MIME types are PDF, legacy and OOXML Word/Excel/PowerPoint, PNG, JPEG, WebP, UTF-8 plain text, UTF-8 CSV and ZIP. Uploads are persisted through private shared-file metadata and storage verification; files are not directly uploaded with signed URLs. The institute-scoped `storage.bytes.limit` applies to pending/available private file bytes across shared-file consumers; the published plan limits are documented in [subscriptions.md](subscriptions.md). A storage quota rejection is `403 ENTITLEMENT_LIMIT_EXCEEDED`; missing/disabled entitlement and subscription errors remain distinct. Per-file errors are `413 FILE_SIZE_INVALID`, `415 FILE_TYPE_NOT_ALLOWED`, `415 FILE_CONTENT_TYPE_MISMATCH`, and a missing/incorrect upload body is `415 FILE_BODY_REQUIRED`. Other confirmed errors include `400 INVALID_FILE_NAME`, `400 FILE_UPLOADER_REQUIRED`, `502 ACADEMIC_FILE_UPLOAD_FAILED`, and `404 ACADEMIC_FILE_NOT_FOUND` for unavailable or unauthorized parent/file associations.
+
+Student Portal file download is a separate student-authenticated route and is outside the CRM file contract. Do not expose storage keys or permanent public file URLs.
 
 Errors use `{ "error": { "code": "...", "message": "..." } }`. Relevant errors include `400 VALIDATION_ERROR`, `FILE_NOT_AVAILABLE`, `401 UNAUTHENTICATED`, `403 PERMISSION_DENIED`, `BRANCH_ACCESS_DENIED`, `SUBSCRIPTION_REQUIRED`, `ENTITLEMENT_DISABLED`, `PROFESSOR_ASSIGNMENT_REQUIRED`, `ENROLLMENT_NOT_ELIGIBLE`, `404 MATERIAL_NOT_FOUND`/`NOT_FOUND`, and `409 INSTITUTE_NOT_ACTIVE`, `BRANCH_NOT_ACTIVE`, or database-mapped lifecycle/target conflicts. The common academic error mapper returns `409 CONFLICT` for an unmapped uniqueness conflict; other unexpected database errors flow to the shared error handler. Error codes are for client mapping; messages are descriptive.
 
@@ -146,4 +155,4 @@ Errors use `{ "error": { "code": "...", "message": "..." } }`. Relevant errors i
 
 Keep `file_id` separate from `external_url` in form state and only show the applicable source input for the selected resource type. Invalidate list/detail/student-material queries after lifecycle or target changes. A successful publish can change visibility immediately; an archive/unpublish should remove the item from the current student lookup. Do not build a student login flow or binary-transfer UI against this API.
 
-Sources: backend `materials.routes.ts`, `materials.schema.ts`, `materials.controller.ts`, `materials.service.ts`, `materials.repository.ts`, `materials.types.ts`, feature specification and BE-09 unit/integration tests. Source review only; the documentation update makes no backend changes.
+Sources: backend `materials.*`, `academic-files.routes.ts`, `academic-files.service.ts`, SUB-BE-10 storage quota feature record and SUB-BE-16 verification. Source review only; the documentation update makes no backend changes.

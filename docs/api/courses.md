@@ -326,6 +326,7 @@ Standard error response: `{ "error": { "code": "VALIDATION_ERROR", "message": ".
 |  403 | `BRANCH_INACTIVE`                                             | Pricing route requires active branch                                                                     |
 |  403 | `SUBSCRIPTION_REQUIRED`                                       | Business operations unavailable under owner subscription                                                 |
 |  403 | `ENTITLEMENT_DISABLED`                                        | `academic.enabled` not available                                                                         |
+|  403 | `ENTITLEMENT_LIMIT_EXCEEDED`                                  | Active course quota is reached                                                                           |
 |  404 | `COURSE_NOT_FOUND`                                            | Missing or inaccessible course                                                                           |
 |  404 | `BRANCH_NOT_FOUND`, `SUBJECT_NOT_FOUND`                       | Missing resource                                                                                         |
 |  404 | `COURSE_SUBJECT_NOT_FOUND`                                    | Missing association                                                                                      |

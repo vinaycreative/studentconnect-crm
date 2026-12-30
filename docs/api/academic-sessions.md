@@ -212,6 +212,7 @@ Errors use `{ "error": { "code": "...", "message": "..." } }`. Example:
 | 403  | `BRANCH_ACCESS_DENIED`          | Missing all-branch authorization for mutation                    |
 | 403  | `SUBSCRIPTION_REQUIRED`         | Business operations not enabled by subscription                  |
 | 403  | `ENTITLEMENT_DISABLED`          | `academic.enabled` not included                                  |
+| 403  | `ENTITLEMENT_LIMIT_EXCEEDED`    | Institute's `academic_sessions.limit` is reached                 |
 | 404  | `SESSION_NOT_FOUND`             | Academic session not found in institute                          |
 | 409  | `INSTITUTE_NOT_ACTIVE`          | Institute must be active for mutations                           |
 | 409  | `SESSION_NAME_CONFLICT`         | Duplicate academic session name in institute                     |

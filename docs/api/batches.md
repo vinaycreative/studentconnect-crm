@@ -242,6 +242,7 @@ Errors use the common `{ "error": { "code": "...", "message": "..." } }` envelop
 | 403  | `BRANCH_INACTIVE`                | Active branch required by middleware                                                    |
 | 403  | `SUBSCRIPTION_REQUIRED`          | Active subscription required                                                            |
 | 403  | `ENTITLEMENT_DISABLED`           | `academic.enabled` not included                                                         |
+| 403  | `ENTITLEMENT_LIMIT_EXCEEDED`     | Counted upcoming/active batch quota is reached                                         |
 | 404  | `BATCH_NOT_FOUND`                | Batch not found in institute                                                            |
 | 404  | `BRANCH_NOT_FOUND`               | Branch not found in institute                                                           |
 | 404  | `COURSE_NOT_FOUND`               | Course not found in institute                                                           |

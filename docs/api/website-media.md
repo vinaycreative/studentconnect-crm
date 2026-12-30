@@ -25,7 +25,7 @@ x-website-alt-text: Students entering the main campus
 {image bytes}
 ```
 
-The server decodes and re-encodes the image using `sharp`, applies EXIF orientation, strips metadata, and returns the asset and resulting width/height. Inputs are limited to 10 MiB, 8192 pixels on either axis, and 40 megapixels. Output is limited to 4096 pixels on either axis and 10 MiB. Only JPEG, PNG and WebP are accepted; SVG, PDF, video, HTML, corrupt and spoofed files are rejected. No subscription-specific quota is imposed.
+The server decodes and re-encodes the image using `sharp`, applies EXIF orientation, strips metadata, and returns the asset and resulting width/height. Inputs are limited to 10 MiB, 8192 pixels on either axis, and 40 megapixels. Output is limited to 4096 pixels on either axis and 10 MiB. Only JPEG, PNG and WebP are accepted; SVG, PDF, video, HTML, corrupt and spoofed files are rejected. Uploads count toward the institute-scoped `storage.bytes.limit` shared-file quota (5 / 50 / 100 / 200 decimal GB by Trial / Starter / Growth / Professional). A quota rejection is `403 ENTITLEMENT_LIMIT_EXCEEDED`; missing/disabled entitlement and subscription errors remain distinct. Per-file size/type errors remain separate from storage capacity. See [subscriptions.md](subscriptions.md) for the byte values and usage semantics.
 
 ## List and update
 

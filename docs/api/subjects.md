@@ -225,6 +225,7 @@ Common shape:
 | 403  | `BRANCH_ACCESS_DENIED`          | All-branch authorization required for catalog mutations |
 | 403  | `SUBSCRIPTION_REQUIRED`         | Business operations not enabled by subscription         |
 | 403  | `ENTITLEMENT_DISABLED`          | Subscription does not include `academic.enabled`        |
+| 403  | `ENTITLEMENT_LIMIT_EXCEEDED`    | Active subject quota is reached                        |
 | 404  | `SUBJECT_NOT_FOUND`             | Subject not found in the institute or not visible       |
 | 409  | `INSTITUTE_NOT_ACTIVE`          | Institute must be active for mutations                  |
 | 409  | `SUBJECT_CONFLICT`              | Subject code conflict or code allocation failure        |

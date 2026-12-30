@@ -8,6 +8,8 @@ Sender identities store **no provider credentials**. `in_app` notifications requ
 
 Structural validation and simulated verification are distinct from remote provider approval (which belongs to **COM-BE-12–14**).
 
+Institute-owned sender identities in inactive or active state count toward institute-scoped `communication.senders.limit` (Trial 5; paid tiers unlimited). Managed senders and managed-to-institute assignments do not count. When capacity is reached, creation or activation can return `403 ENTITLEMENT_LIMIT_EXCEEDED`; disabled/missing entitlement and unavailable subscription remain distinct 403 errors. Disabled institute-owned senders do not count. See [subscriptions.md](subscriptions.md) for returned usage fields.
+
 ## Supported combinations
 
 | Channel | Providers | Identity types |

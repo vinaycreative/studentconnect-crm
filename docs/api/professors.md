@@ -281,8 +281,8 @@ Standard response: `{ "error": { "code": "ERROR_CODE", "message": "Human-readabl
 | 403  | `OWNER_PROTECTED`               | Only primary owner can manage owner profile                                               |
 | 403  | `PRIVILEGE_ESCALATION`          | Role delegation exceeds authority                                                         |
 | 403  | `SUBSCRIPTION_REQUIRED`         | Business operations disabled by subscription                                              |
-| 403  | `ENTITLEMENT_DISABLED`          | Shared staff error mapper for unavailable `employees.limit` entitlement                   |
-| 403  | `ENTITLEMENT_LIMIT_EXCEEDED`    | Shared staff error mapper for exhausted `employees.limit` entitlement                     |
+| 403  | `ENTITLEMENT_DISABLED`          | Required employee or professor limit entitlement is disabled/unavailable                 |
+| 403  | `ENTITLEMENT_LIMIT_EXCEEDED`    | Active professor quota (or shared employee quota for a related employee operation) reached |
 | 404  | `PROFESSOR_NOT_FOUND`           | Professor not found in accessible institute scope                                         |
 | 404  | `MEMBER_NOT_FOUND`              | Linked member not found                                                                   |
 | 404  | `INSTITUTE_NOT_FOUND`           | Institute not found                                                                       |
@@ -297,7 +297,7 @@ Standard response: `{ "error": { "code": "ERROR_CODE", "message": "Human-readabl
 | 409  | `MEMBER_ARCHIVED`               | Archived member cannot receive/reactivate profiles                                        |
 | 409  | `MEMBER_NOT_ACTIVE`             | Operation requires active member                                                          |
 
-The shared staff error mapper includes employee-specific entitlement errors; their presence does not establish a professor-specific quota. External professors do not require creation of an employee profile. Do not assume a professor counts against the employee allowance merely because these codes exist. The backend remains authoritative on quotas and eligibility. Other authentication, middleware or server errors may occur; see `authentication.md` for session handling.
+Professors have an independent `professors.limit` quota and do not require an employee profile. External professors count against the professor quota but not `employees.limit`; a member with both profiles consumes one unit in each quota. Staff-account counting is not inferred from either profile count. See [subscriptions.md](subscriptions.md) for current tier limits. Other authentication, middleware or server errors may occur; see `authentication.md` for session handling.
 
 ## Related contracts
 
