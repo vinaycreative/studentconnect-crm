@@ -289,14 +289,42 @@ export function formatTrialExpiryDate(
   return date.toLocaleDateString(undefined, { dateStyle })
 }
 
-export function formatRemainingTrialDays(days: number | null): string | null {
-  if (days === null) {
+export function formatRemainingTrialDays(
+  days: number | null,
+  options?: { isActive?: boolean }
+): string | null {
+  if (days === null || !Number.isFinite(days)) {
     return null
   }
-  if (days <= 0) {
-    return "Trial ended"
+  const safeDays = Math.max(0, Math.floor(days))
+  if (safeDays <= 0) {
+    return options?.isActive ? "Less than a day left" : "Trial ended"
   }
-  return days === 1 ? "1 day left" : `${days} days left`
+  return safeDays === 1 ? "1 day left" : `${safeDays} days left`
+}
+
+/**
+ * Returns remaining trial progress as a percentage clamped to [0, 100],
+ * rounded to one decimal place. Returns null when total duration or
+ * remaining days is unavailable or invalid (avoids division by zero).
+ */
+export function selectTrialRemainingProgressPercent(
+  overview: OwnerSubscriptionOverview | null | undefined,
+  now: Date = new Date()
+): number | null {
+  const totalDays = selectTrialDurationDays(overview)
+  const remainingDays = selectRemainingTrialDays(overview, now)
+  if (
+    totalDays === null ||
+    totalDays <= 0 ||
+    remainingDays === null ||
+    !Number.isFinite(remainingDays)
+  ) {
+    return null
+  }
+  const rawPercent = (Math.max(0, remainingDays) / totalDays) * 100
+  const clamped = Math.min(100, Math.max(0, rawPercent))
+  return Math.round(clamped * 10) / 10
 }
 
 type EntitlementSourceInput =

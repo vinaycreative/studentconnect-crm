@@ -21,6 +21,7 @@ import {
   formatRemainingTrialDays,
   formatTrialExpiryDate,
   selectSubscriptionStatusViewModel,
+  selectTrialRemainingProgressPercent,
 } from "../../selectors"
 
 function SidebarTrialBannerSkeleton() {
@@ -79,17 +80,23 @@ export function SidebarTrialBanner() {
     return null
   }
 
-  const trialHeading =
-    viewModel.trialDurationDays !== null
-      ? `${viewModel.trialDurationDays}-day trial`
-      : viewModel.planName ?? "Active trial"
-  const daysLabel = formatRemainingTrialDays(viewModel.remainingTrialDays)
+  const trialHeading = "Free trial"
+  const daysLabel = formatRemainingTrialDays(viewModel.remainingTrialDays, {
+    isActive: true,
+  })
+  const progressPercent = selectTrialRemainingProgressPercent(
+    subscriptionQuery.data
+  )
+  const durationSummary =
+    viewModel.trialDurationDays !== null && viewModel.remainingTrialDays !== null
+      ? `${Math.max(0, viewModel.remainingTrialDays)} of ${viewModel.trialDurationDays} days remaining`
+      : null
   const expiryLabel = formatTrialExpiryDate(viewModel.trialExpiryDate, "medium")
   const tooltipSummary = [
     trialHeading,
     daysLabel,
     expiryLabel ? `Ends ${expiryLabel}` : null,
-    "View plan",
+    "View subscription",
   ]
     .filter(Boolean)
     .join(" · ")
@@ -114,16 +121,32 @@ export function SidebarTrialBanner() {
           ) : null}
         </div>
 
-        {expiryLabel ? (
-          <p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-            <CalendarDaysIcon className="size-3 shrink-0" />
-            <span className="truncate">Ends {expiryLabel}</span>
+        {durationSummary ? (
+          <p className="mt-1.5 text-xs text-muted-foreground tabular-nums">
+            {durationSummary}
           </p>
         ) : null}
 
-        {viewModel.planName ? (
-          <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-            {viewModel.planName}
+        {progressPercent !== null ? (
+          <div
+            role="progressbar"
+            aria-label="Remaining trial progress"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progressPercent}
+            className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted"
+          >
+            <div
+              className="h-full rounded-full bg-brand transition-[width] duration-300"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+        ) : null}
+
+        {expiryLabel ? (
+          <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+            <CalendarDaysIcon className="size-3 shrink-0" />
+            <span className="truncate">Ends {expiryLabel}</span>
           </p>
         ) : null}
 
@@ -139,7 +162,7 @@ export function SidebarTrialBanner() {
             />
           }
         >
-          <span>View plan</span>
+          <span>View subscription</span>
           <ArrowUpRightIcon className="size-3.5 text-muted-foreground" />
         </Button>
       </div>

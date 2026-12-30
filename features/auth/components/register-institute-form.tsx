@@ -48,7 +48,7 @@ const NEXT_STEPS = [
 ] as const
 
 /**
- * Full-screen institute registration form (14-day free trial).
+ * Full-screen institute registration form (30-day free trial).
  * Header: logo + theme toggle. Footer: sign-in link + submit action.
  */
 export function RegisterInstituteForm() {
@@ -358,13 +358,20 @@ function FormSection({ title, children }: { title: string; children: ReactNode }
 function RegisterIntro() {
   return (
     <aside className="lg:sticky lg:top-12 lg:self-start">
-      <p className="text-sm font-medium text-brand">14-day free trial</p>
+      <p className="text-sm font-medium text-brand">30-day free trial</p>
       <h1 className="mt-2 text-3xl font-medium tracking-tight text-balance sm:text-4xl">
-        Tell us about your institute
+        Start your 30-day free trial
       </h1>
       <p className="mt-3 max-w-md text-sm leading-relaxed text-pretty text-muted-foreground sm:text-base">
+        Manage your institute, students, academics and fees in one place.
         We&apos;ll create your institute and email the owner an activation link.
       </p>
+
+      <ul className="mt-5 space-y-1.5 text-sm text-foreground/80">
+        <li>• Access all included features</li>
+        <li>• No credit card required</li>
+        <li>• 30 days to explore StudentConnect</li>
+      </ul>
 
       <div className="mt-10 hidden rounded-xl border border-foreground/8 bg-muted/40 p-5 lg:block">
         <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">

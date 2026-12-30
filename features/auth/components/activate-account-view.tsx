@@ -226,7 +226,7 @@ function ActivationSuccess({
     >
       {trial ? (
         <div className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
-          <p className="font-medium">Your 14-day trial is active</p>
+          <p className="font-medium">Your free trial is active</p>
           <p className="mt-1 text-muted-foreground">
             Trial access is available until {new Date(trial.trial_ends_at).toLocaleDateString()}.
           </p>

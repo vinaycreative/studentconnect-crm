@@ -48,6 +48,7 @@ export {
   selectRemainingTrialDays,
   selectSubscriptionStatusViewModel,
   selectTrialDurationDays,
+  selectTrialRemainingProgressPercent,
   selectTrialEndsAt,
   selectTrialExpiryDate,
   type SubscriptionStatusKind,

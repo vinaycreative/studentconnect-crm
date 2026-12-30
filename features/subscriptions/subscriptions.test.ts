@@ -58,6 +58,7 @@ import {
   selectRemainingTrialDays,
   selectSubscriptionStatusViewModel,
   selectTrialDurationDays,
+  selectTrialRemainingProgressPercent,
 } from "./selectors"
 import type {
   EffectiveEntitlement,
@@ -529,6 +530,51 @@ describe("FE-22 Subscriptions, Entitlements, Usage & Plans", () => {
     assert.equal(selectIsPaidSubscription(thirtyDayActiveTrial), false)
     assert.equal(selectTrialDurationDays(thirtyDayActiveTrial), 30)
     assert.equal(selectRemainingTrialDays(thirtyDayActiveTrial, now), 22)
+    assert.equal(
+      selectTrialRemainingProgressPercent(thirtyDayActiveTrial, now),
+      73.3
+    )
+
+    // 23 of 30 days remaining ≈ 76.7%, singular/zero/negative formatting
+    const twentyThreeOfThirty = makeOverview({
+      access_mode: "full",
+      current_subscription: makeSubscription({
+        subscription_type: "trial",
+        is_trial: true,
+        starts_at: "2026-12-01T00:00:00Z",
+        ends_at: "2026-12-31T00:00:00Z",
+        trial_ends_at: "2026-12-31T00:00:00Z",
+        remaining_days: 23,
+        status: "trial",
+        effective_status: "active",
+      }),
+    })
+    assert.equal(
+      selectTrialRemainingProgressPercent(twentyThreeOfThirty, now),
+      76.7
+    )
+    assert.equal(formatRemainingTrialDays(1), "1 day left")
+    assert.equal(formatRemainingTrialDays(0, { isActive: true }), "Less than a day left")
+    assert.equal(formatRemainingTrialDays(0, { isActive: false }), "Trial ended")
+    assert.equal(formatRemainingTrialDays(-2, { isActive: true }), "Less than a day left")
+    assert.equal(formatRemainingTrialDays(-2, { isActive: false }), "Trial ended")
+
+    // Active trial with 0 whole days remaining (ends in future) stays active
+    const subDayActiveTrial = makeOverview({
+      access_mode: "full",
+      current_subscription: makeSubscription({
+        subscription_type: "trial",
+        is_trial: true,
+        starts_at: "2026-12-01T00:00:00Z",
+        ends_at: "2026-12-09T00:00:00Z",
+        trial_ends_at: "2026-12-09T00:00:00Z",
+        remaining_days: 0,
+        status: "trial",
+        effective_status: "active",
+      }),
+    })
+    assert.equal(selectIsActiveTrial(subDayActiveTrial, now), true)
+    assert.equal(selectTrialRemainingProgressPercent(subDayActiveTrial, now), 0)
 
     // Historical 14-day trial preserved without extending to 30
     const historicalFourteenDayTrial = makeOverview({
@@ -545,6 +591,23 @@ describe("FE-22 Subscriptions, Entitlements, Usage & Plans", () => {
     })
     assert.equal(selectTrialDurationDays(historicalFourteenDayTrial), 14)
     assert.equal(selectRemainingTrialDays(historicalFourteenDayTrial, now), 7)
+    assert.equal(
+      selectTrialRemainingProgressPercent(historicalFourteenDayTrial, now),
+      50
+    )
+
+    // Missing/invalid duration returns null progress (no division by zero)
+    const missingDatesTrial = makeOverview({
+      current_subscription: makeSubscription({
+        subscription_type: "trial",
+        is_trial: true,
+        starts_at: "invalid",
+        ends_at: "invalid",
+        trial_ends_at: null,
+        remaining_days: 5,
+      }),
+    })
+    assert.equal(selectTrialRemainingProgressPercent(missingDatesTrial, now), null)
 
     // Stored status 'trial' with backend effective_status 'expired' is expired, not active
     const backendExpiredTrial = makeOverview({
