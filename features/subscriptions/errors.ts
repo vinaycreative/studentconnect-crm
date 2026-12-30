@@ -16,12 +16,22 @@ const SUBSCRIPTION_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   PLAN_NOT_FOUND: "The requested plan is not available or has not been published.",
   SUBSCRIPTION_REQUIRED:
     "An active subscription or trial is required for this operation.",
+  SUBSCRIPTION_READ_ONLY:
+    "Your subscription has ended. Records remain viewable in read-only mode, but changes are paused.",
   ENTITLEMENT_DISABLED:
     "This feature is disabled on the institute's current subscription plan.",
   ENTITLEMENT_LIMIT_EXCEEDED:
     "This resource has reached the limit allowed by the current subscription plan.",
   SUBSCRIPTION_ENTITLEMENT_REQUIRED:
     "Your active owner subscription does not currently permit this operation.",
+  COMMUNICATION_CREDITS_INSUFFICIENT:
+    "The included communication allowance and available prepaid credits are not sufficient for this request.",
+  COMMUNICATION_ALLOWANCE_POLICY_CHANGE_UNRESOLVED:
+    "A communication allowance or subscription policy change is pending resolution. No reservation was created.",
+  FILE_SIZE_INVALID:
+    "The selected file exceeds the permitted per-file size limit or is invalid.",
+  FILE_TYPE_NOT_ALLOWED:
+    "This file type is not supported for upload.",
   TOO_MANY_REQUESTS:
     "Too many subscription or plan requests. Please wait a moment and try again.",
 }
@@ -39,6 +49,10 @@ export function isOwnerRequiredError(error: unknown): boolean {
 
 export function isSubscriptionRequiredError(error: unknown): boolean {
   return getSubscriptionErrorCode(error) === "SUBSCRIPTION_REQUIRED"
+}
+
+export function isSubscriptionReadOnlyError(error: unknown): boolean {
+  return getSubscriptionErrorCode(error) === "SUBSCRIPTION_READ_ONLY"
 }
 
 export function isEntitlementDisabledError(error: unknown): boolean {

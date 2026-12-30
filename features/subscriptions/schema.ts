@@ -23,6 +23,16 @@ export const ownerSubscriptionStatusSchema = z.enum([
 
 export const billingIntervalSchema = z.enum(["monthly", "annual"])
 
+export const publicPlanBillingIntervalSchema = z.enum([
+  "monthly",
+  "annual",
+  "trial",
+])
+
+export const subscriptionTypeSchema = z.enum(["trial", "paid"])
+
+export const accessModeSchema = z.enum(["full", "read_only", "denied"])
+
 export const featureTypeSchema = z.enum(["boolean", "limit"])
 
 export const entitlementScopeSchema = z.enum(["owner", "institute"])
@@ -46,11 +56,14 @@ export const subscriptionSchema = z.object({
   plan_version_id: z.string(),
   previous_subscription_id: z.string().nullable(),
   subscription_code: z.string(),
+  subscription_type: subscriptionTypeSchema,
+  is_trial: z.boolean(),
   agreed_price: z.string(),
   currency: z.string(),
   billing_interval: billingIntervalSchema,
   starts_at: z.string(),
   ends_at: z.string(),
+  remaining_days: z.number().int().nonnegative(),
   trial_ends_at: z.string().nullable(),
   grace_ends_at: z.string().nullable(),
   cancelled_at: z.string().nullable(),
@@ -120,6 +133,7 @@ export const instituteUsageBreakdownSchema = z.object({
 export const ownerUsageReportSchema = z.object({
   owner_auth_id: z.string(),
   subscription_status: ownerSubscriptionStatusSchema,
+  access_mode: accessModeSchema,
   owner_limits: z.array(resourceUsageMetricSchema),
   institutes: z.array(instituteUsageBreakdownSchema),
 })
@@ -127,6 +141,7 @@ export const ownerUsageReportSchema = z.object({
 export const ownerSubscriptionOverviewSchema = z.object({
   owner_auth_id: z.string(),
   subscription_status: ownerSubscriptionStatusSchema,
+  access_mode: accessModeSchema,
   current_subscription: subscriptionSchema.nullable(),
   upcoming_subscriptions: z.array(subscriptionSchema),
   latest_subscription: subscriptionSchema.nullable(),
@@ -157,6 +172,7 @@ export const subscriptionHistoryResultSchema = z.object({
 export const effectiveEntitlementsResultSchema = z.object({
   owner_auth_id: z.string(),
   subscription_status: ownerSubscriptionStatusSchema,
+  access_mode: accessModeSchema,
   subscription_id: z.string().nullable(),
   entitlements: z.array(effectiveEntitlementSchema),
 })
@@ -177,6 +193,7 @@ export const instituteEntitlementSnapshotSchema = z.object({
   institute_id: z.string(),
   institute_status: z.string(),
   subscription_status: ownerSubscriptionStatusSchema,
+  access_mode: accessModeSchema,
   is_effective: z.boolean(),
   business_operations_enabled: z.boolean(),
   subscription: instituteSnapshotSubscriptionSchema.nullable(),
@@ -187,6 +204,7 @@ export const instituteEntitlementSnapshotSchema = z.object({
 export const instituteUsageReportSchema = z.object({
   institute_id: z.string(),
   subscription_status: ownerSubscriptionStatusSchema,
+  access_mode: accessModeSchema,
   business_operations_enabled: z.boolean(),
   limits: z.array(resourceUsageMetricSchema),
 })
@@ -204,9 +222,11 @@ export const publicPlanEntitlementSchema = z.object({
 export const publicPlanVersionSchema = z.object({
   id: z.string(),
   version_number: z.number(),
-  billing_interval: billingIntervalSchema,
+  plan_type: subscriptionTypeSchema,
+  billing_interval: publicPlanBillingIntervalSchema,
   price: z.string(),
   currency: z.string(),
+  price_includes_gst: z.boolean(),
   trial_days: z.number(),
   effective_from: z.string(),
   entitlements: z.array(publicPlanEntitlementSchema),

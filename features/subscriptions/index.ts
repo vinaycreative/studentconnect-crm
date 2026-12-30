@@ -16,6 +16,7 @@ export {
   isEntitlementDisabledError,
   isEntitlementLimitExceededError,
   isOwnerRequiredError,
+  isSubscriptionReadOnlyError,
   isSubscriptionRequiredError,
   isSubscriptionUsagePermissionError,
 } from "./errors"
@@ -53,6 +54,7 @@ export {
   type SubscriptionStatusViewModel,
 } from "./selectors"
 export type {
+  AccessMode,
   BillingInterval,
   EffectiveEntitlement,
   EffectiveEntitlementsResult,
@@ -69,6 +71,7 @@ export type {
   PlanSummary,
   PlatformSubscriptionOverride,
   PublicPlan,
+  PublicPlanBillingInterval,
   PublicPlanDetailResult,
   PublicPlanEntitlement,
   PublicPlansQuery,
@@ -80,4 +83,5 @@ export type {
   SubscriptionHistoryResult,
   SubscriptionPagination,
   SubscriptionStatus,
+  SubscriptionType,
 } from "./types"

@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo } from "react"
 
+import type { AccessMode } from "@/features/subscriptions"
 import {
   selectEntitlement,
   selectInstituteUsageMetric,
@@ -35,10 +36,13 @@ export function useInstituteEntitlements() {
 
   const usage = useMemo(() => snapshot?.usage ?? [], [snapshot?.usage])
 
-  const businessOperationsEnabled =
-    snapshot?.business_operations_enabled ??
-    activeInstitute?.workspace_state.business_operations_enabled ??
-    false
+  const accessMode: AccessMode | null = snapshot?.access_mode ?? null
+
+  const businessOperationsEnabled = Boolean(
+    snapshot &&
+      snapshot.access_mode === "full" &&
+      snapshot.business_operations_enabled
+  )
 
   const subscriptionStatus =
     snapshot?.subscription_status ??
@@ -67,6 +71,7 @@ export function useInstituteEntitlements() {
     usage,
     subscription: snapshot?.subscription ?? null,
     subscriptionStatus,
+    accessMode,
     isEffective: snapshot?.is_effective ?? false,
     businessOperationsEnabled,
     hasResolved: Boolean(snapshot) && snapshotQuery.isSuccess,

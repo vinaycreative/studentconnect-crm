@@ -1,6 +1,7 @@
 import type { z } from "zod"
 
 import type {
+  accessModeSchema,
   billingIntervalSchema,
   effectiveEntitlementSchema,
   effectiveEntitlementsResultSchema,
@@ -16,6 +17,7 @@ import type {
   ownerUsageReportSchema,
   planSummarySchema,
   platformSubscriptionOverrideSchema,
+  publicPlanBillingIntervalSchema,
   publicPlanDetailResultSchema,
   publicPlanEntitlementSchema,
   publicPlanSchema,
@@ -28,11 +30,17 @@ import type {
   subscriptionPaginationSchema,
   subscriptionSchema,
   subscriptionStatusSchema,
+  subscriptionTypeSchema,
 } from "./schema"
 
+export type AccessMode = z.infer<typeof accessModeSchema>
+export type SubscriptionType = z.infer<typeof subscriptionTypeSchema>
 export type SubscriptionStatus = z.infer<typeof subscriptionStatusSchema>
 export type OwnerSubscriptionStatus = z.infer<typeof ownerSubscriptionStatusSchema>
 export type BillingInterval = z.infer<typeof billingIntervalSchema>
+export type PublicPlanBillingInterval = z.infer<
+  typeof publicPlanBillingIntervalSchema
+>
 export type FeatureType = z.infer<typeof featureTypeSchema>
 export type EntitlementScope = z.infer<typeof entitlementScopeSchema>
 export type EntitlementSource = z.infer<typeof entitlementSourceSchema>

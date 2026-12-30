@@ -39,6 +39,7 @@ import {
   isEntitlementDisabledError,
   isEntitlementLimitExceededError,
   isOwnerRequiredError,
+  isSubscriptionReadOnlyError,
   isSubscriptionRequiredError,
 } from "./errors"
 import { planQueryKeys, subscriptionQueryKeys } from "./keys"
@@ -82,11 +83,14 @@ function makeSubscription(overrides?: Partial<Subscription>): Subscription {
     plan_version_id: PLAN_VER_ID,
     previous_subscription_id: null,
     subscription_code: "SUB-001",
+    subscription_type: "trial",
+    is_trial: true,
     agreed_price: "0.00",
     currency: "INR",
     billing_interval: "annual",
     starts_at: "2026-12-01T00:00:00Z",
     ends_at: "2026-12-15T00:00:00Z",
+    remaining_days: 7,
     trial_ends_at: "2026-12-15T00:00:00Z",
     grace_ends_at: null,
     cancelled_at: null,
@@ -151,6 +155,7 @@ function makeOverview(
   return {
     owner_auth_id: ACCOUNT_ID,
     subscription_status: "active",
+    access_mode: "full",
     current_subscription: makeSubscription(),
     upcoming_subscriptions: [],
     latest_subscription: makeSubscription(),
@@ -159,6 +164,7 @@ function makeOverview(
     usage: {
       owner_auth_id: ACCOUNT_ID,
       subscription_status: "active",
+      access_mode: "full",
       owner_limits: [
         makeMetric({
           feature_key: "institutes.limit",
@@ -284,6 +290,7 @@ describe("FE-22 Subscriptions, Entitlements, Usage & Plans", () => {
       institute_id: INST_A_ID,
       institute_status: "active",
       subscription_status: "active",
+      access_mode: "full",
       is_effective: true,
       business_operations_enabled: true,
       subscription: {
@@ -300,6 +307,7 @@ describe("FE-22 Subscriptions, Entitlements, Usage & Plans", () => {
     const instituteUsage: InstituteUsageReport = {
       institute_id: INST_A_ID,
       subscription_status: "active",
+      access_mode: "full",
       business_operations_enabled: true,
       limits: [makeMetric()],
     }
@@ -313,10 +321,12 @@ describe("FE-22 Subscriptions, Entitlements, Usage & Plans", () => {
         {
           id: PLAN_VER_ID,
           version_number: 1,
+          plan_type: "paid",
           billing_interval: "annual",
-          price: "9999.00",
+          price: "14999.00",
           currency: "INR",
-          trial_days: 14,
+          price_includes_gst: false,
+          trial_days: 0,
           effective_from: "2026-12-01T00:00:00Z",
           entitlements: [
             {
@@ -326,7 +336,38 @@ describe("FE-22 Subscriptions, Entitlements, Usage & Plans", () => {
               entitlement_scope: "institute",
               unit: "branches",
               is_enabled: true,
-              limit_value: 2,
+              limit_value: 1,
+            },
+          ],
+        },
+      ],
+    }
+    const publicTrialPlan = {
+      id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      code: "free-trial",
+      name: "Free Trial",
+      description: "30-day free trial",
+      sort_order: 0,
+      versions: [
+        {
+          id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+          version_number: 8,
+          plan_type: "trial",
+          billing_interval: "trial",
+          price: "0.00",
+          currency: "INR",
+          price_includes_gst: false,
+          trial_days: 30,
+          effective_from: "2026-12-01T00:00:00Z",
+          entitlements: [
+            {
+              feature_key: "branches.limit",
+              feature_name: "Branch Limit",
+              feature_type: "limit",
+              entitlement_scope: "institute",
+              unit: "branches",
+              is_enabled: true,
+              limit_value: 1,
             },
           ],
         },
@@ -356,6 +397,7 @@ describe("FE-22 Subscriptions, Entitlements, Usage & Plans", () => {
           data: {
             owner_auth_id: ACCOUNT_ID,
             subscription_status: "active",
+            access_mode: "full",
             subscription_id: SUB_ID,
             entitlements: [makeEntitlement()],
           },
@@ -367,7 +409,7 @@ describe("FE-22 Subscriptions, Entitlements, Usage & Plans", () => {
       } else if (url === `/institutes/${INST_A_ID}/usage`) {
         data = { data: instituteUsage }
       } else if (url === "/plans") {
-        data = { data: { plans: [publicPlan] } }
+        data = { data: { plans: [publicTrialPlan, publicPlan] } }
       } else if (url === "/plans/starter") {
         data = { data: { plan: publicPlan } }
       }
@@ -393,12 +435,27 @@ describe("FE-22 Subscriptions, Entitlements, Usage & Plans", () => {
     const planDetail = await getPublicPlan("starter", { currency: "inr" })
 
     assert.equal(current.owner_auth_id, ACCOUNT_ID)
+    assert.equal(current.access_mode, "full")
+    assert.equal(current.current_subscription?.subscription_type, "trial")
+    assert.equal(current.current_subscription?.is_trial, true)
+    assert.equal(current.current_subscription?.remaining_days, 7)
     assert.equal(history.pagination.total, 1)
     assert.equal(ownerEnts.subscription_id, SUB_ID)
+    assert.equal(ownerEnts.access_mode, "full")
     assert.equal(ownerUsage.owner_limits.length, 1)
+    assert.equal(ownerUsage.access_mode, "full")
     assert.equal(instEnts.business_operations_enabled, true)
+    assert.equal(instEnts.access_mode, "full")
     assert.equal(instUsage.limits.length, 1)
-    assert.equal(plans.plans[0]?.code, "starter")
+    assert.equal(instUsage.access_mode, "full")
+    assert.equal(plans.plans[0]?.code, "free-trial")
+    assert.equal(plans.plans[0]?.versions[0]?.plan_type, "trial")
+    assert.equal(plans.plans[0]?.versions[0]?.billing_interval, "trial")
+    assert.equal(plans.plans[0]?.versions[0]?.price_includes_gst, false)
+    assert.equal(plans.plans[0]?.versions[0]?.trial_days, 30)
+    assert.equal(plans.plans[1]?.code, "starter")
+    assert.equal(plans.plans[1]?.versions[0]?.plan_type, "paid")
+    assert.equal(plans.plans[1]?.versions[0]?.price_includes_gst, false)
     assert.equal(planDetail.plan.code, "starter")
 
     assert.equal(requests.length, 8)
@@ -429,8 +486,11 @@ describe("FE-22 Subscriptions, Entitlements, Usage & Plans", () => {
 
     const activeTrial = makeOverview({
       current_subscription: makeSubscription({
+        subscription_type: "trial",
+        is_trial: true,
         starts_at: "2026-12-01T00:00:00Z",
         trial_ends_at: "2026-12-11T00:00:00Z", // 10-day custom trial, not hardcoded 14
+        remaining_days: 3,
         status: "trial",
         effective_status: "trial",
       }),
@@ -440,37 +500,98 @@ describe("FE-22 Subscriptions, Entitlements, Usage & Plans", () => {
     assert.equal(selectRemainingTrialDays(activeTrial, now), 3)
     assert.equal(formatRemainingTrialDays(3), "3 days left")
 
+    // New 30-day trial with effective_status "active" AND stored status "active"
+    const thirtyDayActiveTrial = makeOverview({
+      access_mode: "full",
+      current_subscription: makeSubscription({
+        subscription_type: "trial",
+        is_trial: true,
+        starts_at: "2026-12-01T00:00:00Z",
+        ends_at: "2026-12-31T00:00:00Z",
+        trial_ends_at: "2026-12-31T00:00:00Z",
+        remaining_days: 22,
+        status: "active",
+        effective_status: "active",
+      }),
+      upcoming_subscriptions: [
+        makeSubscription({
+          id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+          subscription_type: "paid",
+          is_trial: false,
+          status: "scheduled",
+          effective_status: "scheduled",
+          agreed_price: "14999.00",
+          trial_ends_at: null,
+        }),
+      ],
+    })
+    assert.equal(selectIsActiveTrial(thirtyDayActiveTrial, now), true)
+    assert.equal(selectIsPaidSubscription(thirtyDayActiveTrial), false)
+    assert.equal(selectTrialDurationDays(thirtyDayActiveTrial), 30)
+    assert.equal(selectRemainingTrialDays(thirtyDayActiveTrial, now), 22)
+
+    // Historical 14-day trial preserved without extending to 30
+    const historicalFourteenDayTrial = makeOverview({
+      current_subscription: makeSubscription({
+        subscription_type: "trial",
+        is_trial: true,
+        starts_at: "2026-12-01T00:00:00Z",
+        ends_at: "2026-12-15T00:00:00Z",
+        trial_ends_at: "2026-12-15T00:00:00Z",
+        remaining_days: 7,
+        status: "trial",
+        effective_status: "active",
+      }),
+    })
+    assert.equal(selectTrialDurationDays(historicalFourteenDayTrial), 14)
+    assert.equal(selectRemainingTrialDays(historicalFourteenDayTrial, now), 7)
+
     // Stored status 'trial' with backend effective_status 'expired' is expired, not active
     const backendExpiredTrial = makeOverview({
       subscription_status: "expired",
+      access_mode: "read_only",
       current_subscription: makeSubscription({
+        subscription_type: "trial",
+        is_trial: true,
         status: "trial",
         effective_status: "expired",
+        remaining_days: 0,
         trial_ends_at: "2026-12-20T00:00:00Z",
       }),
     })
     assert.equal(selectIsActiveTrial(backendExpiredTrial, now), false)
     assert.equal(selectIsExpiredSubscription(backendExpiredTrial, now), true)
+    assert.equal(selectRemainingTrialDays(backendExpiredTrial, now), 0)
 
     // Paid active / past_due subscription
     const paidOverview = makeOverview({
       subscription_status: "active",
+      access_mode: "full",
       current_subscription: makeSubscription({
+        subscription_type: "paid",
+        is_trial: false,
         status: "active",
         effective_status: "active",
+        remaining_days: 300,
         trial_ends_at: null,
-        agreed_price: "4999.00",
+        agreed_price: "14999.00",
       }),
     })
     const paidVm = selectSubscriptionStatusViewModel(paidOverview, now)
     assert.equal(selectIsPaidSubscription(paidOverview), true)
     assert.equal(paidVm?.kind, "paid")
     assert.equal(paidVm?.isActiveTrial, false)
+    assert.equal(paidVm?.accessMode, "full")
+    assert.equal(paidVm?.subscriptionType, "paid")
 
     const operationallyActiveTrial = makeOverview({
+      access_mode: "full",
       current_subscription: makeSubscription({
+        subscription_type: "trial",
+        is_trial: true,
         status: "trial",
         effective_status: "active",
+        remaining_days: 3,
         trial_ends_at: "2026-12-11T00:00:00Z",
       }),
     })
@@ -479,9 +600,13 @@ describe("FE-22 Subscriptions, Entitlements, Usage & Plans", () => {
 
     const expiredOperationalTrial = makeOverview({
       subscription_status: "expired",
+      access_mode: "read_only",
       current_subscription: makeSubscription({
+        subscription_type: "trial",
+        is_trial: true,
         status: "trial",
         effective_status: "expired",
+        remaining_days: 0,
         trial_ends_at: "2026-12-07T00:00:00Z",
       }),
     })
@@ -544,6 +669,7 @@ describe("FE-22 Subscriptions, Entitlements, Usage & Plans", () => {
       institute_id: INST_A_ID,
       institute_status: "active",
       subscription_status: "active",
+      access_mode: "full",
       is_effective: true,
       business_operations_enabled: true,
       subscription: null,
@@ -731,16 +857,54 @@ describe("FE-22 Subscriptions, Entitlements, Usage & Plans", () => {
       status: 403,
       code: "ENTITLEMENT_LIMIT_EXCEEDED",
     })
+    const conflictLimitErr = new HttpError("Enrollment quota reached", {
+      status: 409,
+      code: "ENTITLEMENT_LIMIT_EXCEEDED",
+    })
+    const readOnlyErr = new HttpError("Subscription read only", {
+      status: 403,
+      code: "SUBSCRIPTION_READ_ONLY",
+    })
 
     assert.equal(getSubscriptionErrorCode(ownerErr), "OWNER_REQUIRED")
     assert.equal(isOwnerRequiredError(ownerErr), true)
     assert.equal(isSubscriptionRequiredError(subErr), true)
+    assert.equal(isSubscriptionReadOnlyError(readOnlyErr), true)
     assert.equal(isEntitlementDisabledError(disabledErr), true)
     assert.equal(isEntitlementLimitExceededError(limitErr), true)
+    assert.equal(isEntitlementLimitExceededError(conflictLimitErr), true)
 
     assert.match(getSubscriptionErrorMessage(ownerErr), /primary owner/i)
     assert.match(getSubscriptionErrorMessage(subErr), /active subscription/i)
+    assert.match(getSubscriptionErrorMessage(readOnlyErr), /read-only/i)
     assert.match(getSubscriptionErrorMessage(disabledErr), /disabled/i)
     assert.match(getSubscriptionErrorMessage(limitErr), /limit/i)
+    assert.match(
+      getSubscriptionErrorMessage(
+        new HttpError("Credits", {
+          status: 409,
+          code: "COMMUNICATION_CREDITS_INSUFFICIENT",
+        })
+      ),
+      /prepaid credits/i
+    )
+    assert.match(
+      getSubscriptionErrorMessage(
+        new HttpError("File size", {
+          status: 413,
+          code: "FILE_SIZE_INVALID",
+        })
+      ),
+      /size limit/i
+    )
+    assert.match(
+      getSubscriptionErrorMessage(
+        new HttpError("File type", {
+          status: 415,
+          code: "FILE_TYPE_NOT_ALLOWED",
+        })
+      ),
+      /file type/i
+    )
   })
 })

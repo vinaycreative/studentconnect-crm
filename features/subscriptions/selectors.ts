@@ -1,4 +1,5 @@
 import type {
+  AccessMode,
   EffectiveEntitlement,
   EffectiveEntitlementsResult,
   InstituteEntitlementSnapshot,
@@ -8,6 +9,7 @@ import type {
   OwnerUsageReport,
   ResourceUsageMetric,
   Subscription,
+  SubscriptionType,
 } from "./types"
 
 const MS_PER_DAY = 86_400_000
@@ -27,6 +29,27 @@ function getEffectiveStatus(subscription: Subscription | null | undefined) {
   return subscription.effective_status ?? subscription.status
 }
 
+function isTrialSubscription(
+  subscription: Subscription | null | undefined
+): boolean {
+  if (!subscription) {
+    return false
+  }
+  return subscription.is_trial === true || subscription.subscription_type === "trial"
+}
+
+function isPaidSubscriptionRecord(
+  subscription: Subscription | null | undefined
+): boolean {
+  if (!subscription) {
+    return false
+  }
+  return (
+    !isTrialSubscription(subscription) &&
+    subscription.subscription_type === "paid"
+  )
+}
+
 function resolveTrialEndDate(
   overview: OwnerSubscriptionOverview | null | undefined
 ): Date | null {
@@ -34,22 +57,18 @@ function resolveTrialEndDate(
     return null
   }
 
-  const currentTrialEnd = parseValidDate(
-    overview.current_subscription?.trial_ends_at
-  )
-  if (currentTrialEnd) {
-    return currentTrialEnd
+  const current = overview.current_subscription
+  if (current && isTrialSubscription(current)) {
+    const currentTrialEnd = parseValidDate(current.trial_ends_at)
+    if (currentTrialEnd) {
+      return currentTrialEnd
+    }
+    return parseValidDate(current.ends_at)
   }
 
-  if (
-    overview.latest_subscription &&
-    getEffectiveStatus(overview.latest_subscription) === "trial"
-  ) {
-    return parseValidDate(overview.latest_subscription.trial_ends_at)
-  }
-
-  if (overview.latest_subscription?.trial_ends_at) {
-    return parseValidDate(overview.latest_subscription.trial_ends_at)
+  const latest = overview.latest_subscription
+  if (latest && isTrialSubscription(latest)) {
+    return parseValidDate(latest.trial_ends_at) ?? parseValidDate(latest.ends_at)
   }
 
   return null
@@ -63,6 +82,9 @@ export function selectIsActiveTrial(
   if (!overview) {
     return false
   }
+  if (overview.access_mode !== "full") {
+    return false
+  }
   if (
     overview.subscription_status === "expired" ||
     overview.subscription_status === "cancelled" ||
@@ -72,35 +94,54 @@ export function selectIsActiveTrial(
   }
 
   const subscription = overview.current_subscription
-  if (!subscription) {
+  if (!subscription || !isTrialSubscription(subscription)) {
     return false
   }
 
-  // `status` is lifecycle state; `effective_status` is operational state.
-  if (subscription.status !== "trial") {
-    return false
-  }
   const effectiveStatus = getEffectiveStatus(subscription)
   if (effectiveStatus !== "trial" && effectiveStatus !== "active") {
     return false
   }
 
-  const trialEnd = parseValidDate(subscription.trial_ends_at)
+  if (
+    typeof subscription.remaining_days === "number" &&
+    Number.isFinite(subscription.remaining_days)
+  ) {
+    if (subscription.remaining_days > 0) {
+      return true
+    }
+    const trialEnd =
+      parseValidDate(subscription.trial_ends_at) ??
+      parseValidDate(subscription.ends_at)
+    return trialEnd !== null && trialEnd.getTime() > now.getTime()
+  }
+
+  const trialEnd =
+    parseValidDate(subscription.trial_ends_at) ??
+    parseValidDate(subscription.ends_at)
   return trialEnd !== null && trialEnd.getTime() > now.getTime()
 }
 
-/** Returns true when the owner has an active or past-due paid subscription. */
+/**
+ * Returns true when the owner has an active or past-due paid subscription.
+ * Never classifies a trial subscription (even when `effective_status` or
+ * stored `status` is `"active"`) or a scheduled future paid plan as active paid.
+ */
 export function selectIsPaidSubscription(
   overview: OwnerSubscriptionOverview | null | undefined
 ): boolean {
-  const subscription = overview?.current_subscription
-  if (!subscription) {
+  if (!overview || overview.access_mode !== "full") {
+    return false
+  }
+  if (overview.subscription_status !== "active") {
     return false
   }
 
-  if (subscription.status !== "active" && subscription.status !== "past_due") {
+  const subscription = overview.current_subscription
+  if (!subscription || !isPaidSubscriptionRecord(subscription)) {
     return false
   }
+
   const effectiveStatus = getEffectiveStatus(subscription)
   return effectiveStatus === "active" || effectiveStatus === "past_due"
 }
@@ -175,19 +216,21 @@ export function selectTrialEndsAt(
 
 /**
  * Returns the backend-derived total trial duration in whole days (from `starts_at`
- * to `trial_ends_at`), or null when those timestamps are unavailable.
+ * to `trial_ends_at` / `ends_at`), or null when unavailable or non-trial.
  */
 export function selectTrialDurationDays(
   overview: OwnerSubscriptionOverview | null | undefined
 ): number | null {
   const subscription =
     overview?.current_subscription ?? overview?.latest_subscription ?? null
-  if (!subscription) {
+  if (!subscription || !isTrialSubscription(subscription)) {
     return null
   }
 
   const start = parseValidDate(subscription.starts_at)
-  const end = parseValidDate(subscription.trial_ends_at)
+  const end =
+    parseValidDate(subscription.trial_ends_at) ??
+    parseValidDate(subscription.ends_at)
   if (!start || !end || end.getTime() <= start.getTime()) {
     return null
   }
@@ -196,13 +239,30 @@ export function selectTrialDurationDays(
 }
 
 /**
- * Returns whole days remaining in the trial (rounded up so active trials with
- * < 24h left show 1 day left), 0 when expired, or null if no trial date exists.
+ * Returns remaining days in the trial, preferring the authoritative
+ * server-returned `remaining_days` integer. Never returns negative values.
  */
 export function selectRemainingTrialDays(
   overview: OwnerSubscriptionOverview | null | undefined,
   now: Date = new Date()
 ): number | null {
+  if (!overview) {
+    return null
+  }
+
+  const subscription =
+    overview.current_subscription ?? overview.latest_subscription ?? null
+  if (!subscription || !isTrialSubscription(subscription)) {
+    return null
+  }
+
+  if (
+    typeof subscription.remaining_days === "number" &&
+    Number.isFinite(subscription.remaining_days)
+  ) {
+    return Math.max(0, Math.floor(subscription.remaining_days))
+  }
+
   const trialEnd = resolveTrialEndDate(overview)
   if (!trialEnd) {
     return null
@@ -456,6 +516,9 @@ export type SubscriptionStatusViewModel = {
   isExpired: boolean
   isCancelled: boolean
   isUnsubscribed: boolean
+  isTrial: boolean
+  subscriptionType: SubscriptionType | null
+  accessMode: AccessMode
   planName: string | null
   trialEndsAt: string | null
   trialExpiryDate: Date | null
@@ -496,6 +559,9 @@ export function selectSubscriptionStatusViewModel(
           ? "cancelled"
           : "unsubscribed"
 
+  const referenceSubscription =
+    overview.current_subscription ?? overview.latest_subscription ?? null
+
   return {
     kind,
     isActiveTrial,
@@ -503,6 +569,9 @@ export function selectSubscriptionStatusViewModel(
     isExpired,
     isCancelled,
     isUnsubscribed,
+    isTrial: isTrialSubscription(referenceSubscription),
+    subscriptionType: referenceSubscription?.subscription_type ?? null,
+    accessMode: overview.access_mode,
     planName: selectPlanName(overview),
     trialEndsAt: selectTrialEndsAt(overview),
     trialExpiryDate: selectTrialExpiryDate(overview),
