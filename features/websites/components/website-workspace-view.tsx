@@ -30,7 +30,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
-import { useAuthorization, useInstitute } from "@/features/institutes"
+import { useAuthorization, useInstitute, useInstituteEntitlements } from "@/features/institutes"
+import { ResourceQuotaBadge } from "@/features/subscriptions"
 import { HttpError } from "@/lib/http"
 
 import { getWebsiteAvailabilityReason, getWebsiteErrorMessage, getWebsiteSlugFeedback } from "../errors"
@@ -221,6 +222,7 @@ function WebsiteWorkspaceForInstitute({ instituteId, instituteName }: { institut
   const defaultDomainSuffix = overview?.default_domain_suffix ?? "studentconnect.com"
   const domainsQuery = useWebsiteDomainsSummary({ enabled: Boolean(overview?.configured && website) })
   const { hasPermission } = useAuthorization()
+  const { businessOperationsEnabled, subscriptionStatus } = useInstituteEntitlements()
   const unpublishMutation = useUnpublishWebsite()
 
   async function copyAddress(address: string) {
@@ -242,11 +244,12 @@ function WebsiteWorkspaceForInstitute({ instituteId, instituteName }: { institut
     )
   }
 
-  const canManageWebsite = hasPermission("website.manage")
+  const canManageWebsite = hasPermission("website.manage") && businessOperationsEnabled
   const canInitialize = canManageWebsite && overview.permitted_actions.initialize
   const canEditSlug = canManageWebsite && overview.permitted_actions.manage_identity && Boolean(website && !website.first_published_at)
-  const canUnpublish = Boolean(website?.status === "published" && overview.permitted_actions.unpublish && hasPermission("website.read") && hasPermission("website.unpublish"))
+  const canUnpublish = Boolean(businessOperationsEnabled && website?.status === "published" && overview.permitted_actions.unpublish && hasPermission("website.read") && hasPermission("website.unpublish"))
   const available = overview.effective_availability.available
+  const isSubscriptionSuspended = !available && overview.effective_availability.reason === "subscription_unavailable"
   const effectiveHostname = domainsQuery.data?.effective_primary_hostname ?? null
   const publicAddressReady = Boolean(
     available && domainsQuery.data?.website_available && effectiveHostname
@@ -257,7 +260,7 @@ function WebsiteWorkspaceForInstitute({ instituteId, instituteName }: { institut
       <PageHeader
         title="Website Overview"
         description={`Manage ${instituteName}'s website identity and availability.`}
-        actions={<Button size="sm" variant="outline" onClick={() => { void overviewQuery.refetch(); if (website) void domainsQuery.refetch() }}><RefreshCwIcon />Refresh</Button>}
+        actions={<div className="flex flex-wrap items-center gap-2"><ResourceQuotaBadge featureKey="storage.bytes.limit" label="Storage" /><Button size="sm" variant="outline" onClick={() => { void overviewQuery.refetch(); if (website) void domainsQuery.refetch() }}><RefreshCwIcon />Refresh</Button></div>}
       />
 
       {!overview.entitlement.enabled ? (
@@ -294,8 +297,24 @@ function WebsiteWorkspaceForInstitute({ instituteId, instituteName }: { institut
               <div className="flex flex-wrap gap-2"><Badge variant={website.status === "published" ? "default" : "secondary"}>{statusLabel(website.status)}</Badge><AvailabilityBadge available={available} /></div>
             </CardHeader>
             <CardContent className="space-y-5">
-              {!available ? <Alert><CircleAlertIcon /><AlertTitle>Website is not publicly available</AlertTitle><AlertDescription>{getWebsiteAvailabilityReason(overview.effective_availability.reason)}</AlertDescription></Alert> : null}
-              {canManageWebsite ? null : <Alert><LockKeyholeIcon /><AlertTitle>View-only access</AlertTitle><AlertDescription>You can view this website, but your role cannot initialize or change its address.</AlertDescription></Alert>}
+              {!available ? (
+                <Alert>
+                  <CircleAlertIcon />
+                  <AlertTitle>
+                    {isSubscriptionSuspended
+                      ? "Website temporarily suspended"
+                      : "Website is not publicly available"}
+                  </AlertTitle>
+                  <AlertDescription>
+                    {isSubscriptionSuspended && subscriptionStatus === "expired"
+                      ? "Your subscription has expired. Your website content and domain configuration are preserved."
+                      : getWebsiteAvailabilityReason(overview.effective_availability.reason)}
+                  </AlertDescription>
+                </Alert>
+              ) : null}
+              {hasPermission("website.manage") ? null : (
+                <Alert><LockKeyholeIcon /><AlertTitle>View-only access</AlertTitle><AlertDescription>You can view this website, but your role cannot initialize or change its address.</AlertDescription></Alert>
+              )}
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <div className="flex min-w-0 items-center gap-3 rounded-xl border bg-card p-4"><div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><GlobeIcon className="size-5" /></div><div className="min-w-0"><p className="text-xs text-muted-foreground">Website status</p><p className="font-semibold">{statusLabel(website.status)}</p></div></div>
                 <div className="flex min-w-0 items-center gap-3 rounded-xl border bg-card p-4"><div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><RefreshCwIcon className="size-5" /></div><div className="min-w-0"><p className="text-xs text-muted-foreground">Last published</p><p className="font-semibold">{formatDate(website.published_at)}</p></div></div>
