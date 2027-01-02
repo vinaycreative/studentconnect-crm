@@ -1,3 +1,12 @@
+## SUB-QA-06C.1B CRM Subscription Overview Verification — 2027-01-02
+
+**PASS — backend response contract verified in authenticated CRM**
+
+- Used the isolated backend integration project and an isolated CRM runtime on `http://localhost:3101`, with CRM configured to backend `http://127.0.0.1:4010/v1` at backend commit `3970940`. The authenticated current and usage endpoints returned HTTP 200; top-level and nested `access_mode` values were both `full` and owner identity matched.
+- Settings → Subscription rendered the active 30-Day Free Trial (Jan 2–Feb 1, 2027), Full access, enabled business operations, and resource usage without the previous Zod `invalid_value` error or an unexpected read-only notice. No browser console warnings or errors were recorded.
+- Added a focused owner overview Zod regression test covering accepted `full`, `read_only`, and `denied` values and rejection of missing `usage.access_mode`. Subscription tests pass 8/8; `npm run lint`, `npx tsc --noEmit`, and `npm run build` pass. No CRM runtime code changed.
+- SUB-QA-06C.2 — Student Quota Usage Verification may begin. See `features/sub-qa-06c1-subscription-overview-api-contract-correction.md`.
+
 ## SUB-QA-06C.1A Backend Subscription Overview Contract Handover — 2027-01-02
 
 **Backend contract corrected; CRM runtime unchanged**

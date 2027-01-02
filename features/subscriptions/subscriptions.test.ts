@@ -43,6 +43,7 @@ import {
   isSubscriptionReadOnlyError,
   isSubscriptionRequiredError,
 } from "./errors"
+import { ownerSubscriptionOverviewSchema } from "./schema"
 import { planQueryKeys, subscriptionQueryKeys } from "./keys"
 import {
   DECIMAL_BYTES_PER_GB,
@@ -196,6 +197,33 @@ function makeOverview(
     ...overrides,
   }
 }
+
+describe("owner subscription overview access-mode contract", () => {
+  it("accepts each documented access mode and rejects a missing nested usage mode", () => {
+    const overview = makeOverview()
+
+    for (const accessMode of ["full", "read_only", "denied"] as const) {
+      const result = ownerSubscriptionOverviewSchema.safeParse({
+        ...overview,
+        access_mode: accessMode,
+        usage: { ...overview.usage, access_mode: accessMode },
+      })
+      assert.equal(result.success, true, `${accessMode} should satisfy the overview contract`)
+    }
+
+    const usageWithoutAccessMode = Object.fromEntries(
+      Object.entries(overview.usage).filter(([key]) => key !== "access_mode")
+    )
+    const malformed = ownerSubscriptionOverviewSchema.safeParse({
+      ...overview,
+      usage: usageWithoutAccessMode,
+    })
+    assert.equal(malformed.success, false)
+    if (!malformed.success) {
+      assert.ok(malformed.error.issues.some((issue) => issue.path.join(".") === "usage.access_mode"))
+    }
+  })
+})
 
 function makeAuth(
   overrides?: Partial<SelfAuthorizationResult>

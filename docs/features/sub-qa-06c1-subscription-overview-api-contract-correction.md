@@ -1,8 +1,8 @@
 # SUB-QA-06C.1 — Subscription Overview API Contract Correction
 
-- **Status:** RESOLVED by backend follow-up SUB-QA-06C.1A; authenticated CRM browser confirmation remains pending.
+- **Status:** RESOLVED and verified by authenticated CRM follow-up SUB-QA-06C.1B.
 - **Date:** 2027-01-02.
-- **Scope:** Contract investigation only. No CRM runtime or test source was changed.
+- **Scope:** Contract investigation and authenticated verification. No CRM runtime source changed; a focused schema regression test was added during SUB-QA-06C.1B.
 
 ## A. Overall status
 
@@ -34,15 +34,17 @@ No CRM correction was made. The backend current-overview response now populates 
 
 CRM parsing remains strict. No defaults, relaxed Zod validation, or derived access decisions were introduced. Existing CRM integration mocks already include the nested usage access mode, which explains why they did not expose the live backend mismatch. Backend `sub-be-12-subscription-expiration-readonly.integration.test.ts` asserts only the top-level current `access_mode`; it does not assert `current.data.usage.access_mode`.
 
-## D. Verification
+## D. SUB-QA-06C.1B Verification — 2027-01-02
 
-- **Actual authenticated browser:** SUB-QA-06C observed the subscription overview schema error on the synthetic owner’s active trial. No new browser session was established for this task because the isolated HTTP app and CRM processes were stopped after 06C and the disposable owner credentials were removed.
-- **Actual raw API body:** Not captured. Backend source inspection confirms the omission in the current endpoint producer and the owner-usage endpoint’s differing behavior.
-- **Active paid, read-only, denied, missing, and restored states:** Not re-run. No CRM correction was made while the backend contract remains incomplete.
-- **Regression tests, ESLint, TypeScript, production build:** Not run. The backend contract defect requires a separate backend correction first; this task changed documentation only.
+- **Runtime identity:** Started backend commit `3970940` (SUB-QA-06C.1A merged to `dev`) on `http://127.0.0.1:4010`, using the guarded `studentconnect-backend-integration` project (API `127.0.0.1:55321`, PostgreSQL `127.0.0.1:55322`). Started an isolated CRM worktree from `dev` commit `55b7de5` at `http://localhost:3101`, configured to use that backend. The ordinary development apps and database were left untouched.
+- **Authenticated API:** Logged in with a synthetic integration owner. `GET /v1/subscriptions/current` and `GET /v1/subscriptions/usage` both returned HTTP 200. Sanitized contract values were: current `access_mode: "full"`; current `usage.access_mode: "full"`; standalone usage `access_mode: "full"`; owner IDs matched the authenticated owner. Existing CRM Zod API parsing completed without error. No token or credential is recorded here.
+- **Browser:** Authenticated CRM navigation through Settings → Subscription rendered the overview without the prior `invalid_value` error or a read-only notice. It showed Business operations Enabled, Full access, the `30-Day Free Trial`, trial period Jan 2–Feb 1, 2027, 30 days remaining, the current institute resource usage, and owner account limits. The browser console had no warning or error entries during the check.
+- **Regression coverage:** Added a focused test in `features/subscriptions/subscriptions.test.ts` that uses the existing `ownerSubscriptionOverviewSchema` to accept `full`, `read_only`, and `denied`, and reject a missing nested `usage.access_mode` at that exact path. The focused subscription suite passed **8/8** tests.
+- **Static/build checks:** `npm run lint` passed with zero warnings and errors; `npx tsc --noEmit` passed; `npm run build` passed and generated all 85 routes.
+- **CRM runtime:** No CRM API, schema, hook, or component change was needed. Only the regression test and verification documentation changed.
 
 ## E. Remaining blockers
 
-The backend correction and regression coverage are complete. After that backend branch is available to the CRM runtime, re-run CRM subscription tests, lint, TypeScript, build, and an authenticated isolated browser check. The temporary SUB-QA-06C synthetic owner credentials were removed; browser verification needs a valid synthetic owner session.
+No blockers remain for the owner subscription overview contract. Other subscription lifecycle states were not exercised in the browser during SUB-QA-06C.1B; they remain covered only where existing backend and CRM automated tests provide coverage. Student quota counting remains a separate, unresolved investigation.
 
-**SUB-QA-06C.2 — Student Quota Usage Verification may begin independently** using a valid synthetic institute owner/admin session. It does not depend on this subscription overview contract correction, but the observed student usage mismatch remains a separate CRM/backend investigation.
+**SUB-QA-06C.2 — Student Quota Usage Verification may begin** using an isolated synthetic institute owner/admin session. The previously observed student usage mismatch remains separate from this resolved subscription overview contract.
