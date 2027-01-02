@@ -1,3 +1,12 @@
+## SUB-QA-06B CRM Lint Correction & Final Verification — 2027-01-02
+
+**PARTIAL — lint, TypeScript and production build pass; three existing website tests remain failing**
+
+- Removed the collection dialog's mirrored `branchId` state and effect. The branch now derives from the current selected institute branch when it is active, otherwise from the first active branch. This preserves the existing automatic branch choice and removes `react-hooks/set-state-in-effect` and `react-hooks/exhaustive-deps` without rule suppression.
+- `npm run lint`, `npx tsc --noEmit`, and `npm run build` pass. The build generated 85/85 routes. The full configured test command ran 281 tests: 278 passed and 3 failed in existing website tests; no test files or fee business behavior were changed.
+- The historical preview environment failure reproduces if `NEXT_PUBLIC_WEBSITE_PREVIEW_ORIGIN` is omitted and passes when set to `http://localhost:3002` (website lifecycle suite 5/5). The other three full-suite failures concern canonical preview URL validation, an outdated unconfigured-overview fixture, and stale suspension-message wording; they are tracked separately.
+- See `features/sub-qa-06b-crm-lint-correction-final-verification.md`. CRM dialog interaction was verified by source review and automated static/build checks; no payment, receipt, or financial transaction was created. Cross-application lifecycle verification remains open.
+
 ## SUB-FE-01 CRM API Documentation Synchronization — 2026-12-30
 
 **Documentation synchronized; frontend integration not started**
