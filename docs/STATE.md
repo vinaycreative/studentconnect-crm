@@ -9,11 +9,11 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; subscription, entitlement, quota, storage and communication allowance contracts synchronized in `docs/api/` against backend SUB-BE-16; remaining module/API contracts continue to govern their existing features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** SUB-FE-10 Final CRM Subscription End-to-End Verification & Documentation Update — Phase 05 (CRM Subscription Experience) implementation complete (`SUB-FE-01`–`SUB-FE-10`) on `feature/sub-fe-10-final-verification-docs`. 14/15 isolated test suites pass (1 pre-existing website preview env failure), `tsc` 0 errors, focused ESLint 0 errors/warnings, production build 85/85 routes. Billing/payments and Platform Administration remain deferred.
-- **Current Phase:** Milestone 07 — SaaS Subscription & Billing, Phase 05 — CRM Subscription Experience (implementation & automated verification complete; live multi-state browser verification and Phase 06 cross-application checks pending).
-- **Active Branch:** `feature/sub-fe-10-final-verification-docs` (docs update uncommitted for review).
-- **Human Approval Required:** Do not merge the website integration branch into `dev` without explicit approval.
-- **Blocked:** No documentation task blocker. Backend product policy remains unresolved for `staff_accounts.limit` counting and trial allowance extensions; public website suspension depends on website frontend/CDN behavior. See SUB-BE-16 and related feature records.
+- **Current Task:** SUB-QA-06 — Final Release Readiness & Milestone Documentation. SUB-FE-01–SUB-FE-10 implementation remains recorded as complete; this repository's latest available gates are build and TypeScript pass, while current full ESLint reports one error and one warning in `features/fees/components/collect-payment-dialog.tsx`. The previous SUB-FE-10 isolated run passed 14/15 suites; no CRM test script exists.
+- **Current Phase:** Milestone 07, Phase 06 — PARTIAL. SUB-QA-05 did not establish authenticated shared lifecycle verification across applications. See the consolidated backend SUB-QA-05/SUB-QA-06 reports for scope and evidence.
+- **Active Branch:** `docs/sub-qa-06-milestone-readiness` (documentation changes in progress).
+- **Human Approval Required:** Production project creation, DNS changes, and deployment promotion remain approval-gated.
+- **Blocked:** Cross-application CRM lifecycle behavior remains unverified. CRM lint still fails on the fees dialog rule; `staff_accounts.limit` policy and deployed website/CDN behavior remain unresolved or unverified.
 
 ## Foundation
 
