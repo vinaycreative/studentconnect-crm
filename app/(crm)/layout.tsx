@@ -22,8 +22,6 @@ export default function CrmLayout({ children }: LayoutProps<"/">) {
       <InstituteGuard>
         <SidebarProvider className="h-svh overflow-clip">
           <Suspense fallback={null}><AppSidebar /></Suspense>
-          {/* Collapsed, the panel runs under the floating icon rail: the header
-              line reaches back to the logo and the content steps right. */}
           <SidebarInset className="relative min-h-0 overflow-clip">
             <Suspense fallback={<div className="h-14 shrink-0 border-b" aria-hidden="true" />}><AppHeader /></Suspense>
             <SubscriptionReadOnlyBanner />

@@ -2,27 +2,29 @@ import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 
 import { NotificationsMenu } from "./notifications-menu"
+import { NavUser } from "./nav-user"
 import { PageTitle } from "./page-title"
+import { QuickCreate } from "./quick-create"
 import { ThemeToggle } from "./theme-toggle"
+import { getCurrentUser } from "@/lib/data/institute"
 
-/**
- * Top bar of every page: sidebar toggle and page name on the left,
- * notifications and theme on the right. While the desktop sidebar is
- * collapsed the toggle hides (the arrow on the sidebar bubble opens it).
- */
-export function AppHeader() {
+/** Top bar of every CRM page, with navigation controls and account actions. */
+export async function AppHeader() {
+  const user = await getCurrentUser()
+
   return (
-    <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4 transition-[margin,padding] duration-200 ease-linear page-collapsed:ml-2 page-collapsed:pl-11">
-      <SidebarTrigger className="-ml-1 text-muted-foreground page-collapsed:hidden" />
-      {/* Divides the toggle (or, collapsed, the sidebar logo) from the page name. */}
+    <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
+      <SidebarTrigger className="-ml-1 text-muted-foreground" />
       <Separator
         orientation="vertical"
         className="mr-1 data-vertical:h-4 data-vertical:self-auto"
       />
       <PageTitle />
       <div className="ml-auto flex items-center gap-0.5">
+        <QuickCreate />
         <NotificationsMenu />
         <ThemeToggle />
+        <NavUser user={user} placement="header" />
       </div>
     </header>
   )

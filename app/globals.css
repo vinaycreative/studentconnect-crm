@@ -5,15 +5,6 @@
 @custom-variant dark (&:is(.dark *));
 /* Styles that apply only while the sidebar is collapsed to icons. */
 @custom-variant collapsed (&:is([data-collapsible="icon"] *));
-/* Page-side styles (header, content) while the desktop sidebar is collapsed. */
-@custom-variant page-collapsed {
-  @media (width >= 48rem) {
-    &:is([data-slot="sidebar-wrapper"]:has([data-collapsible="icon"]) *) {
-      @slot;
-    }
-  }
-}
-
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -194,13 +185,8 @@
   --normal-border: var(--destructive);
 }
 /* Desktop sidebar: no fill of its own, so the app canvas (see --canvas)
-   shows through. Collapsed, there is no column at all: the page panel
-   stretches to the left edge and the icon rail floats over it like a dock.
-   Unlayered on purpose, so it wins over the sidebar's own width utilities. */
+   shows through while keeping the standard sidebar layout width. */
 @media (width >= 48rem) {
-  [data-slot="sidebar"][data-collapsible="icon"] [data-slot="sidebar-gap"] {
-    width: 0;
-  }
   [data-slot="sidebar"]:not([data-mobile]) [data-slot="sidebar-inner"] {
     background: transparent;
   }

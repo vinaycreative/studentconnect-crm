@@ -21,9 +21,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import {
-  SidebarMenu,
   SidebarMenuButton,
-  SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
 import { settingsNavItem } from "@/config/navigation"
@@ -68,7 +66,13 @@ function UserSummary({ user }: { user: DisplayUser }) {
   )
 }
 
-export function NavUser({ user }: { user: CurrentUser }) {
+export function NavUser({
+  user,
+  placement = "sidebar",
+}: {
+  user: CurrentUser
+  placement?: "sidebar" | "header"
+}) {
   const { isMobile } = useSidebar()
   const { account } = useAuth()
   const { isReady, canAccess } = useAuthorization()
@@ -91,20 +95,31 @@ export function NavUser({ user }: { user: CurrentUser }) {
       }
 
   return (
-    <SidebarMenu>
-      <SidebarMenuItem>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <SidebarMenuButton size="lg" className="aria-expanded:bg-sidebar-accent" />
-            }
-          >
-            <UserSummary user={displayUser} />
-            <ChevronsUpDownIcon className="ml-auto size-4 group-data-[collapsible=icon]:hidden text-muted-foreground transition-colors group-hover/menu-button:text-foreground" />
-          </DropdownMenuTrigger>
+    <div className={placement === "sidebar" ? "w-full" : "shrink-0"}>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={placement === "sidebar" ? (
+            <SidebarMenuButton size="lg" className="aria-expanded:bg-sidebar-accent" />
+          ) : (
+            <button
+              type="button"
+              aria-label={`Account menu for ${displayUser.name}`}
+              className="inline-flex size-9 items-center justify-center rounded-full border border-border bg-background text-xs font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+          )}
+        >
+          {placement === "sidebar" ? (
+            <>
+              <UserSummary user={displayUser} />
+              <ChevronsUpDownIcon className="ml-auto size-4 text-muted-foreground transition-colors group-data-[collapsible=icon]:hidden group-hover/menu-button:text-foreground" />
+            </>
+          ) : (
+            <span aria-hidden="true">{displayUser.initials}</span>
+          )}
+        </DropdownMenuTrigger>
           <DropdownMenuContent
             className="min-w-56 rounded-lg"
-            side={isMobile ? "bottom" : "right"}
+            side={isMobile || placement === "header" ? "bottom" : "right"}
             align="end"
             sideOffset={4}
           >
@@ -145,8 +160,7 @@ export function NavUser({ user }: { user: CurrentUser }) {
               {logoutMutation.isPending ? "Signing out…" : "Log out"}
             </DropdownMenuItem>
           </DropdownMenuContent>
-        </DropdownMenu>
-      </SidebarMenuItem>
-    </SidebarMenu>
+      </DropdownMenu>
+    </div>
   )
 }
