@@ -1,3 +1,12 @@
+## SUB-QA-06C.2 Student Quota Usage Verification & Correction — 2027-01-02
+
+**PASS — CRM quota cache refresh corrected and verified in the isolated authenticated browser**
+
+- Confirmed SUB-BE-05 counts institute-scoped active `public.students` profiles (`status = 'active'`), independent of directory totals and enrollments. Backend entitlement and usage endpoints agreed at 0 used / 100 limit / 100 remaining after archive; archived records remain visible in directory results.
+- Reproduced the stale CRM badge after creating and archiving synthetic students. Student create/update/import, student status changes, and admission/draft flows that create student profiles now invalidate the existing institute-scoped entitlement and usage queries. Added focused coverage proving only the changed institute's two query keys are invalidated.
+- Authenticated browser verification on the isolated runtime showed `0 / 100` → `1 / 100` immediately after create → `0 / 100` immediately after archive, without page refresh. The original `STU-DE2EA385` fixture was absent; two replacement synthetic profiles were archived after verification.
+- Focused student/subscription suite passes 20/20; `npm run lint`, `npx tsc --noEmit`, and `npm run build` pass (85/85 routes). No backend source, schema, or normal development data changed. See `features/sub-qa-06c2-student-quota-usage-verification.md`.
+
 ## SUB-QA-06C.1B CRM Subscription Overview Verification — 2027-01-02
 
 **PASS — backend response contract verified in authenticated CRM**
