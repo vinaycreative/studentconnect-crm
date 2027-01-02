@@ -44,6 +44,7 @@ import {
   isSubscriptionRequiredError,
 } from "./errors"
 import { ownerSubscriptionOverviewSchema } from "./schema"
+import { invalidateInstituteUsageQueries } from "./hooks/use-invalidate-institute-usage"
 import { planQueryKeys, subscriptionQueryKeys } from "./keys"
 import {
   DECIMAL_BYTES_PER_GB,
@@ -222,6 +223,33 @@ describe("owner subscription overview access-mode contract", () => {
     if (!malformed.success) {
       assert.ok(malformed.error.issues.some((issue) => issue.path.join(".") === "usage.access_mode"))
     }
+  })
+})
+
+describe("institute usage cache invalidation", () => {
+  it("invalidates entitlement and usage snapshots for only the changed institute", async () => {
+    const client = new QueryClient()
+    const accountId = ACCOUNT_ID
+    const targetInstituteId = INST_A_ID
+    const otherInstituteId = INST_B_ID
+    const targetKeys = [
+      subscriptionQueryKeys.instituteEntitlements(accountId, targetInstituteId),
+      subscriptionQueryKeys.instituteUsage(accountId, targetInstituteId),
+    ]
+    const otherKeys = [
+      subscriptionQueryKeys.instituteEntitlements(accountId, otherInstituteId),
+      subscriptionQueryKeys.instituteUsage(accountId, otherInstituteId),
+    ]
+
+    for (const queryKey of [...targetKeys, ...otherKeys]) {
+      client.setQueryData(queryKey, { loaded: true })
+    }
+
+    await invalidateInstituteUsageQueries(client, accountId, targetInstituteId)
+
+    assert.deepEqual(targetKeys.map((key) => client.getQueryState(key)?.isInvalidated), [true, true])
+    assert.deepEqual(otherKeys.map((key) => client.getQueryState(key)?.isInvalidated), [false, false])
+    client.clear()
   })
 })
 

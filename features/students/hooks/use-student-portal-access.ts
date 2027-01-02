@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { useInstitute } from "@/features/institutes"
 import { useInstituteStore } from "@/features/institutes/store"
+import { useInvalidateInstituteUsage } from "@/features/subscriptions"
 import { HttpError, isRequestCanceledError } from "@/lib/http"
 
 import { studentQueryKeys } from "../keys"
@@ -88,6 +89,7 @@ export function useRegenerateStudentActivation() {
 
 export function useUpdateStudentPortalRestriction() {
   const client = useQueryClient()
+  const invalidateUsage = useInvalidateInstituteUsage()
 
   return useMutation({
     mutationFn: ({
@@ -98,13 +100,14 @@ export function useUpdateStudentPortalRestriction() {
       restricted: boolean
     }) =>
       updateStudentPortalRestriction(requireActiveInstituteId(), studentId, restricted),
-    onSuccess: (_data, { studentId }) => {
+    onSuccess: async (_data, { studentId }) => {
       const instituteId = useInstituteStore.getState().activeInstituteId
       if (!instituteId) return
       void client.invalidateQueries({ queryKey: studentQueryKeys.root(instituteId) })
       void client.invalidateQueries({
         queryKey: studentQueryKeys.portalAccess(instituteId, studentId),
       })
+      await invalidateUsage(instituteId)
     },
   })
 }

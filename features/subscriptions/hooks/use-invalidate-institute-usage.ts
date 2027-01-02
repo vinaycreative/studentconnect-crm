@@ -1,12 +1,27 @@
 "use client"
 
 import { useCallback } from "react"
-import { useQueryClient } from "@tanstack/react-query"
+import { useQueryClient, type QueryClient } from "@tanstack/react-query"
 
 import { useAuth } from "@/features/auth"
 import { useInstituteStore } from "@/features/institutes/store"
 
 import { subscriptionQueryKeys } from "../keys"
+
+export function invalidateInstituteUsageQueries(
+  queryClient: QueryClient,
+  accountId: string | null,
+  instituteId: string
+) {
+  return Promise.all([
+    queryClient.invalidateQueries({
+      queryKey: subscriptionQueryKeys.instituteEntitlements(accountId, instituteId),
+    }),
+    queryClient.invalidateQueries({
+      queryKey: subscriptionQueryKeys.instituteUsage(accountId, instituteId),
+    }),
+  ])
+}
 
 /**
  * Returns a callback that invalidates the active institute's authoritative
@@ -17,24 +32,12 @@ export function useInvalidateInstituteUsage() {
   const { account } = useAuth()
   const activeInstituteId = useInstituteStore((state) => state.activeInstituteId)
 
-  return useCallback(async () => {
+  return useCallback(async (targetInstituteId?: string | null) => {
     const accountId = account?.id ?? null
-    if (!activeInstituteId) {
+    const instituteId = targetInstituteId ?? activeInstituteId
+    if (!instituteId) {
       return
     }
-    await Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: subscriptionQueryKeys.instituteEntitlements(
-          accountId,
-          activeInstituteId
-        ),
-      }),
-      queryClient.invalidateQueries({
-        queryKey: subscriptionQueryKeys.instituteUsage(
-          accountId,
-          activeInstituteId
-        ),
-      }),
-    ])
+    await invalidateInstituteUsageQueries(queryClient, accountId, instituteId)
   }, [account?.id, activeInstituteId, queryClient])
 }
