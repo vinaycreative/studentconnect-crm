@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { CircleAlertIcon, Loader2Icon } from "lucide-react"
 import { toast } from "sonner"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -21,7 +21,9 @@ export function CollectPaymentDialog({ agreement, open, onOpenChange, canManage 
   const { selectedBranchId } = useInstitute()
   const branches = useBranchesList({ status: "active", limit: 100, offset: 0 }, { enabled: open && canManage })
   const availableBranches = branches.data?.data.branches ?? []
-  const [branchId, setBranchId] = useState("")
+  const branchId = availableBranches.some((branch) => branch.id === selectedBranchId)
+    ? selectedBranchId
+    : availableBranches[0]?.id ?? ""
   const [amount, setAmount] = useState("")
   const [method, setMethod] = useState<(typeof PAYMENT_METHODS)[number]>("cash")
   const [status, setStatus] = useState<"recorded" | "pending">("recorded")
@@ -31,14 +33,6 @@ export function CollectPaymentDialog({ agreement, open, onOpenChange, canManage 
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID())
   const [error, setError] = useState<string | null>(null)
   const mutation = useRecordPayment()
-
-  useEffect(() => {
-    if (!open || !availableBranches.length) return
-    const initial = selectedBranchId && availableBranches.some((branch) => branch.id === selectedBranchId)
-      ? selectedBranchId
-      : availableBranches[0].id
-    setBranchId(initial)
-  }, [open, selectedBranchId, branches.data])
 
   const collectionBranch = availableBranches.find((branch) => branch.id === branchId)
 
