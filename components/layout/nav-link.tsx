@@ -4,7 +4,13 @@ import type { ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
-import { SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar"
+import {
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
+} from "@/components/ui/sidebar"
 import { isNavItemActive } from "@/config/navigation"
 import type { NavBadge } from "@/lib/data/sidebar"
 import { cn } from "@/lib/utils"
@@ -15,23 +21,15 @@ type NavLinkProps = {
   exact?: boolean
   // A rendered icon element: component functions can't be passed
   // from Server Components to this Client Component.
-  icon: ReactNode
+  icon?: ReactNode
+  /** Submenu links use the parent icon and render as an indented text list. */
+  nested?: boolean
   /** Position in the menu; staggers the entrance animation. */
   index?: number
   badge?: NavBadge
 }
 
-const linkClasses = cn(
-  "relative text-muted-foreground transition-all duration-200 ease-out",
-  // Hover: the icon lifts slightly and the label eases to the right.
-  "[&_svg]:transition-transform [&_svg]:duration-200 hover:[&_svg]:scale-110",
-  "[&>span]:transition-transform [&>span]:duration-200 hover:[&>span]:translate-x-0.5",
-  "active:scale-[0.98]",
-  // Keep the current destination clear through its label and icon, without a filled pill.
-  "data-active:bg-transparent! data-active:text-foreground data-active:font-medium data-active:shadow-none data-active:ring-0",
-  "data-active:[&_svg]:text-brand",
-  "collapsed:rounded-full collapsed:data-active:bg-transparent!",
-)
+const linkClasses = "relative text-muted-foreground transition-colors"
 
 const badgeTones = {
   brand: { pill: "bg-brand/15 text-brand", dot: "bg-brand" },
@@ -61,8 +59,28 @@ function LinkBadge({ badge }: { badge: NavBadge }) {
 }
 
 /** A sidebar link that highlights itself when its page is open. */
-export function NavLink({ href, title, icon, exact = false, index = 0, badge }: NavLinkProps) {
+export function NavLink({ href, title, icon, nested = false, exact = false, index = 0, badge }: NavLinkProps) {
   const pathname = usePathname()
+  const active = isNavItemActive(pathname, href, exact)
+
+  if (nested) {
+    return (
+      <SidebarMenuSubItem>
+        <SidebarMenuSubButton
+          render={<Link href={href} />}
+          isActive={active}
+          className="text-muted-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground data-active:font-medium"
+        >
+          <span>{title}</span>
+          {badge ? (
+            <span className={cn("ml-auto rounded-full px-1.5 text-[11px] leading-5", badgeTones[badge.tone].pill)}>
+              {badge.count}
+            </span>
+          ) : null}
+        </SidebarMenuSubButton>
+      </SidebarMenuSubItem>
+    )
+  }
 
   return (
     <SidebarMenuItem
@@ -71,7 +89,7 @@ export function NavLink({ href, title, icon, exact = false, index = 0, badge }: 
     >
       <SidebarMenuButton
         render={<Link href={href} />}
-        isActive={isNavItemActive(pathname, href, exact)}
+        isActive={active}
         tooltip={title}
         className={linkClasses}
       >

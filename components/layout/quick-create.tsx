@@ -10,6 +10,7 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
+import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,12 +19,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import {
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  useSidebar,
-} from "@/components/ui/sidebar"
 import { useAuthorization, type AccessRequirement } from "@/features/institutes"
 
 type CreateAction = {
@@ -61,9 +56,8 @@ const createActions: CreateAction[] = [
   },
 ]
 
-/** The sidebar's main call to action: start any common record. Hidden when collapsed or unauthorized. */
+/** Header action for starting a common record. Hidden when unauthorized. */
 export function QuickCreate() {
-  const { isMobile } = useSidebar()
   const { isReady, canAccess } = useAuthorization()
 
   if (!isReady) {
@@ -78,39 +72,24 @@ export function QuickCreate() {
   }
 
   return (
-    <SidebarMenu className="collapsed:hidden">
-      <SidebarMenuItem>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <SidebarMenuButton
-                tooltip="Quick create"
-                className="justify-center bg-primary font-medium text-primary-foreground shadow-sm transition-all duration-200 hover:bg-primary/90 hover:text-primary-foreground active:scale-[0.98] active:bg-primary/90 active:text-primary-foreground aria-expanded:bg-primary/90 aria-expanded:text-primary-foreground"
-              />
-            }
-          >
-            {/* The plus turns into an "x" while the menu is open. */}
-            <PlusIcon className="transition-transform duration-300 group-aria-expanded/menu-button:rotate-45" />
-            <span>Quick create</span>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            className="min-w-52 rounded-lg"
-            side={isMobile ? "bottom" : "right"}
-            align="start"
-            sideOffset={4}
-          >
-            <DropdownMenuGroup>
-              <DropdownMenuLabel className="text-xs text-muted-foreground">Create</DropdownMenuLabel>
-              {permittedActions.map(({ label, href, icon: Icon }) => (
-                <DropdownMenuItem key={label} render={<Link href={href} />}>
-                  <Icon />
-                  {label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </SidebarMenuItem>
-    </SidebarMenu>
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={<Button size="sm" className="gap-2 font-medium shadow-sm" />}
+      >
+        <PlusIcon className="size-4 transition-transform duration-200 group-aria-expanded:rotate-45" />
+        <span>Quick create</span>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="min-w-52 rounded-lg" side="bottom" align="end" sideOffset={8}>
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="text-xs text-muted-foreground">Create</DropdownMenuLabel>
+          {permittedActions.map(({ label, href, icon: Icon }) => (
+            <DropdownMenuItem key={label} render={<Link href={href} />}>
+              <Icon />
+              {label}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

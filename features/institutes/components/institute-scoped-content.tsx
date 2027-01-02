@@ -27,7 +27,7 @@ export function InstituteScopedContent({ children }: { children: ReactNode }) {
       <main
         aria-busy={isSwitching || undefined}
         className={cn(
-          "flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain p-4 transition-[padding,opacity] duration-150 ease-out *:shrink-0 md:p-6 page-collapsed:pl-20",
+          "flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain p-4 transition-[padding,opacity] duration-150 ease-out *:shrink-0 md:p-6",
           isSwitching && "pointer-events-none opacity-55 select-none"
         )}
       >

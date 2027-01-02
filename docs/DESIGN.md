@@ -5,7 +5,7 @@
 ## Design Mode & Reference
 
 - **Mode:** Custom SaaS ERP (`shadcn/ui` `base-nova` style)
-- **Layout Reference:** shadcn/ui `sidebar-08` (`<Sidebar variant="inset" collapsible="icon">` + `<SidebarInset>`)
+- **Layout Reference:** shadcn/ui `sidebar-07` (fixed sidebar + standard icon rail + header trigger)
 - **Theme:** Light / Dark / System via `next-themes` (`attribute="class"`, `defaultTheme="system"`, `enableSystem`)
 - **Fonts:** `Geist` (`--font-geist-sans`) & `Geist_Mono` (`--font-geist-mono`) via `next/font/google`
 - **Icons:** `lucide-react`
@@ -95,27 +95,26 @@ Use tinted semantic badges for status indicators across CRM tables and banners:
 
 ---
 
-## 4. Layout & Application Shell (`sidebar-08`)
+## 4. Layout & Application Shell (`sidebar-07`)
 
-The CRM workspace uses the **shadcn/ui `sidebar-08` inset layout**:
+The CRM workspace uses the **shadcn/ui `sidebar-07` shell layout**:
 
 ```text
 ┌──────────────────┬────────────────────────────────────────┐
-│ InstituteSwitch  │ Header (h-14, trigger | title | tools) │
+│ InstituteSwitch  │ Header (trigger | page title | tools)  │
 │ QuickCreate      ├────────────────────────────────────────┤
-│ ──────────────── │                                        │
-│ Main menu        │  <main> (scrolls independently,        │
-│ Academics        │   p-4 md:p-6, gap-6)                   │
-│ People           │                                        │
-│ ──────────────── │  PageHeader -> KPIs -> Cards / Tables  │
-│ Settings         │                                        │
-│ NavUser (footer) │                                        │
+│ Navigation       │                                        │
+│ Students         │  <main> (scrolls independently,        │
+│ Attendance       │   p-4 md:p-6, gap-6)                   │
+│ ...              │                                        │
+│ Settings         │  PageHeader -> KPIs -> Cards / Tables  │
+│ Trial status     │                                        │
 └──────────────────┴────────────────────────────────────────┘
 ```
 
 - **Shell height:** `h-svh overflow-clip` on `SidebarProvider` so only `<main>` scrolls (`overflow-y-auto overscroll-contain`), keeping `<AppHeader />` fixed at the top.
-- **Inset & Collapse:** `<Sidebar variant="inset" collapsible="icon">` sits over `--canvas` with transparent background; collapsed desktop mode floats an icon rail (`page-collapsed:pl-20`).
-- **Header alignment:** `h-14 shrink-0 items-center gap-2 border-b px-4` aligns vertically with the `<main>` content padding and page title.
+- **Sidebar & Collapse:** `<Sidebar variant="sidebar" collapsible="icon">` stays flush to the left edge. Collapsed desktop mode uses the standard icon rail with tooltips; it never groups icons in a floating bubble or opens submenu popovers.
+- **Header alignment:** `h-14 shrink-0 items-center gap-2 border-b px-4` keeps the sidebar trigger, page title, notifications, theme, and account menu on one fixed row.
 - **Standalone routes** (`/`, `/design-system`, future auth screens): Centered container (`max-w-6xl mx-auto px-4 md:px-8`) with clean surface contrast and theme controls.
 
 ---

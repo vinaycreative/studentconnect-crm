@@ -100,7 +100,7 @@ export function InstituteSwitcher() {
   const isRestricted =
     Boolean(eligibility.onboardingStatus) && !eligibility.canCreate
 
-  // Collapsed: just the logo (the arrow on the menu bubble opens the sidebar).
+  // Collapsed: keep the institute logo visible in the standard icon rail.
   if (state === "collapsed" && !isMobile) {
     return (
       <SidebarMenu>
