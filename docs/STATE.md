@@ -9,11 +9,11 @@
 - **Foundation:** READY (Standard Foundation libraries installed; `lib/env.ts`, `lib/http.ts`, `lib/query-client.ts`, `QueryProvider`, and Sonner `Toaster` configured; existing UI shell preserved)
 - **Architecture:** PARTIAL (Frontend foundation ready; subscription, entitlement, quota, storage and communication allowance contracts synchronized in `docs/api/` against backend SUB-BE-16; remaining module/API contracts continue to govern their existing features)
 - **Design System:** READY (`docs/DESIGN.md` updated to `sidebar-08` + `base-nova` + `Geist` + OKLCH tokens; `/` root preview and `/design-system` showcase built; interactive Chrome browser check blocked by missing Chrome remote debugging)
-- **Current Task:** SUB-QA-06B — CRM Lint Correction & Final Verification. Full lint, TypeScript, and production build now pass. The full configured CRM test run is partial (278/281; three known website test failures). The historical website preview test failure was caused by omitting `NEXT_PUBLIC_WEBSITE_PREVIEW_ORIGIN`; its lifecycle suite passes when the documented environment is set. No npm test script exists.
+- **Current Task:** SUB-QA-06C.1A backend handover is available on `fix/sub-qa-06c1-owner-overview-usage-access-mode`. Backend adds authoritative `usage.access_mode` to `GET /subscriptions/current`; existing CRM validation remains unchanged. An authenticated CRM browser recheck is pending after the backend branch is available to the runtime. See [`features/sub-qa-06c1-subscription-overview-api-contract-correction.md`](./features/sub-qa-06c1-subscription-overview-api-contract-correction.md) and the backend correction report.
 - **Current Phase:** Milestone 07, Phase 06 — PARTIAL. SUB-QA-05 did not establish authenticated shared lifecycle verification across applications. See the consolidated backend SUB-QA-05/SUB-QA-06 reports for scope and evidence.
-- **Active Branch:** `fix/sub-qa-06b-crm-lint-verification` (SUB-QA-06B changes in progress).
+- **Active Branch:** `dev` (SUB-QA-06B is merged; SUB-QA-06C is documented as PARTIAL).
 - **Human Approval Required:** Production project creation, DNS changes, and deployment promotion remain approval-gated.
-- **Blocked:** Cross-application CRM lifecycle behavior remains unverified. Three existing website contract tests still fail in the full CRM test run; `staff_accounts.limit` policy and deployed website/CDN behavior remain unresolved or unverified.
+- **Blocked:** Student Portal authentication, published-site lifecycle, subscription expiry/restoration, paid scenarios and cross-app tenant isolation remain unverified. SUB-QA-06B also recorded three existing website contract test failures; `staff_accounts.limit` policy and deployed website/CDN behavior remain unresolved or unverified.
 
 ## Foundation
 

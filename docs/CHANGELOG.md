@@ -1,3 +1,27 @@
+## SUB-QA-06C.1A Backend Subscription Overview Contract Handover — 2027-01-02
+
+**Backend contract corrected; CRM runtime unchanged**
+
+- Backend branch `fix/sub-qa-06c1-owner-overview-usage-access-mode` now returns `data.usage.access_mode` for the current subscription overview. Backend live isolated integration covers trial, paid, expired, and restored access; denied serialization is covered by route-contract and policy-unit tests.
+- Existing CRM Zod validation and API client require no change. Authenticated CRM browser verification remains pending until the backend branch is available to the runtime and a synthetic owner session is established.
+- See backend `docs/features/sub-qa-06c1a-backend-subscription-overview-response-contract-correction.md`.
+
+## SUB-QA-06C.1 Subscription Overview API Contract Correction — 2027-01-02
+
+**BLOCKED — backend owner overview omits required nested usage access mode**
+
+- Traced the authenticated CRM validation error to `GET /v1/subscriptions/current`. CRM schema and synchronized contract require `data.usage.access_mode`; backend current-overview construction omits it, while the separate owner-usage method appends the authoritative mode.
+- Kept strict CRM validation and did not change runtime or tests. The isolated raw response body was not captured during SUB-QA-06C; backend response-shape correction and regression coverage must precede CRM verification.
+- See `features/sub-qa-06c1-subscription-overview-api-contract-correction.md`.
+
+## SUB-QA-06C Shared Isolated Lifecycle Verification — 2027-01-02
+
+**PARTIAL — synthetic owner trial path exercised; cross-application lifecycle incomplete**
+
+- Verified CRM owner login against the dedicated isolated backend and observed the active 30-day synthetic trial. Created one synthetic student and a draft website through CRM UI.
+- Recorded two observed CRM issues: subscription overview schema rejects `usage.access_mode`; student list shows one row while quota usage remains `0 / 100`.
+- Student Portal authentication, published website, expiry/restoration, paid subscriptions, and tenant isolation were not verified. No CRM application source changed. Full evidence is in backend `docs/features/sub-qa-06c-shared-isolated-cross-application-lifecycle-verification.md`.
+
 ## SUB-QA-06B CRM Lint Correction & Final Verification — 2027-01-02
 
 **PARTIAL — lint, TypeScript and production build pass; three existing website tests remain failing**
